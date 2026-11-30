@@ -64,22 +64,33 @@ export async function salvarComissaoFinanciamento(form:FormData) {
     const total=(conduziu?20:0)+(captou?25:0)+(conduziu?plinio:0)+(indicador?indicacao:0);
     if(total>100)throw Error("Rateio supera 100% da comissão.");
     const {data:anterior}=await ctx.db.from("financeiro_comissoes_financiamento")
-      .select("banco_recebido,jefte_pago,plinio_pago,indicador_pago").eq("processo_id",processoId).eq("tenant_id",ctx.usuario.tenantId).maybeSingle();
-    if(anterior && valor!==null){
-      const limite=(p:number)=>Math.round(valor*p)/100;
-      if(Number(anterior.banco_recebido)>valor+0.005
-       ||Number(anterior.jefte_pago)>limite((conduziu?20:0)+(captou?25:0))+0.005
-       ||Number(anterior.plinio_pago)>limite(conduziu?plinio:0)+0.005
-       ||Number(anterior.indicador_pago)>limite(indicador?indicacao:0)+0.005)
-        throw Error("O novo rateio é menor que valores já registrados como recebidos ou repassados.");
+      .select("id,banco_recebido,jefte_pago,plinio_pago,indicador_pago").eq("processo_id",processoId).eq("tenant_id",ctx.usuario.tenantId).maybeSingle();
+    if(anterior) {
+      if(valor===null && (Number(anterior.banco_recebido)>0||Number(anterior.jefte_pago)>0||
+       Number(anterior.plinio_pago)>0||Number(anterior.indicador_pago)>0))
+         throw Error("Não é possível apagar a comissão bancária enquanto houver recebimentos registrados.");
+      if(valor!==null) {
+        const limite=(p:number)=>Math.round(valor*p)/100;
+        if(Number(anterior.banco_recebido)>valor+0.005
+         ||Number(anterior.jefte_pago)>limite((conduziu?20:0)+(captou?25:0))+0.005
+         ||Number(anterior.plinio_pago)>limite(conduziu?plinio:0)+0.005
+         ||Number(anterior.indicador_pago)>limite(indicador?indicacao:0)+0.005)
+          throw Error("O novo rateio é menor que valores já registrados como recebidos ou repassados.");
+      }
     }
-    const {error}=await ctx.db.from("financeiro_comissoes_financiamento").upsert({
-      tenant_id:ctx.usuario.tenantId,processo_id:processoId,contrato_gerado_em:contrato,comissao_banco:valor,
+    const campos={
+      contrato_gerado_em:contrato,comissao_banco:valor,
       jefte_conduziu:conduziu,jefte_captou:captou,indicador_id:indicador,
       plinio_percentual:plinio,indicacao_percentual:indicacao,
       observacoes:String(form.get("observacoes")??"").trim().slice(0,3000)||null,
       atualizado_em:new Date().toISOString()
-    },{onConflict:"tenant_id,processo_id"});
+    };
+    const {error}=anterior
+      ?await ctx.db.from("financeiro_comissoes_financiamento").update(campos)
+        .eq("id",anterior.id).eq("tenant_id",ctx.usuario.tenantId)
+      :await ctx.db.from("financeiro_comissoes_financiamento").insert({
+        ...campos, tenant_id:ctx.usuario.tenantId,processo_id:processoId
+      });
     if(error)throw Error(error.message);
     atualizar();
     await avisar("sucesso","Rateio salvo. Nenhum recebimento ou repasse foi realizado automaticamente.");
