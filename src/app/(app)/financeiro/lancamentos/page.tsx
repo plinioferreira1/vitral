@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PainelLancamentos } from "../painel-lancamentos";
 import { ComissoesSacraPrevistas } from "../contas-a-receber/comissoes-sacra-previstas";
+import { ComissoesPessoais } from "../contas-a-receber/comissoes-pessoais";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { hojeISO } from "@/lib/data-br";
@@ -60,7 +61,7 @@ export default async function LancamentosPage({ searchParams }: { searchParams: 
           Contas a receber
         </Link>
       </div>
-      {tipo === "receita" && <ComissoesSacraPrevistas />}
+      {tipo === "receita" && <><ComissoesSacraPrevistas /><ComissoesPessoais /></>}
       <PainelLancamentos tipo={tipo} searchParams={filtros} />
     </div>
   );
