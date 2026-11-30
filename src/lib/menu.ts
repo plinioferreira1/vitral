@@ -71,6 +71,7 @@ export function montarMenu(p: PermissoesUsuario): ItemMenu[] {
         { href: "/locacao/caucoes", label: "Cauções" },
         { href: "/locacao/ficha-cadastral", label: "Fichas cadastrais" },
         ...(p.podeConfigurar ? [{ href: "/locacao/emails", label: "E-mails da Locação" }] : []),
+        ...(p.podeConfigurar ? [{ href: "/locacao/comunicados", label: "E-mail para clientes" }] : []),
         ...(p.nivelComAcessoTotal ? [{ href: "/locacao/contratos", label: "Gerar contratos" }] : []),
       ],
     });

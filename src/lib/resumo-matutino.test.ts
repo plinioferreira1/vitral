@@ -39,7 +39,7 @@ describe("resumo matutino unificado",()=>{
     expect(html).toContain("Recebimentos vencidos:");
     expect(html).toContain("Despesas vencidas:");
   });
-  it("identifica explicitamente a versão de teste",()=>{
-    expect(montarHtmlResumoMatutino(dados)).toContain("Versão de teste");
+  it("não marca mais o resumo como versão de teste",()=>{
+    expect(montarHtmlResumoMatutino(dados)).not.toContain("Versão de teste");
   });
 });
