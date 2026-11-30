@@ -1,5 +1,6 @@
 import { PainelLancamentos } from "../painel-lancamentos";
 import { ComissoesSacraPrevistas } from "./comissoes-sacra-previstas";
+import { ComissoesPessoais } from "./comissoes-pessoais";
 
 export default async function ContasAReceberPage({
   searchParams,
@@ -23,6 +24,7 @@ export default async function ContasAReceberPage({
   return (
     <div className="space-y-6">
       <ComissoesSacraPrevistas />
+      <ComissoesPessoais />
       <PainelLancamentos tipo="receita" searchParams={params} />
     </div>
   );
