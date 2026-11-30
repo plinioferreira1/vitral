@@ -47,21 +47,32 @@ export async function ComissoesSacraPrevistas() {
   });
   const total=linhas.reduce((s,p)=>s+p.total,0);
   const recebido=linhas.reduce((s,p)=>s+p.recebido,0);
-  const aberto=Math.max(0,total-recebido);
-  const conferencia=linhas.filter(p=>p.situacao==="conferencia");
-  const grupos=new Map<string,typeof linhas>();
-  for(const p of linhas) grupos.set(p.codigo_referencia,[...(grupos.get(p.codigo_referencia)??[]),p]);
-  const agrupados=[...grupos.entries()].map(([codigo,parcelas])=>{
-    const faltante=parcelas.reduce((s,p)=>s+(p.total-p.recebido),0);
-    const recebidoGrupo=parcelas.reduce((s,p)=>s+p.recebido,0);
-    const situacao:Situacao=parcelas.every(p=>p.situacao==="recebida")?"recebida"
-      :recebidoGrupo>0?"parcial":parcelas.some(p=>p.situacao==="conferencia")?"conferencia":"pendente";
-    return {codigo,parcelas,faltante,recebidoGrupo,situacao};
-  });
+  // Cada parcela pertence a uma única seção, independentemente das demais parcelas da venda.
+  // "Parcial" permanece em A receber até receber o saldo remanescente.
+  const aReceber=linhas.filter(p=>p.situacao==="pendente"||p.situacao==="parcial");
+  const recebidas=linhas.filter(p=>p.situacao==="recebida");
+  const emConferencia=linhas.filter(p=>p.situacao==="conferencia");
+  const totalReceber=aReceber.reduce((s,p)=>s+p.total-p.recebido,0);
+  const totalConferencia=emConferencia.reduce((s,p)=>s+p.total,0);
+  const qtVendas=new Set(linhas.map(p=>p.codigo_referencia)).size;
+  function agrupar(parcelas:typeof linhas){
+    const grupos=new Map<string,typeof linhas>();
+    for(const p of parcelas) grupos.set(p.codigo_referencia,[...(grupos.get(p.codigo_referencia)??[]),p]);
+    return [...grupos.entries()].map(([codigo,parcelas])=>({
+      codigo,parcelas,
+      faltante:parcelas.reduce((s,p)=>s+p.total-p.recebido,0),
+      recebidoGrupo:parcelas.reduce((s,p)=>s+p.recebido,0),
+      situacao:parcelas.every(p=>p.situacao==="recebida")?"recebida" as Situacao:
+        parcelas.some(p=>p.situacao==="parcial")?"parcial" as Situacao:parcelas[0].situacao
+    }));
+  }
+  const gruposReceber=agrupar(aReceber);
+  const gruposRecebidas=agrupar(recebidas);
+  const gruposConferencia=agrupar(emConferencia);
   const corCartao="rounded-xl border border-border/80 bg-background p-3.5 sm:p-4";
   const pct=total>0?Math.round(1000*recebido/total)/10:0;
 
-  function renderGrupo(g:(typeof agrupados)[number]) {
+  function renderGrupo(g:ReturnType<typeof agrupar>[number]) {
     return <details key={g.codigo} className="group overflow-hidden rounded-xl border border-border/80 bg-background">
       <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3.5 hover:bg-surface sm:px-5">
         <div className="min-w-0 flex-1">
@@ -70,7 +81,7 @@ export async function ComissoesSacraPrevistas() {
         </div>
         <div className="flex items-center gap-3">
           <div className="text-right"><p className="text-sm font-bold tabular-nums text-ink">{moeda(g.parcelas.reduce((s,p)=>s+p.total,0))}</p>
-            <p className="mt-0.5 text-xs tabular-nums text-ink-muted">{g.faltante>.005?moeda(g.faltante)+" em aberto":"Quitada"}</p></div>
+            <p className="mt-0.5 text-xs tabular-nums text-ink-muted">{g.situacao==="recebida"?"Baixado: "+moeda(g.recebidoGrupo):g.situacao==="conferencia"?"A conferir: "+moeda(g.faltante):"Saldo: "+moeda(g.faltante)}</p></div>
           <span className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${cores[g.situacao]}`}>{nomes[g.situacao]}</span>
           <span aria-hidden="true" className="text-ink-muted transition-transform group-open:rotate-180">⌄</span>
         </div>
@@ -109,33 +120,49 @@ export async function ComissoesSacraPrevistas() {
       <div><p className="text-[11px] font-bold uppercase tracking-widest text-brand">Financeiro · Recebimentos</p>
         <h2 className="mt-1 text-xl font-bold tracking-tight text-ink sm:text-2xl">Comissões da Sacra</h2>
         <p className="mt-1 text-sm text-ink-muted">Veja rapidamente o que entrou, o que falta e os valores em conferência.</p></div>
-      <span className="rounded-full border border-border bg-background px-3 py-1.5 text-xs font-semibold text-ink-muted">{agrupados.length} vendas · {linhas.length} parcelas</span>
+      <span className="rounded-full border border-border bg-background px-3 py-1.5 text-xs font-semibold text-ink-muted">{qtVendas} vendas · {linhas.length} parcelas</span>
     </div>
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       <div className={corCartao}><p className="text-xs text-ink-muted">Total previsto</p><p className="mt-2 break-words text-lg font-bold tabular-nums text-ink sm:text-xl">{moeda(total)}</p></div>
       <div className={corCartao}><p className="text-xs text-ink-muted">Já recebido</p><p className="mt-2 break-words text-lg font-bold tabular-nums text-emerald-700 sm:text-xl">{moeda(recebido)}</p><p className="mt-1 text-[11px] text-ink-muted">{linhas.filter(p=>p.situacao==="recebida").length} parcelas quitadas</p></div>
-      <div className={corCartao}><p className="text-xs text-ink-muted">Saldo a receber / conferir</p><p className="mt-2 break-words text-lg font-bold tabular-nums text-ink sm:text-xl">{moeda(aberto)}</p></div>
-      <div className={corCartao}><p className="text-xs text-ink-muted">Aguardando conferência</p><p className="mt-2 break-words text-lg font-bold tabular-nums text-amber-800 sm:text-xl">{conferencia.length} parcelas</p><p className="mt-1 text-[11px] text-ink-muted">Sem lançamento financeiro</p></div>
+      <div className={corCartao}><p className="text-xs text-ink-muted">A receber (lançado)</p><p className="mt-2 break-words text-lg font-bold tabular-nums text-ink sm:text-xl">{moeda(totalReceber)}</p></div>
+      <div className={corCartao}><p className="text-xs text-ink-muted">Aguardando conferência</p><p className="mt-2 break-words text-lg font-bold tabular-nums text-amber-800 sm:text-xl">{emConferencia.length} parcelas · {moeda(totalConferencia)}</p><p className="mt-1 text-[11px] text-ink-muted">Sem lançamento financeiro</p></div>
     </div>
     <div className="rounded-xl border border-border bg-background p-4">
       <div className="mb-2 flex justify-between text-xs font-semibold text-ink"><span>Recebimento da carteira</span><span className="tabular-nums">{pct.toFixed(1).replace(".",",")}%</span></div>
       <div className="h-2.5 overflow-hidden rounded-full bg-border/60"><div className="h-full rounded-full bg-emerald-600" style={{width:`${pct}%`}} /></div>
     </div>
-    <nav aria-label="Filtrar comissões por situação" className="flex flex-wrap gap-2 text-xs font-semibold">
-      <a href="#comissoes-pendentes" className="rounded-lg border border-border px-3 py-2 text-ink hover:bg-background">Pendentes ({agrupados.filter(g=>g.situacao!=="recebida").length})</a>
-      <a href="#comissoes-recebidas" className="rounded-lg border border-border px-3 py-2 text-ink hover:bg-background">Recebidas ({agrupados.filter(g=>g.situacao==="recebida").length})</a>
-      <a href="#minhas-comissoes" className="rounded-lg border border-brand/30 bg-brand-soft px-3 py-2 text-brand hover:opacity-80">Minhas comissões ↓</a>
+
+    <nav aria-label="Ir para situação das parcelas" className="flex flex-wrap gap-2 text-xs font-semibold">
+      <a href="#comissoes-pendentes" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900 hover:bg-amber-100">A receber ({aReceber.length})</a>
+      <a href="#comissoes-conferencia" className="rounded-lg border border-border px-3 py-2 text-ink hover:bg-background">Em conferência ({emConferencia.length})</a>
+      <a href="#comissoes-recebidas" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-800 hover:bg-emerald-100">Já baixadas ({recebidas.length})</a>
+      <a href="#minhas-comissoes" className="rounded-lg border border-brand/30 bg-brand-soft px-3 py-2 text-brand">Minhas comissões</a>
     </nav>
-    <div id="comissoes-pendentes" className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-bold text-ink">A receber e conferir</h3><p className="text-xs text-ink-muted">Abra o imóvel para visualizar as parcelas</p></div>
-      {agrupados.filter(g=>g.situacao!=="recebida").map(renderGrupo)}
-      {agrupados.every(g=>g.situacao==="recebida")&&<p className="py-3 text-sm text-ink-muted">Nenhuma pendência cadastrada.</p>}
-    </div>
-    <div id="comissoes-recebidas" className="space-y-2">
-      <h3 className="text-sm font-bold text-ink">Recebidas</h3>
-      {agrupados.filter(g=>g.situacao==="recebida").map(renderGrupo)}
-      {agrupados.every(g=>g.situacao!=="recebida")&&<p className="py-3 text-sm text-ink-muted">Nenhuma venda totalmente recebida.</p>}
-    </div>
+    <section id="comissoes-pendentes" className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/30 p-3 sm:p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div><h3 className="text-base font-bold text-ink">A receber</h3><p className="text-xs text-ink-muted">Somente parcelas lançadas que ainda têm saldo pendente</p></div>
+        <div className="text-right"><p className="text-lg font-bold tabular-nums text-amber-900">{moeda(totalReceber)}</p><p className="text-xs text-ink-muted">{aReceber.length} parcelas</p></div>
+      </div>
+      {gruposReceber.map(renderGrupo)}
+      {aReceber.length===0&&<p className="rounded-lg border border-border bg-surface p-4 text-sm text-ink-muted">Nenhuma parcela em aberto.</p>}
+    </section>
+    <section id="comissoes-conferencia" className="space-y-3 rounded-xl border border-border bg-background/50 p-3 sm:p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div><h3 className="text-base font-bold text-ink">Em conferência</h3><p className="text-xs text-ink-muted">Previstas, mas ainda sem lançamento ou data confirmada</p></div>
+        <div className="text-right"><p className="text-lg font-bold tabular-nums text-ink">{moeda(totalConferencia)}</p><p className="text-xs text-ink-muted">{emConferencia.length} parcelas</p></div>
+      </div>
+      {gruposConferencia.map(renderGrupo)}
+      {emConferencia.length===0&&<p className="rounded-lg border border-border bg-surface p-4 text-sm text-ink-muted">Nenhuma comissão aguardando conferência.</p>}
+    </section>
+    <section id="comissoes-recebidas" className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/30 p-3 sm:p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div><h3 className="text-base font-bold text-ink">Já recebidas e baixadas</h3><p className="text-xs text-ink-muted">Apenas parcelas com baixa integral registrada, incluindo a data</p></div>
+        <div className="text-right"><p className="text-lg font-bold tabular-nums text-emerald-800">{moeda(recebidas.reduce((s,p)=>s+p.recebido,0))}</p><p className="text-xs text-ink-muted">{recebidas.length} parcelas quitadas</p></div>
+      </div>
+      {gruposRecebidas.map(renderGrupo)}
+      {recebidas.length===0&&<p className="rounded-lg border border-border bg-surface p-4 text-sm text-ink-muted">Ainda não há parcelas quitadas.</p>}
+    </section>
     <p className="text-xs leading-relaxed text-ink-muted">Valores exclusivos da Sacra, individualizados por parcela. Sem confirmação de vencimento, o valor fica em conferência. Recebimentos pessoais de corretores ficam em controle separado. Casa Areal, Castanheiras, Flor das Águas e SQS 410 Bloco R não integram esta relação.</p>
   </section>;
 }
