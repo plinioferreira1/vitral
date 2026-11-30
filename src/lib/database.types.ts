@@ -14,6 +14,54 @@ export type Database = {
   }
   public: {
     Tables: {
+      financeiro_comissoes_pessoais: {
+        Row: {
+          id: string
+          usuario_id: string
+          imovel: string
+          codigo_san: string | null
+          parcela_numero: number
+          parcelas_total: number
+          valor_previsto: number
+          valor_recebido: number
+          data_prevista: string | null
+          data_recebida: string | null
+          observacoes: string | null
+          criado_em: string
+          atualizado_em: string
+        }
+        Insert: {
+          id?: string
+          usuario_id?: string
+          imovel: string
+          codigo_san?: string | null
+          parcela_numero?: number
+          parcelas_total?: number
+          valor_previsto: number
+          valor_recebido?: number
+          data_prevista?: string | null
+          data_recebida?: string | null
+          observacoes?: string | null
+          criado_em?: string
+          atualizado_em?: string
+        }
+        Update: {
+          id?: string
+          usuario_id?: string
+          imovel?: string
+          codigo_san?: string | null
+          parcela_numero?: number
+          parcelas_total?: number
+          valor_previsto?: number
+          valor_recebido?: number
+          data_prevista?: string | null
+          data_recebida?: string | null
+          observacoes?: string | null
+          criado_em?: string
+          atualizado_em?: string
+        }
+        Relationships: []
+      }
       autorizacao_signatarios: {
         Row: {
           assinado_em: string | null
