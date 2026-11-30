@@ -22,7 +22,7 @@ export async function ComissoesPessoais() {
         <h2 className="mt-1 text-xl font-bold text-ink">Minhas comissões</h2>
         <p className="mt-1 max-w-2xl text-sm text-ink-muted">Controle privado da sua participação. Não altera o caixa ou os lançamentos da Sacra. Registre valores recebidos para copiar à sua planilha.</p>
       </div>
-      <span className="rounded-full border border-border bg-background px-3 py-1.5 text-xs font-semibold text-ink-muted">Somente você tem acesso aos seus dados</span>
+      <div className="flex flex-wrap items-center gap-2"><a href="/financeiro/comissoes-pessoais/exportar" className="rounded-lg border border-brand/30 bg-brand-soft px-3 py-2 text-xs font-semibold text-brand hover:opacity-80">Exportar CSV para planilha</a><span className="rounded-full border border-border bg-background px-3 py-1.5 text-xs font-semibold text-ink-muted">Somente você tem acesso aos seus dados</span></div>
     </div>
     <div className="grid grid-cols-3 gap-2 sm:gap-3">
       <div className="rounded-xl border border-border bg-background p-3"><p className="text-xs text-ink-muted">Previsto</p><p className="mt-2 break-words text-base font-bold tabular-nums sm:text-xl">{brl(previsto)}</p></div>
