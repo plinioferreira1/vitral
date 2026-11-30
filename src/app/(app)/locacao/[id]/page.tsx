@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { SenhaPortal } from "@/components/locacao/senha-portal";
+import { contextoSenhaPortal, situacaoSenhaPortal } from "@/lib/locacao/senha-portal-servidor";
 import { NavegacaoSecoes } from "@/components/navegacao-secoes";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -103,6 +105,9 @@ export default async function ContratoLocacaoPage({
   const inicioAno = `${ano}-01-01`;
   const fimAno = `${ano}-12-01`;
 
+  // senha do portal: só quem edita a Locação sabe se existe (o conteúdo só vem ao clicar)
+  const senhaPortalPromessa = contextoSenhaPortal(id).then((c) => (c ? situacaoSenhaPortal(id) : null));
+
   // Contrato, rescisão em andamento e contas do ano dependem só do id —
   // vão juntos ao banco, em vez de um esperar o outro.
   const [{ data: contrato }, { data: rescisaoAtiva }, { data: contasRaw }, { data: veEmails }] = await Promise.all([
@@ -131,6 +136,7 @@ export default async function ContratoLocacaoPage({
   ]);
 
   if (!contrato) notFound();
+  const senhaPortal = await senhaPortalPromessa;
 
   type Contrato = typeof contrato & {
     imoveis: { endereco: string; cep: string | null } | null;
@@ -645,7 +651,11 @@ export default async function ContratoLocacaoPage({
                 />
               </div>
             </div>
-            <p className="mt-2 text-[11px] text-ink-muted">Por segurança, o Vitral não guarda senhas de portal. Use o gerenciador de senhas da equipe.</p>
+            {senhaPortal && (
+              <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                <SenhaPortal contratoId={id} existe={senhaPortal.existe} atualizadoEm={senhaPortal.atualizadoEm} />
+              </div>
+            )}
             {c.portal_administradora_url && (
               <a
                 href={c.portal_administradora_url}

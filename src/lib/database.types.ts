@@ -5849,6 +5849,101 @@ export type Database = {
           },
         ]
       }
+      locacao_portal_senha_eventos: {
+        Row: {
+          acao: string
+          contrato_id: string
+          criado_em: string
+          id: string
+          tenant_id: string
+          usuario_id: string | null
+        }
+        Insert: {
+          acao: string
+          contrato_id: string
+          criado_em?: string
+          id?: string
+          tenant_id: string
+          usuario_id?: string | null
+        }
+        Update: {
+          acao?: string
+          contrato_id?: string
+          criado_em?: string
+          id?: string
+          tenant_id?: string
+          usuario_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "locacao_portal_senha_eventos_contrato_id_fkey"
+            columns: ["contrato_id"]
+            isOneToOne: false
+            referencedRelation: "contratos_locacao"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "locacao_portal_senha_eventos_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "locacao_portal_senha_eventos_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      locacao_portal_senhas: {
+        Row: {
+          atualizado_em: string
+          atualizado_por: string | null
+          contrato_id: string
+          senha_cifrada: string
+          tenant_id: string
+        }
+        Insert: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          contrato_id: string
+          senha_cifrada: string
+          tenant_id: string
+        }
+        Update: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          contrato_id?: string
+          senha_cifrada?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "locacao_portal_senhas_atualizado_por_fkey"
+            columns: ["atualizado_por"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "locacao_portal_senhas_contrato_id_fkey"
+            columns: ["contrato_id"]
+            isOneToOne: true
+            referencedRelation: "contratos_locacao"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "locacao_portal_senhas_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       modelos_checklist_item: {
         Row: {
           descricao: string
