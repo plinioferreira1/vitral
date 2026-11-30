@@ -82,6 +82,7 @@ export function montarMenu(p: PermissoesUsuario): ItemMenu[] {
     children: [
       { href: "/financeiro", label: "Visão geral" },
       { href: "/financeiro/lancamentos", label: "Lançamentos" },
+      { href: "/financeiro/comissoes-financiamento", label: "Comissões de Financiamento" },
       { href: "/financeiro/contas-e-cartoes", label: "Contas e cartões" },
       { href: "/financeiro/relatorios", label: "Relatórios" },
     ],
