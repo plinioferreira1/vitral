@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Loader2, Mail, Paperclip, Send, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { MODELO_IPTU_TLP_2027 } from "@/lib/locacao/modelos-comunicado";
 import { INPUT_CLASS, PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/ui/styles";
 import {
   ACEITA_ANEXOS,
@@ -95,6 +96,19 @@ export function Comunicados({ destinatarios, semEmail, condominios, historico, e
       }
       return novo;
     });
+
+  function carregarModeloIptu() {
+    if ((assunto.trim() || mensagem.trim() !== "Olá, {primeiro_nome}!") &&
+        !window.confirm("Substituir o assunto e o texto atuais pelo modelo IPTU/TLP 2027?")) return;
+    setPublico(MODELO_IPTU_TLP_2027.publico);
+    setCondominio("");
+    setBusca("");
+    setDesmarcados(new Set());
+    setAssunto(MODELO_IPTU_TLP_2027.assunto);
+    setMensagem(MODELO_IPTU_TLP_2027.mensagem);
+    setErro(null);
+    setInfo("Modelo IPTU/TLP 2027 carregado. Revise os destinatários e o texto antes de enviar.");
+  }
 
   function inserirCampo(campo: string) {
     const el = texto.current;
@@ -249,6 +263,14 @@ export function Comunicados({ destinatarios, semEmail, condominios, historico, e
       {/* mensagem */}
       <section className="min-w-0 space-y-4 rounded-2xl border border-border/70 bg-surface p-4 shadow-sm sm:p-5" aria-labelledby="mensagem">
         <h2 id="mensagem" className="text-sm font-semibold text-ink">2. Mensagem</h2>
+        <div className="rounded-xl border border-border/70 bg-background p-3">
+          <p className="text-xs font-semibold text-ink">Modelos prontos</p>
+          <p className="mt-1 text-xs text-ink-muted">Recupere um comunicado salvo no sistema, sem enviar automaticamente.</p>
+          <button type="button" onClick={carregarModeloIptu} disabled={enviando || confirmando}
+            className={`${SECONDARY_BUTTON_CLASS} mt-3 min-h-11 disabled:opacity-50`}>
+            <Mail size={15} /> {MODELO_IPTU_TLP_2027.nome}
+          </button>
+        </div>
         <label className="block text-xs font-medium text-ink-muted">
           Assunto
           <input value={assunto} maxLength={150} onChange={(e) => setAssunto(e.target.value)} placeholder="Ex.: Reajuste anual do aluguel" className={`${INPUT_CLASS} mt-1 min-h-11`} />
