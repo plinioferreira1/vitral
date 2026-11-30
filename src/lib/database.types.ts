@@ -14,6 +14,84 @@ export type Database = {
   }
   public: {
     Tables: {
+      financeiro_comissoes_financiamento: {
+        Row: {
+          id: string
+          tenant_id: string
+          processo_id: string
+          contrato_gerado_em: string | null
+          mes_previsao: string | null
+          comissao_banco: number | null
+          jefte_conduziu: boolean
+          jefte_captou: boolean
+          indicador_id: string | null
+          plinio_percentual: number
+          indicacao_percentual: number
+          banco_recebido: number
+          banco_recebido_em: string | null
+          jefte_pago: number
+          jefte_pago_em: string | null
+          plinio_pago: number
+          plinio_pago_em: string | null
+          indicador_pago: number
+          indicador_pago_em: string | null
+          observacoes: string | null
+          criado_em: string
+          atualizado_em: string
+        }
+        Insert: {
+          id?: string
+          tenant_id: string
+          processo_id: string
+          contrato_gerado_em?: string | null
+          mes_previsao?: string | null
+          comissao_banco?: number | null
+          jefte_conduziu?: boolean
+          jefte_captou?: boolean
+          indicador_id?: string | null
+          plinio_percentual?: number
+          indicacao_percentual?: number
+          banco_recebido?: number
+          banco_recebido_em?: string | null
+          jefte_pago?: number
+          jefte_pago_em?: string | null
+          plinio_pago?: number
+          plinio_pago_em?: string | null
+          indicador_pago?: number
+          indicador_pago_em?: string | null
+          observacoes?: string | null
+          criado_em?: string
+          atualizado_em?: string
+        }
+        Update: {
+          id?: string
+          tenant_id?: string
+          processo_id?: string
+          contrato_gerado_em?: string | null
+          mes_previsao?: string | null
+          comissao_banco?: number | null
+          jefte_conduziu?: boolean
+          jefte_captou?: boolean
+          indicador_id?: string | null
+          plinio_percentual?: number
+          indicacao_percentual?: number
+          banco_recebido?: number
+          banco_recebido_em?: string | null
+          jefte_pago?: number
+          jefte_pago_em?: string | null
+          plinio_pago?: number
+          plinio_pago_em?: string | null
+          indicador_pago?: number
+          indicador_pago_em?: string | null
+          observacoes?: string | null
+          criado_em?: string
+          atualizado_em?: string
+        }
+        Relationships: [
+          { foreignKeyName: "financeiro_comissoes_financiamento_processo_id_fkey"; columns: ["processo_id"]; isOneToOne: false; referencedRelation: "processos"; referencedColumns: ["id"] },
+          { foreignKeyName: "financeiro_comissoes_financiamento_indicador_id_fkey"; columns: ["indicador_id"]; isOneToOne: false; referencedRelation: "corretores"; referencedColumns: ["id"] }
+        ]
+      }
       financeiro_comissoes_pessoais: {
         Row: {
           id: string
