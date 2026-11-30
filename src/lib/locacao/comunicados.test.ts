@@ -11,6 +11,8 @@ import {
   mensagemHtml,
   montarDestinatarios,
   normalizarEmail,
+  normalizarEmails,
+  separarEmails,
   type ContratoComunicado,
 } from "./comunicados";
 
@@ -43,6 +45,17 @@ describe("destinatários do comunicado", () => {
     expect(normalizarEmail(" X@Y.COM ")).toBe("x@y.com");
     expect(normalizarEmail("a@b")).toBeNull();
     expect(normalizarEmail("a@b.com, c@d.com")).toBeNull();
+  });
+
+  it("cadastro com mais de uma pessoa: todos os e-mails no mesmo envio", () => {
+    expect(normalizarEmails("Joao@x.com / ana@y.com")).toBe("ana@y.com, joao@x.com");
+    expect(normalizarEmails("a@x.com; a@x.com, b@y.com")).toBe("a@x.com, b@y.com");
+    expect(normalizarEmails("a@x.com / sem email")).toBe("a@x.com");
+    expect(normalizarEmails(" / ")).toBeNull();
+    expect(separarEmails("a@x.com, b@y.com")).toEqual(["a@x.com", "b@y.com"]);
+    const r = montarDestinatarios([{ id: "c9", numero: "9", endereco: "X", condominio: "", locador: { cliente_id: "p9", nome: "Casal", email: "b@y.com / a@x.com" }, locatarios: [] }]);
+    expect(r.destinatarios[0].email).toBe("a@x.com, b@y.com");
+    expect(r.semEmail).toEqual([]);
   });
 
   it("filtra por público, condomínio e busca sem acento", () => {
