@@ -13,7 +13,8 @@ import {
   formatoAnexo,
   lerPublico,
   montarDestinatarios,
-  normalizarEmail,
+  normalizarEmails,
+  separarEmails,
   type ContratoResumo,
 } from "@/lib/locacao/comunicados";
 import {
@@ -62,7 +63,7 @@ export async function POST(req: Request) {
     const assunto = String(corpo.assunto ?? "").trim();
     const mensagem = String(corpo.mensagem ?? "");
     const publico = lerPublico(corpo.publico);
-    const chaves = new Set((Array.isArray(corpo.emails) ? corpo.emails : []).map((e) => normalizarEmail(String(e))).filter((e): e is string => !!e));
+    const chaves = new Set((Array.isArray(corpo.emails) ? corpo.emails : []).map((e) => normalizarEmails(String(e))).filter((e): e is string => !!e));
     if (!UUID.test(lote)) return erro("Pedido inválido.");
 
     // a lista é sempre remontada aqui, a partir dos contratos ativos — o navegador só diz quem foi marcado
@@ -156,7 +157,7 @@ export async function POST(req: Request) {
           if (erroAnexo) throw new Error(erroAnexo);
           const assunto = aplicarCampos(com.assunto, pessoa);
           const texto = aplicarCampos(com.mensagem, pessoa);
-          await enviarEmail({ destinatarios: [r.email], assunto, html: htmlComunicado(assunto, texto), texto, nomeRemetente: REMETENTE_LOCACAO, responderPara: RESPONDER_PARA_LOCACAO, anexos: arquivos });
+          await enviarEmail({ destinatarios: separarEmails(r.email), assunto, html: htmlComunicado(assunto, texto), texto, nomeRemetente: REMETENTE_LOCACAO, responderPara: RESPONDER_PARA_LOCACAO, anexos: arquivos });
           await admin.from("locacao_comunicado_envios").update({ situacao: "enviado", enviado_em: new Date().toISOString(), erro: null, tentativas: r.tentativas + 1 }).eq("id", r.id);
           enviados++;
         } catch (e) {

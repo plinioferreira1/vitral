@@ -48,6 +48,20 @@ export function normalizarEmail(email: string | null | undefined): string | null
 }
 
 /**
+ * Cadastros com mais de uma pessoa guardam os e-mails juntos ("a@x.com / b@y.com").
+ * Devolve todos os válidos, sem repetir, juntos por ", " — é a chave do destinatário
+ * e vira a lista "Para" do mesmo e-mail (as pessoas do mesmo cadastro).
+ */
+export function normalizarEmails(campo: string | null | undefined): string | null {
+  const lista = [...new Set(String(campo ?? "").split(/[\/,;\s]+/).map(normalizarEmail).filter((e): e is string => !!e))].sort();
+  return lista.length ? lista.join(", ") : null;
+}
+
+export function separarEmails(chave: string): string[] {
+  return chave.split(", ").filter(Boolean);
+}
+
+/**
  * Lista de destinatários a partir dos contratos ativos. Junta a mesma pessoa
  * (mesmo e-mail) em uma linha só, com todos os contratos dela, e separa quem
  * não tem e-mail válido para a equipe saber quem ficou de fora.
@@ -60,7 +74,7 @@ export function montarDestinatarios(contratos: ContratoComunicado[]): { destinat
   const incluir = (p: PessoaContrato | null, papel: Papel, c: ContratoComunicado) => {
     if (!p || !p.cliente_id) return;
     const resumo: ContratoResumo = { id: c.id, numero: c.numero, endereco: c.endereco, condominio: c.condominio };
-    const email = normalizarEmail(p.email);
+    const email = normalizarEmails(p.email);
     if (!email) {
       const k = `${p.cliente_id}|${papel}|${c.id}`;
       if (!vistosSemEmail.has(k)) {
