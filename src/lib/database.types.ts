@@ -14,120 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      financeiro_comissoes_previstas: {
-        Row: {
-          id: string
-          tenant_id: string
-          processo_id: string | null
-          codigo_referencia: string
-          imovel_nome: string
-          parcela_numero: number
-          parcelas_total: number
-          valor: number
-          competencia: string | null
-          condicao_pagamento: string
-          documento_url: string
-          observacoes: string | null
-          vencimento: string | null
-          lancamento_id: string | null
-          criado_em: string
-        }
-        Insert: {
-          id?: string
-          tenant_id: string
-          processo_id?: string | null
-          codigo_referencia: string
-          imovel_nome: string
-          parcela_numero: number
-          parcelas_total: number
-          valor: number
-          competencia?: string | null
-          condicao_pagamento: string
-          documento_url: string
-          observacoes?: string | null
-          vencimento?: string | null
-          lancamento_id?: string | null
-          criado_em?: string
-        }
-        Update: {
-          id?: string
-          tenant_id?: string
-          processo_id?: string | null
-          codigo_referencia?: string
-          imovel_nome?: string
-          parcela_numero?: number
-          parcelas_total?: number
-          valor?: number
-          competencia?: string | null
-          condicao_pagamento?: string
-          documento_url?: string
-          observacoes?: string | null
-          vencimento?: string | null
-          lancamento_id?: string | null
-          criado_em?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "financeiro_comissoes_previstas_processo_id_fkey"
-            columns: ["processo_id"]
-            isOneToOne: false
-            referencedRelation: "processos"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "financeiro_comissoes_previstas_lancamento_id_fkey"
-            columns: ["lancamento_id"]
-            isOneToOne: true
-            referencedRelation: "financeiro_lancamentos"
-            referencedColumns: ["id"]
-          }
-        ]
-      }
-      caucao_movimentacoes: {
-        Row: {
-          id: string
-          tenant_id: string
-          contrato_id: string
-          tipo: string
-          data_movimento: string
-          valor_centavos: number
-          descricao: string
-          conta_referencia: string | null
-          comprovante_url: string | null
-          situacao: string
-          criado_por: string
-          criado_em: string
-        }
-        Insert: {
-          id?: string
-          tenant_id: string
-          contrato_id: string
-          tipo: string
-          data_movimento: string
-          valor_centavos: number
-          descricao: string
-          conta_referencia?: string | null
-          comprovante_url?: string | null
-          situacao?: string
-          criado_por: string
-          criado_em?: string
-        }
-        Update: {
-          id?: string
-          tenant_id?: string
-          contrato_id?: string
-          tipo?: string
-          data_movimento?: string
-          valor_centavos?: number
-          descricao?: string
-          conta_referencia?: string | null
-          comprovante_url?: string | null
-          situacao?: string
-          criado_por?: string
-          criado_em?: string
-        }
-        Relationships: []
-      }
       autorizacao_signatarios: {
         Row: {
           assinado_em: string | null
@@ -1113,6 +999,66 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "tenants"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      caucao_movimentacoes: {
+        Row: {
+          comprovante_url: string | null
+          conta_referencia: string | null
+          contrato_id: string
+          criado_em: string
+          criado_por: string
+          data_movimento: string
+          descricao: string
+          id: string
+          situacao: string
+          tenant_id: string
+          tipo: string
+          valor_centavos: number
+        }
+        Insert: {
+          comprovante_url?: string | null
+          conta_referencia?: string | null
+          contrato_id: string
+          criado_em?: string
+          criado_por: string
+          data_movimento: string
+          descricao: string
+          id?: string
+          situacao?: string
+          tenant_id: string
+          tipo: string
+          valor_centavos: number
+        }
+        Update: {
+          comprovante_url?: string | null
+          conta_referencia?: string | null
+          contrato_id?: string
+          criado_em?: string
+          criado_por?: string
+          data_movimento?: string
+          descricao?: string
+          id?: string
+          situacao?: string
+          tenant_id?: string
+          tipo?: string
+          valor_centavos?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "caucao_movimentacoes_contrato_id_fkey"
+            columns: ["contrato_id"]
+            isOneToOne: false
+            referencedRelation: "contratos_locacao"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "caucao_movimentacoes_contrato_tenant_fk"
+            columns: ["tenant_id", "contrato_id"]
+            isOneToOne: false
+            referencedRelation: "contratos_locacao"
+            referencedColumns: ["tenant_id", "id"]
           },
         ]
       }
@@ -4578,6 +4524,82 @@ export type Database = {
           },
         ]
       }
+      financeiro_comissoes_previstas: {
+        Row: {
+          codigo_referencia: string
+          competencia: string | null
+          condicao_pagamento: string
+          criado_em: string
+          documento_url: string
+          id: string
+          imovel_nome: string
+          lancamento_id: string | null
+          observacoes: string | null
+          parcela_numero: number
+          parcelas_total: number
+          processo_id: string | null
+          tenant_id: string
+          valor: number
+          vencimento: string | null
+        }
+        Insert: {
+          codigo_referencia: string
+          competencia?: string | null
+          condicao_pagamento: string
+          criado_em?: string
+          documento_url: string
+          id?: string
+          imovel_nome: string
+          lancamento_id?: string | null
+          observacoes?: string | null
+          parcela_numero: number
+          parcelas_total: number
+          processo_id?: string | null
+          tenant_id: string
+          valor: number
+          vencimento?: string | null
+        }
+        Update: {
+          codigo_referencia?: string
+          competencia?: string | null
+          condicao_pagamento?: string
+          criado_em?: string
+          documento_url?: string
+          id?: string
+          imovel_nome?: string
+          lancamento_id?: string | null
+          observacoes?: string | null
+          parcela_numero?: number
+          parcelas_total?: number
+          processo_id?: string | null
+          tenant_id?: string
+          valor?: number
+          vencimento?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financeiro_comissoes_previstas_lancamento_id_fkey"
+            columns: ["lancamento_id"]
+            isOneToOne: true
+            referencedRelation: "financeiro_lancamentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "financeiro_comissoes_previstas_processo_id_fkey"
+            columns: ["processo_id"]
+            isOneToOne: false
+            referencedRelation: "processos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "financeiro_comissoes_previstas_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       financeiro_contas_bancarias: {
         Row: {
           agencia: string | null
@@ -5635,6 +5657,127 @@ export type Database = {
           tenant_id?: string
         }
         Relationships: []
+      }
+      locacao_comunicado_envios: {
+        Row: {
+          cliente_id: string | null
+          comunicado_id: string
+          contratos: Json
+          email: string
+          enviado_em: string | null
+          erro: string | null
+          id: string
+          nome: string
+          papeis: string[]
+          reservado_em: string | null
+          situacao: string
+          tenant_id: string
+          tentativas: number
+        }
+        Insert: {
+          cliente_id?: string | null
+          comunicado_id: string
+          contratos?: Json
+          email: string
+          enviado_em?: string | null
+          erro?: string | null
+          id?: string
+          nome: string
+          papeis?: string[]
+          reservado_em?: string | null
+          situacao?: string
+          tenant_id: string
+          tentativas?: number
+        }
+        Update: {
+          cliente_id?: string | null
+          comunicado_id?: string
+          contratos?: Json
+          email?: string
+          enviado_em?: string | null
+          erro?: string | null
+          id?: string
+          nome?: string
+          papeis?: string[]
+          reservado_em?: string | null
+          situacao?: string
+          tenant_id?: string
+          tentativas?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "locacao_comunicado_envios_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "locacao_comunicado_envios_comunicado_id_fkey"
+            columns: ["comunicado_id"]
+            isOneToOne: false
+            referencedRelation: "locacao_comunicados"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "locacao_comunicado_envios_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      locacao_comunicados: {
+        Row: {
+          anexos: Json
+          assunto: string
+          concluido_em: string | null
+          criado_em: string
+          criado_por: string | null
+          id: string
+          mensagem: string
+          publico: string
+          tenant_id: string
+        }
+        Insert: {
+          anexos?: Json
+          assunto: string
+          concluido_em?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          id?: string
+          mensagem: string
+          publico: string
+          tenant_id: string
+        }
+        Update: {
+          anexos?: Json
+          assunto?: string
+          concluido_em?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          id?: string
+          mensagem?: string
+          publico?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "locacao_comunicados_criado_por_fkey"
+            columns: ["criado_por"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "locacao_comunicados_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       locacao_documentos: {
         Row: {
@@ -8048,14 +8191,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      financeiro_publicar_comissao_prevista: {
-        Args: { p_id: string; p_vencimento: string }
-        Returns: string
-      }
-      financeiro_vincular_comissao_recebida: {
-        Args: { p_id: string; p_lancamento_id: string }
-        Returns: string
-      }
       add_member: {
         Args: {
           p_categorias: Database["public"]["Enums"]["categoria_processo"][]
@@ -8168,6 +8303,14 @@ export type Database = {
       dp_pode_ver_colaborador: {
         Args: { p_colaborador: string }
         Returns: boolean
+      }
+      financeiro_publicar_comissao_prevista: {
+        Args: { p_id: string; p_vencimento: string }
+        Returns: string
+      }
+      financeiro_vincular_comissao_recebida: {
+        Args: { p_id: string; p_lancamento_id: string }
+        Returns: string
       }
       gerenciar_link_assinatura: {
         Args: {
