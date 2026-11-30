@@ -129,7 +129,7 @@ export default async function ComissoesFinanciamentoPage({searchParams}:{searchP
             <p className="text-xs text-ink-muted">Valores acumulados recebidos/pagos. Não são novos pagamentos a cada salvamento. Para cada valor maior que zero, informe a data do último recebimento.</p>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {([
-                ["banco","Banco recebeu?","banco_recebido","banco_recebido_em",Number(c.banco_recebido),c.banco_recebido_em,Number(c.comissao_banco)],
+                ["banco","Sacra recebeu do banco","banco_recebido","banco_recebido_em",Number(c.banco_recebido),c.banco_recebido_em,Number(c.comissao_banco)],
                 ["jefte","Jefté recebeu","jefte_pago","jefte_pago_em",Number(c.jefte_pago),c.jefte_pago_em,rateio.je],
                 ["plinio","Plínio recebeu","plinio_pago","plinio_pago_em",Number(c.plinio_pago),c.plinio_pago_em,rateio.pl],
                 ["indicador","Indicador recebeu","indicador_pago","indicador_pago_em",Number(c.indicador_pago),c.indicador_pago_em,rateio.ind]
