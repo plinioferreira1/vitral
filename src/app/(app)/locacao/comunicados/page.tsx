@@ -5,7 +5,7 @@ import { carregarContratosComunicado, contextoGestao, RESPONDER_PARA_LOCACAO } f
 import { createClient } from "@/lib/supabase/server";
 import { Comunicados, type ItemHistorico } from "./comunicados";
 
-export const metadata = { title: "E-mail para clientes | Vitral" };
+export const metadata = { title: "Comunicados | Vitral" };
 
 /** E-mail em massa para inquilinos e proprietários dos contratos ativos (só gestão). */
 export default async function ComunicadosPage() {
@@ -39,7 +39,7 @@ export default async function ComunicadosPage() {
   return (
     <div className="w-full min-w-0 space-y-5">
       <CabecalhoPagina
-        titulo="E-mail para clientes"
+        titulo="Comunicados"
         descricao={`Comunicado para inquilinos e proprietários dos contratos ativos. Cada pessoa recebe um e-mail só dela; as respostas chegam em ${RESPONDER_PARA_LOCACAO}.`}
       />
       <Comunicados destinatarios={destinatarios} semEmail={semEmail} condominios={condominios} historico={itens} emailTeste={ctx.email ?? ""} />
