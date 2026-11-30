@@ -5,7 +5,7 @@ import { getUsuarioAtual, GESTORES } from "@/lib/usuario-atual";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
 import { BotaoEnviar } from "@/components/botao-enviar";
 import { salvarComissaoFinanciamento, salvarPagamentosFinanciamento } from "./actions";
-import { ArrowUpRight, CalendarClock, CheckCircle2, CircleAlert, Wallet } from "lucide-react";
+import { ArrowUpRight, CircleAlert, Wallet } from "lucide-react";
 
 const dinheiro=(v:number)=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const brData=(v:string|null)=>v?v.slice(0,10).split("-").reverse().join("/"):"Não informada";
@@ -27,7 +27,7 @@ export default async function ComissoesFinanciamentoPage({searchParams}:{searchP
   const db=await createClient();
   const [{data:processos,error:erroProcessos},{data:registros,error:erroRegistros},{data:corretores}] = await Promise.all([
     db.from("processos")
-      .select("id,numero_processo,valor_financiado,status,responsavel_id,numero_proposta_contrato,comprador_id,clientes:comprador_id(nome),bancos:banco_id(nome)")
+      .select("id,numero_processo,valor_financiado,status,responsavel_id,numero_proposta_contrato,comprador_id,comprador:clientes!processos_comprador_id_fkey(nome),bancos(nome)")
       .eq("tenant_id",usuario.tenant_id).eq("categoria","financiamento").neq("status","cancelado")
       .order("data_criacao",{ascending:false}).limit(180),
     db.from("financeiro_comissoes_financiamento").select("*").eq("tenant_id",usuario.tenant_id),
@@ -49,8 +49,8 @@ export default async function ComissoesFinanciamentoPage({searchParams}:{searchP
     const falta=Number(c.comissao_banco??0)-Number(c.banco_recebido);
     const situacaoRegistro=c.comissao_banco===null?"apurar":falta>0.005?"aguardando":(
       rateio.je-Number(c.jefte_pago)>0.005 || rateio.pl-Number(c.plinio_pago)>0.005 || rateio.ind-Number(c.indicador_pago)>0.005)?"repassar":"quitado";
-    const cliente=Array.isArray(p.clientes)?p.clientes[0]?.nome:p.clientes?.nome;
-    const banco=Array.isArray(p.bancos)?p.bancos[0]?.nome:p.bancos?.nome;
+    const cliente=p.comprador?.nome;
+    const banco=p.bancos?.nome;
     return {p,c,rateio,situacao:situacaoRegistro,cliente:cliente??p.numero_processo,banco:banco??"Banco não informado"};
   });
   const mesValidado=mes&&/^20\d{2}-(0[1-9]|1[0-2])$/.test(mes)?mes:"";
