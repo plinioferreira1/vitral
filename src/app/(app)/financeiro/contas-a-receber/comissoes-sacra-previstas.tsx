@@ -33,7 +33,7 @@ export async function ComissoesSacraPrevistas() {
     const ant=baixasPorId.get(b.lancamento_id)??{valor:0,data:null};
     baixasPorId.set(b.lancamento_id,{valor:ant.valor+Number(b.valor),data:!ant.data||b.data>ant.data?b.data:ant.data});
   }
-  const creditosPorValor=new Map<number,{id:string;descricao:string;vencimento:string}[]>();
+  const creditosPorValor=new Map<number,{id:string;descricao:string;valor:number;vencimento:string}[]>();
   for(const c of creditos??[]) {
     const k=Math.round(Number(c.valor)*100);
     creditosPorValor.set(k,[...(creditosPorValor.get(k)??[]),c]);
