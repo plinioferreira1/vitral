@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { BotaoEnviar } from "@/components/botao-enviar";
+import { BuscaOpcaoFinanceira } from "@/components/financeiro/busca-opcao";
 import { BotaoComConfirmacao } from "@/components/botao-com-confirmacao";
 import { CARD_CLASS, INPUT_CLASS, PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/ui/styles";
 import { descricaoSugerida, sugestoes, triagemConciliacao, type LancamentoAberto } from "@/lib/financeiro/extrato";
@@ -125,33 +126,20 @@ export function ListaExtrato({
               {marcadasValidas.length===podemMarcar.length&&podemMarcar.length>0?"desmarcar":"marcar elegíveis"}
             </button>
           </div>
-          <label className="block">
-            <span className="mb-1 block text-xs font-medium text-ink-muted">Empresa *</span>
-            <select name="unidade_id" required defaultValue="" className={INPUT_CLASS}>
-              <option value="" disabled>Escolha</option>
-              {unidades.map(u=><option key={u.id} value={u.id}>{u.nome}</option>)}
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-medium text-ink-muted">Categoria das despesas</span>
-            <select name="categoria_despesa_id" defaultValue="" className={INPUT_CLASS}>
-              <option value="">Sem categoria</option>
-              {categorias.filter(c=>c.tipo==="despesa").map(c=><option key={c.id} value={c.id}>{c.nome}</option>)}
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-medium text-ink-muted">Categoria das receitas</span>
-            <select name="categoria_receita_id" defaultValue="" className={INPUT_CLASS}>
-              <option value="">Sem categoria</option>
-              {categorias.filter(c=>c.tipo==="receita").map(c=><option key={c.id} value={c.id}>{c.nome}</option>)}
-            </select>
-          </label>
+          <BuscaOpcaoFinanceira name="unidade_id" label="Empresa *" options={unidades}
+            placeholder="Pesquisar empresa..." emptyLabel="Escolha uma empresa" />
+          <BuscaOpcaoFinanceira name="categoria_despesa_id" label="Categoria das despesas"
+            options={categorias.filter(c=>c.tipo==="despesa")}
+            placeholder="Pesquisar categoria..." emptyLabel="Sem categoria" />
+          <BuscaOpcaoFinanceira name="categoria_receita_id" label="Categoria das receitas"
+            options={categorias.filter(c=>c.tipo==="receita")}
+            placeholder="Pesquisar categoria..." emptyLabel="Sem categoria" />
           <div className="rounded-lg border border-border/70 bg-background/50 p-3 sm:col-span-4">
             <p className="text-sm font-semibold text-ink">Resumo da seleção</p>
             <div className="mt-1 flex flex-wrap gap-x-6 gap-y-1 text-xs text-ink-muted">
               <span>Receitas: <strong className="num text-emerald-700">{brl(totalReceitas)}</strong></span>
-              <span>Despesas: <strong className="num text-ink">{brl(totalDespesas)}</strong></span>
-              <span>Saldo líquido: <strong className="num text-ink">{brl(totalReceitas-totalDespesas)}</strong></span>
+              <span>Despesas: <strong className="num text-rose-700">{brl(totalDespesas)}</strong></span>
+              <span>Saldo líquido: <strong className={"num "+(totalReceitas>totalDespesas?"text-emerald-700":totalDespesas>totalReceitas?"text-rose-700":"text-ink")}>{brl(totalReceitas-totalDespesas)}</strong></span>
             </div>
           </div>
           <label className="flex items-start gap-2 text-xs text-ink-muted sm:col-span-3">
@@ -209,7 +197,7 @@ export function ListaExtrato({
                         </span>
                       )}
                     </span>
-                    <span className={`num shrink-0 text-sm font-semibold ${l.valorCentavos > 0 ? "text-emerald-700" : "text-ink"}`}>
+                    <span className={`num shrink-0 text-sm font-semibold ${l.valorCentavos > 0 ? "text-emerald-700" : l.valorCentavos < 0 ? "text-rose-700" : "text-ink"}`}>
                       {brl(l.valorCentavos)}
                     </span>
                   </button>
@@ -373,20 +361,11 @@ function Tratar({
             <span className="mb-1 block text-xs font-medium text-ink-muted">Descrição *</span>
             <input name="descricao" required defaultValue={descricaoSugerida(linha.descricao)} className={INPUT_CLASS} />
           </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-medium text-ink-muted">Empresa *</span>
-            <select name="unidade_id" required defaultValue="" className={INPUT_CLASS}>
-              <option value="" disabled>Escolha</option>
-              {unidades.map((u) => <option key={u.id} value={u.id}>{u.nome}</option>)}
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-medium text-ink-muted">Categoria</span>
-            <select name="categoria_id" defaultValue="" className={INPUT_CLASS}>
-              <option value="">Sem categoria</option>
-              {categorias.filter((c) => c.tipo === tipo).map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-            </select>
-          </label>
+          <BuscaOpcaoFinanceira name="unidade_id" label="Empresa *" options={unidades}
+            placeholder="Pesquisar empresa..." emptyLabel="Escolha uma empresa" />
+          <BuscaOpcaoFinanceira name="categoria_id" label="Categoria"
+            options={categorias.filter(c=>c.tipo===tipo)}
+            placeholder="Pesquisar categoria..." emptyLabel="Sem categoria" />
           {triagem.situacao!=="sem_correspondencia"&&(
             <label className="flex items-start gap-2 text-xs text-ink-muted lg:col-span-4">
               <input type="checkbox" name="confirmar_criacao" value="sim" checked={confirmouCriacao}
