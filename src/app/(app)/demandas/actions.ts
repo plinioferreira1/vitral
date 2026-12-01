@@ -8,7 +8,7 @@ import { exigirUsuario } from "@/lib/usuario-atual";
 import { avisar } from "@/lib/aviso";
 import { validarLote } from "@/lib/demandas/validacao";
 import { enviarEmailsNovasDemandas } from "@/lib/demandas/email-atribuicao";
-import { gerarDemandasRecorrentes } from "@/lib/demandas/recorrencias";
+import { gerarDemandasRecorrentes, primeiroDiaUtilDoMes, proximoVencimento } from "@/lib/demandas/recorrencias";
 
 const uuidValido = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
 async function categoriaValida(db: Awaited<ReturnType<typeof createClient>>, tenantId:string, categoriaId:string) {
@@ -148,7 +148,7 @@ export async function criarRecorrenciaDemanda(formData:FormData){
  const data=String(formData.get("proxima_data")??"");
  const categoriaId=String(formData.get("categoria_id")??"");
  if(titulo.length<4||titulo.length>180||descricao.length>5000||
-   !uuidValido(responsavelId)||!uuidValido(categoriaId)||!["diaria","semanal","mensal"].includes(periodicidade)||
+   !uuidValido(responsavelId)||!uuidValido(categoriaId)||!["diaria","semanal","mensal","mensal_primeiro_dia_util"].includes(periodicidade)||
    !["baixa","normal","alta","urgente"].includes(prioridade)||
    !/^\d{4}-\d{2}-\d{2}$/.test(data)){
    await avisar("erro","Confira título, colaborador, periodicidade e data inicial.");return;
@@ -158,9 +158,15 @@ export async function criarRecorrenciaDemanda(formData:FormData){
  const {data:colaborador}=await db.from("usuarios").select("id")
    .eq("id",responsavelId).eq("tenant_id",sessao.tenantId).eq("ativo",true).maybeSingle();
  if(!colaborador){await avisar("erro","O responsável precisa estar ativo na empresa.");return;}
+ // Para o calendário bancário, a primeira execução é o primeiro dia útil
+ // a partir da data escolhida, nunca uma ocorrência retroativa.
+ const dataUtil=periodicidade==="mensal_primeiro_dia_util"
+   ?primeiroDiaUtilDoMes(data.slice(0,7)):data;
+ const primeiraData=periodicidade==="mensal_primeiro_dia_util" && dataUtil<data
+   ?proximoVencimento(dataUtil,periodicidade):dataUtil;
  const {error}=await db.from("demandas_recorrencias").insert({
    tenant_id:sessao.tenantId,solicitante_id:sessao.userId,responsavel_id:responsavelId,
-   titulo,descricao:descricao||null,prioridade,periodicidade,proxima_data:data,dia_base:Number(data.slice(-2)),categoria_id:categoriaId,
+   titulo,descricao:descricao||null,prioridade,periodicidade,proxima_data:primeiraData,dia_base:periodicidade==="mensal_primeiro_dia_util"?1:Number(data.slice(-2)),categoria_id:categoriaId,
  });
  if(error){await avisar("erro","Não foi possível criar a rotina: "+error.message);return;}
  after(async()=>{
