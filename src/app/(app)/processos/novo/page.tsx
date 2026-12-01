@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from "@/components/cabecalho-pagina";
 import { getUsuarioAtual } from "@/lib/usuario-atual";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
@@ -47,14 +48,14 @@ export default async function NovoProcessoPage({
     <div className="w-full min-w-0 space-y-6">
       <div>
         <VoltarLink href="/" label="Início" />
-        <h1 className="text-[28px] font-bold leading-tight tracking-tight text-ink">Novo processo</h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          Escolha o modelo, preencha os dados e defina as etapas do processo.
-        </p>
+        <CabecalhoPagina
+          titulo="Novo processo"
+          descricao="Escolha o modelo, preencha os dados e defina as etapas do processo. Vendas que começaram em Negociações são criadas pelo botão “Fechar venda” da negociação, sem redigitar os dados."
+        />
       </div>
 
       {erro && (
-        <p className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+        <p role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
           {erro}
         </p>
       )}

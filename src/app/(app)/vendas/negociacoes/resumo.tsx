@@ -2,7 +2,13 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { hojeISO } from "@/lib/data-br";
 import { formatarMoedaBR } from "@/lib/moeda";
-import { metricasNegociacoes, classificarAcompanhamento } from "@/lib/negociacoes/regras";
+import {
+  metricasNegociacoes,
+  classificarAcompanhamento,
+  descreverAcompanhamento,
+  ordenarNegociacoes,
+} from "@/lib/negociacoes/regras";
+import { TOM_ACOMPANHAMENTO } from "./situacao";
 import { CARD_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/ui/styles";
 import { carregarNegociacoes } from "./dados";
 
@@ -35,14 +41,11 @@ export async function ResumoNegociacoes({
     hoje: lista.filter(n => classificarAcompanhamento(n, hoje) === "hoje").length,
     sem_data: lista.filter(n => classificarAcompanhamento(n, hoje) === "sem_data").length,
   };
-  const proximas = lista
-    .filter((n) => n.situacao === "em_andamento")
-    .sort((a, b) =>
-      (a.data_acompanhamento ?? "9999").localeCompare(
-        b.data_acompanhamento ?? "9999",
-      ),
-    )
-    .slice(0, 3);
+  // Mesma ordem da tela de Negociações: atrasados primeiro, sem data por último.
+  const proximas = ordenarNegociacoes(
+    lista.filter((n) => n.situacao === "em_andamento"),
+    "acompanhamento",
+  ).slice(0, 3);
   return (
     <section className={`${CARD_CLASS} space-y-4 p-5`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -113,12 +116,12 @@ export async function ResumoNegociacoes({
       <div className="grid gap-2 sm:grid-cols-3" aria-label="Acompanhamentos das negociações">
         <Link href={`/vendas/negociacoes?mes=${mes}&situacao=em_andamento&acompanhamento=vencidas`}
           className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900 hover:border-rose-400">
-          <span className="block text-xs font-medium">Atrasadas</span>
+          <span className="block text-xs font-medium">Contatos atrasados</span>
           <strong className="mt-1 block text-xl">{pendencias.vencidas}</strong>
         </Link>
         <Link href={`/vendas/negociacoes?mes=${mes}&situacao=em_andamento&acompanhamento=hoje`}
           className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 hover:border-amber-400">
-          <span className="block text-xs font-medium">Para hoje</span>
+          <span className="block text-xs font-medium">Contatos de hoje</span>
           <strong className="mt-1 block text-xl">{pendencias.hoje}</strong>
         </Link>
         <Link href={`/vendas/negociacoes?mes=${mes}&situacao=em_andamento&acompanhamento=sem_data`}
@@ -139,16 +142,8 @@ export async function ResumoNegociacoes({
                   <strong>{n.cliente_nome}</strong> ·{" "}
                   {n.proxima_acao || "Próxima ação a definir"}
                 </span>
-                <span
-                  className={
-                    n.data_acompanhamento && n.data_acompanhamento < hojeISO()
-                      ? "font-semibold text-rose-800"
-                      : "text-ink-muted"
-                  }
-                >
-                  {n.data_acompanhamento
-                    ? n.data_acompanhamento.split("-").reverse().join("/")
-                    : "Sem data de acompanhamento"}
+                <span className={TOM_ACOMPANHAMENTO[descreverAcompanhamento(n, hoje).tom]}>
+                  {descreverAcompanhamento(n, hoje).texto}
                 </span>
               </Link>
             </li>

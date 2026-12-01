@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { avisar, checar } from "@/lib/aviso";
 import {
   podeEditarNegociacoes,
+  somarDias,
   validarCadastro,
 } from "@/lib/negociacoes/regras";
 import { hojeISO } from "@/lib/data-br";
@@ -83,6 +84,86 @@ export async function salvarNegociacao(f: FormData) {
   revalidar(id);
   await avisar("sucesso", "Negociação salva.");
   redirect(`/vendas/negociacoes/${id}`);
+}
+/**
+ * Ação rápida: registra a próxima ação e/ou a data do próximo contato sem
+ * abrir o formulário completo. Relê a negociação e grava pela mesma função
+ * do banco (`vendas_negociacao_salvar`), com a versão lida na tela — se
+ * alguém alterou antes, a gravação é recusada em vez de sobrescrever.
+ */
+export async function registrarAcompanhamento(f: FormData) {
+  const s = await sessaoEdicao();
+  if (!s) return;
+  const id = texto(f, "id");
+  const versao = texto(f, "versao");
+  if (!uuid(id) || !versao) {
+    await avisar("erro", "Identificação inválida. Atualize a página.");
+    return;
+  }
+  const hoje = hojeISO();
+  const dias = Number(texto(f, "dias"));
+  const dataInformada = texto(f, "data_acompanhamento");
+  const novaData = f.has("dias")
+    ? Number.isInteger(dias) && dias >= 0 && dias <= 365
+      ? somarDias(hoje, dias)
+      : null
+    : dataInformada;
+  if (novaData === null || (novaData && !/^\d{4}-\d{2}-\d{2}$/.test(novaData))) {
+    await avisar("erro", "Confira a data do próximo contato.");
+    return;
+  }
+  const { data: n, error } = await s.supabase
+    .from("vendas_negociacoes")
+    .select("*")
+    .eq("id", id)
+    .eq("tenant_id", s.tenantId)
+    .maybeSingle();
+  if (error || !n) {
+    await avisar("erro", "Não foi possível localizar a negociação.");
+    return;
+  }
+  if (n.situacao !== "em_andamento") {
+    await avisar("erro", "Esta negociação já foi encerrada.");
+    return;
+  }
+  const dados = {
+    cliente_nome: n.cliente_nome,
+    telefone: n.telefone,
+    vendedor_nome: n.vendedor_nome,
+    codigo_san: n.codigo_san,
+    imovel_endereco: n.imovel_endereco,
+    corretor_id: n.corretor_id ?? "",
+    responsavel_id: n.responsavel_id,
+    valor: Number(n.valor),
+    data_abertura: n.data_abertura,
+    previsao_fechamento: n.previsao_fechamento ?? "",
+    proxima_acao: f.has("proxima_acao")
+      ? texto(f, "proxima_acao").slice(0, 500)
+      : n.proxima_acao,
+    data_acompanhamento: novaData,
+    observacoes: n.observacoes,
+  };
+  const erro = validarCadastro(dados, hoje);
+  if (erro) {
+    await avisar("erro", erro);
+    return;
+  }
+  const resultado = await createAdminClient().rpc("vendas_negociacao_salvar", {
+    p_id: id,
+    p_tenant_id: s.tenantId,
+    p_usuario_id: s.userId,
+    p_dados: dados,
+    p_versao: versao,
+  });
+  if (!(await checar(Promise.resolve(resultado), "registrar o acompanhamento")))
+    return;
+  revalidar(id);
+  await avisar(
+    "sucesso",
+    novaData
+      ? `Próximo contato: ${novaData.split("-").reverse().join("/")}.`
+      : "Acompanhamento atualizado.",
+  );
 }
 export async function encerrarNegociacao(f: FormData) {
   const s = await sessaoEdicao();

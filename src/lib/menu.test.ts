@@ -119,3 +119,14 @@ describe("avaliações em ferramentas", () => {
     expect(destinos(montarMenu({ ...gestor, ehSocialMedia: true }))).not.toContain("/avaliacoes");
   });
 });
+
+describe("ordem do grupo Vendas", () => {
+  it("segue o fluxo comercial: negociações antes de processos e certidões", async () => {
+    const { montarMenu } = await import("./menu");
+    const vendas = montarMenu({ ehCorretor: false, ehSocialMedia: false, nivelComAcessoTotal: true, podeConfigurar: true, temVenda: true, temFinanciamento: false, temLocacao: false })
+      .find((i) => i.label === "Vendas");
+    const hrefs = vendas && "children" in vendas ? vendas.children.flatMap((c) => ("href" in c ? [c.href] : [])) : [];
+    expect(hrefs.indexOf("/vendas/negociacoes")).toBeLessThan(hrefs.indexOf("/vendas?aba=andamento"));
+    expect(hrefs.indexOf("/vendas?aba=andamento")).toBeLessThan(hrefs.indexOf("/certidoes"));
+  });
+});

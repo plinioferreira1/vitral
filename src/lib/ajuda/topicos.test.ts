@@ -65,3 +65,33 @@ describe("central de ajuda", () => {
     expect(new Set(slugs).size).toBe(slugs.length);
   });
 });
+
+describe("organização da central", () => {
+  const t = (titulo: string, assunto: Topico["assunto"], slug = titulo): Topico => ({
+    slug, assunto, tipo: "guia", titulo, descricao: null, corpo: { tipo: "texto", texto: "", link: null },
+  });
+  it("remove repetidos pelo título, mantendo o primeiro", async () => {
+    const { semDuplicados } = await import("./topicos");
+    const lista = [t("Passo a passo de captação", "Captação", "fixo"), t("PASSO A PASSO DE CAPTACAO!", "Vendas", "banco"), t("Outro", "Vendas")];
+    expect(semDuplicados(lista).map((x) => x.slug)).toEqual(["fixo", "Outro"]);
+  });
+  it("aponta tutoriais repetidos para a gestão", async () => {
+    const { titulosRepetidos } = await import("./topicos");
+    const m = titulosRepetidos(
+      [{ id: "1", titulo: "Passo a passo de captação" }, { id: "2", titulo: "Novo" }, { id: "3", titulo: "novo" }],
+      GUIAS_FIXOS,
+    );
+    expect([...m.keys()]).toEqual(["1", "3"]);
+  });
+  it("conta e agrupa por assunto na ordem fixa", async () => {
+    const { contarPorAssunto, agruparPorAssunto } = await import("./topicos");
+    const lista = [t("a", "Outros"), t("b", "Vendas"), t("c", "Primeiros passos"), t("d", "Vendas")];
+    expect(contarPorAssunto(lista).get("Vendas")).toBe(2);
+    expect(agruparPorAssunto(lista).map((g) => g.assunto)).toEqual(["Primeiros passos", "Vendas", "Outros"]);
+  });
+  it("guias fixos não repetem slug nem título", async () => {
+    const { semDuplicados } = await import("./topicos");
+    expect(new Set(GUIAS_FIXOS.map((g) => g.slug)).size).toBe(GUIAS_FIXOS.length);
+    expect(semDuplicados(GUIAS_FIXOS)).toHaveLength(GUIAS_FIXOS.length);
+  });
+});

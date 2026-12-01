@@ -44,12 +44,13 @@ export function montarMenu(p: PermissoesUsuario): ItemMenu[] {
     if (p.temVenda) itens.push({
       label: "Vendas",
       children: [
+        // Ordem do fluxo comercial: negociação → processo → certidões → entrega.
         { href: "/vendas?aba=resumo", label: "Visão geral" },
-        { href: "/vendas?aba=andamento", label: "Processos de venda" },
         { href: "/vendas/negociacoes", label: "Negociações" },
-        ...(p.podeConfigurar ? [{ href: "/vendas/fontes-leads", label: "Fonte de Vendas" }] : []),
+        { href: "/vendas?aba=andamento", label: "Processos de venda" },
         { href: "/certidoes", label: "Certidões" },
         ...(verTermosEntrega ? [{ href: "/vendas/termos-entrega", label: "Termos de entrega de chaves" }] : []),
+        ...(p.podeConfigurar ? [{ href: "/vendas/fontes-leads", label: "Fonte de Vendas" }] : []),
       ],
     });
     if (p.temFinanciamento) itens.push({

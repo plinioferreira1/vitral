@@ -125,3 +125,192 @@ export function validarCadastro(
   if (!d.responsavel_id) return "Escolha o responsável.";
   return null;
 }
+
+/* ------------------------------------------------------------------ *
+ * Pesquisa, ordenação e apoio ao acompanhamento (somente leitura).    *
+ * Nada aqui altera critérios de conversão, VGV ou comissões.         *
+ * ------------------------------------------------------------------ */
+
+/** Texto sem acento, minúsculo e com espaços simples, para comparar e pesquisar. */
+export function textoComparavel(texto: string | null | undefined): string {
+  return (texto ?? "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLocaleLowerCase("pt-BR")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const soDigitos = (texto: string | null | undefined) =>
+  (texto ?? "").replace(/\D/g, "");
+
+/**
+ * Pesquisa por todas as palavras (sem acento) em cliente, imóvel, código SAN,
+ * telefone, vendedor, próxima ação e nomes do responsável e do corretor.
+ */
+export function pesquisarNegociacoes(
+  lista: Negociacao[],
+  termo: string,
+  nomes: {
+    responsavel?: (id: string) => string | undefined;
+    corretor?: (id: string) => string | undefined;
+  } = {},
+): Negociacao[] {
+  const palavras = textoComparavel(termo).split(" ").filter(Boolean);
+  if (!palavras.length) return lista;
+  return lista.filter((n) => {
+    const alvo = textoComparavel(
+      [
+        n.cliente_nome,
+        n.imovel_endereco,
+        n.codigo_san,
+        n.vendedor_nome,
+        n.proxima_acao,
+        n.telefone,
+        nomes.responsavel?.(n.responsavel_id),
+        n.corretor_id ? nomes.corretor?.(n.corretor_id) : "",
+      ].join(" "),
+    );
+    const digitos = soDigitos(n.telefone);
+    return palavras.every(
+      (p) =>
+        alvo.includes(p) ||
+        (/^\d{4,}$/.test(p) && digitos.includes(p)),
+    );
+  });
+}
+
+export type OrdemNegociacoes =
+  | "acompanhamento"
+  | "valor"
+  | "abertura"
+  | "cliente";
+export const ORDEM_LABEL: Record<OrdemNegociacoes, string> = {
+  acompanhamento: "Próximo contato (atrasados primeiro)",
+  valor: "Maior valor",
+  abertura: "Abertura mais recente",
+  cliente: "Cliente (A–Z)",
+};
+export function ordemNegociacoes(valor: unknown): OrdemNegociacoes {
+  return valor === "valor" || valor === "abertura" || valor === "cliente"
+    ? valor
+    : "acompanhamento";
+}
+/** Ordena sem mutar a lista recebida. Empates caem pela abertura mais recente. */
+export function ordenarNegociacoes(
+  lista: Negociacao[],
+  ordem: OrdemNegociacoes,
+): Negociacao[] {
+  const desempate = (a: Negociacao, b: Negociacao) =>
+    b.data_abertura.localeCompare(a.data_abertura) || a.id.localeCompare(b.id);
+  const comparar: Record<
+    OrdemNegociacoes,
+    (a: Negociacao, b: Negociacao) => number
+  > = {
+    // Encerradas não têm próximo contato: vão para o fim.
+    acompanhamento: (a, b) => {
+      const chave = (n: Negociacao) =>
+        n.situacao !== "em_andamento"
+          ? "9999-12-31~"
+          : (n.data_acompanhamento ?? "9999-12-31");
+      return chave(a).localeCompare(chave(b)) || desempate(a, b);
+    },
+    valor: (a, b) => b.valor - a.valor || desempate(a, b),
+    abertura: desempate,
+    cliente: (a, b) =>
+      a.cliente_nome.localeCompare(b.cliente_nome, "pt-BR", {
+        sensitivity: "base",
+      }) || desempate(a, b),
+  };
+  return [...lista].sort(comparar[ordem]);
+}
+
+/** Diferença em dias entre duas datas ISO (AAAA-MM-DD), sem fuso. */
+export function diasEntre(de: string, ate: string): number {
+  const ms = (d: string) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
+  return Math.round((ms(ate) - ms(de)) / 86_400_000);
+}
+/** Soma dias a uma data ISO (AAAA-MM-DD), sem fuso. */
+export function somarDias(data: string, dias: number): string {
+  const d = new Date(
+    Date.UTC(+data.slice(0, 4), +data.slice(5, 7) - 1, +data.slice(8, 10) + dias),
+  );
+  return d.toISOString().slice(0, 10);
+}
+
+/** Frase curta sobre o próximo contato, para listas e resumo. */
+export function descreverAcompanhamento(
+  n: Pick<Negociacao, "situacao" | "data_acompanhamento">,
+  hoje: string,
+): { texto: string; tom: "atrasado" | "hoje" | "sem_data" | "futuro" | "encerrada" } {
+  if (n.situacao !== "em_andamento") return { texto: "Encerrada", tom: "encerrada" };
+  if (!n.data_acompanhamento) return { texto: "Sem próximo contato", tom: "sem_data" };
+  const dias = diasEntre(hoje, n.data_acompanhamento);
+  const data = n.data_acompanhamento.split("-").reverse().join("/");
+  if (dias < 0)
+    return {
+      texto: `Atrasado há ${-dias} ${dias === -1 ? "dia" : "dias"} (${data})`,
+      tom: "atrasado",
+    };
+  if (dias === 0) return { texto: "Hoje", tom: "hoje" };
+  if (dias === 1) return { texto: `Amanhã (${data})`, tom: "futuro" };
+  return { texto: `Em ${dias} dias (${data})`, tom: "futuro" };
+}
+
+/**
+ * Negociações EM ANDAMENTO que parecem a mesma oportunidade: mesmo código SAN,
+ * ou mesmo cliente e mesmo imóvel (sem acento/maiúsculas). Só avisa — não bloqueia.
+ */
+export function possiveisDuplicidades(
+  lista: Pick<
+    Negociacao,
+    "id" | "situacao" | "cliente_nome" | "imovel_endereco" | "codigo_san"
+  >[],
+  dados: {
+    id?: string;
+    cliente_nome: string;
+    imovel_endereco: string;
+    codigo_san?: string;
+  },
+) {
+  const cliente = textoComparavel(dados.cliente_nome);
+  const imovel = textoComparavel(dados.imovel_endereco);
+  const san = textoComparavel(dados.codigo_san);
+  return lista.filter((n) => {
+    if (n.situacao !== "em_andamento" || n.id === dados.id) return false;
+    if (san && textoComparavel(n.codigo_san) === san) return true;
+    return (
+      !!cliente &&
+      !!imovel &&
+      textoComparavel(n.cliente_nome) === cliente &&
+      textoComparavel(n.imovel_endereco) === imovel
+    );
+  });
+}
+
+/**
+ * O que ainda falta para "Fechar venda e criar processo". Espelha as
+ * exigências já aplicadas pela função do banco (vendedor, valor positivo e
+ * modelo ativo de Vendas) — não cria critério novo.
+ */
+export function pendenciasConversao(
+  n: Pick<Negociacao, "vendedor_nome" | "valor">,
+  temModelo: boolean,
+): string[] {
+  const faltas: string[] = [];
+  if (!n.vendedor_nome.trim()) faltas.push("Informar o vendedor");
+  if (!(n.valor > 0)) faltas.push("Informar o valor da venda (maior que zero)");
+  if (!temModelo) faltas.push("Cadastrar um modelo ativo de Vendas em Configurações");
+  return faltas;
+}
+
+/** Link do WhatsApp para telefones brasileiros (10 ou 11 dígitos, com ou sem 55). */
+export function linkWhatsApp(telefone: string | null | undefined): string | null {
+  let d = soDigitos(telefone);
+  if (d.length === 12 || d.length === 13) {
+    if (!d.startsWith("55")) return null;
+    d = d.slice(2);
+  }
+  if (d.length !== 10 && d.length !== 11) return null;
+  return `https://wa.me/55${d}`;
+}

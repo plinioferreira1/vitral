@@ -100,3 +100,37 @@ export async function opcoesNegociacoes(
     modelos: modelos.data ?? [],
   };
 }
+
+/**
+ * Nomes de responsáveis desativados e de corretores de cadastros anteriores
+ * que aparecem nas negociações, para que o histórico e os filtros continuem
+ * identificando quem é quem.
+ */
+export async function nomesComplementares(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  tenantId: string,
+  negociacoes: { responsavel_id: string; corretor_id: string | null }[],
+  opcoes: Awaited<ReturnType<typeof opcoesNegociacoes>>,
+) {
+  const faltando = <T extends { id: string }>(ids: (string | null)[], lista: T[]) =>
+    [...new Set(ids.filter((id): id is string => !!id))].filter(
+      (id) => !lista.some((x) => x.id === id),
+    );
+  const respAusentes = faltando(negociacoes.map((n) => n.responsavel_id), opcoes.responsaveis);
+  const corrAusentes = faltando(negociacoes.map((n) => n.corretor_id), opcoes.corretores);
+  const [antigos, corretoresAntigos] = await Promise.all([
+    respAusentes.length
+      ? supabase.from("usuarios").select("id,nome").eq("tenant_id", tenantId).in("id", respAusentes)
+      : Promise.resolve({ data: [] as { id: string; nome: string }[], error: null }),
+    corrAusentes.length
+      ? supabase.from("corretores").select("id,nome").eq("tenant_id", tenantId).in("id", corrAusentes)
+      : Promise.resolve({ data: [] as { id: string; nome: string }[], error: null }),
+  ]);
+  if (antigos.error || corretoresAntigos.error)
+    throw new Error("Não foi possível carregar os responsáveis.");
+  const porNome = (a: { nome: string }, b: { nome: string }) => a.nome.localeCompare(b.nome, "pt-BR");
+  return {
+    responsaveis: [...opcoes.responsaveis, ...(antigos.data ?? [])].sort(porNome),
+    corretores: [...opcoes.corretores, ...(corretoresAntigos.data ?? [])].sort(porNome),
+  };
+}

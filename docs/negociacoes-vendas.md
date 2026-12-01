@@ -9,6 +9,20 @@ Em **Vendas → Negociações**, a equipe cadastra oportunidades antes da abertu
 3. **Fechar venda e criar processo** cria o processo ativo, com comprador, vendedor, imóvel, valor, corretor, responsável e etapas sequenciais do catálogo da mesma empresa. O histórico do processo identifica a negociação de origem. A negociação mantém um link para o processo.
 4. **Marcar como perdida** exige um motivo e mantém o registro no histórico, sem criar processo.
 
+### Acompanhamento do dia a dia (dezembro/2026)
+
+- **Precisam de atenção**: contatos atrasados, de hoje e negociações sem próximo contato aparecem no topo; um clique filtra a lista e outro limpa.
+- **Pesquisa** sem acento por cliente, imóvel, código SAN, telefone (com ou sem máscara), vendedor, próxima ação, corretor e responsável. Filtros de situação, responsável e corretor e **ordenação** (próximo contato com atrasados primeiro, maior valor, abertura mais recente, cliente A–Z). Responsável e corretor também filtram os resultados do mês; a pesquisa só a lista.
+- **Lista como planilha** no computador (uma linha por negociação: cliente/imóvel, valor, corretor e responsável, próximo contato) e cartões no celular. WhatsApp abre direto pelo telefone.
+- **Reagendar em um clique** (Amanhã, +3 e +7 dias) na lista e, na página da negociação, **Registrar próximo passo** (próxima ação + data) sem abrir o cadastro inteiro. A gravação usa a mesma função do banco e a versão lida na tela (`registrarAcompanhamento`), então nunca sobrescreve alteração feita por outra pessoa.
+- **Cadastro em seções** (Cliente e imóvel · Proposta e responsáveis · Acompanhamento), corretor com pesquisa e **aviso de possível duplicidade** enquanto se digita (mesmo código SAN, ou mesmo cliente + mesmo imóvel entre as negociações em andamento). O aviso não bloqueia e não apaga o que foi digitado.
+- **Página da negociação**: resumo (valor, corretor, responsável, próximo contato, telefone, vendedor, SAN, dias em negociação), lista do que falta para fechar a venda (as mesmas exigências do banco: vendedor, valor positivo e modelo ativo) e confirmação antes de converter ou marcar perda.
+- **Histórico legível**: cada edição mostra o que mudou (antes → depois), com nomes no lugar de identificadores, e a **evolução do valor** resume propostas e contrapropostas. Tudo lido dos retratos que o banco já guarda (`dados.antes`/`dados.depois`); regras puras em `src/lib/negociacoes/historico.ts` (com teste).
+
+Regras de pesquisa, ordenação, duplicidade, datas e pendências em `src/lib/negociacoes/regras.ts` (testes em `pesquisa.test.ts`). Nada disso muda critério de conversão, VGV ou comissão.
+
+**Pendente (exige migração, não executada):** campos estruturados para condições de pagamento (entrada, financiamento, FGTS, parcelas) e para registrar cada proposta/contraproposta como item próprio. Hoje as condições ficam em "Observações e condições combinadas" e a evolução do valor vem do histórico de edições. Ver `docs/execucao-ux-comercial.md`.
+
 Conversão e perda são encerramentos definitivos nesta primeira versão. Cancelar posteriormente um processo não apaga a conversão comercial. Os cadastros de comprador, vendedor e imóvel do processo são criados a partir dos dados da negociação; não há associação automática por igualdade de nome/endereço com outros cadastros.
 
 ## Indicadores
