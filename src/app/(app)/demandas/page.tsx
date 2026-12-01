@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Bell, CalendarClock, CheckCircle2, ClipboardList, Plus, Search, AlertTriangle, CalendarDays, Repeat2, PauseCircle, PlayCircle, Trash2, Tags, LayoutGrid, List, ChevronDown, SlidersHorizontal } from "lucide-react";
+import { Bell, Mic, CalendarClock, CheckCircle2, ClipboardList, Plus, Search, AlertTriangle, CalendarDays, Repeat2, PauseCircle, PlayCircle, Trash2, Tags, LayoutGrid, List, ChevronDown, SlidersHorizontal } from "lucide-react";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
 import { CARD_CLASS, INPUT_CLASS, PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/ui/styles";
 import { createClient } from "@/lib/supabase/server";
@@ -194,13 +194,28 @@ export default async function DemandasPage({searchParams}:{
       </div>)}
     </section>}
 
-    {gestor && <DitadoDemandas equipe={equipe.map(u=>({id:u.id,nome:u.nome}))} categorias={categoriasAtivas.map(c=>({id:c.id,nome:c.nome}))} iaAtiva={Boolean(process.env.OPENAI_API_KEY)}/>}
+    {gestor && <details className={`${CARD_CLASS} group/acoes p-3 sm:p-4`}>
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-lg px-2 text-sm font-semibold text-brand focus-visible:outline-2 focus-visible:outline-brand">
+        <Plus size={17}/> Ações de gestão
+        <span className="ml-auto text-xs font-normal text-ink-muted">Criar · Voz · Recorrências · Categorias</span>
+        <ChevronDown size={17} className="shrink-0 transition-transform group-open/acoes:rotate-180"/>
+      </summary>
+      <div className="mt-3 grid gap-2 border-t border-border pt-3">
+    <details className="group rounded-lg border border-border bg-background/50">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-semibold text-brand focus-visible:outline-2 focus-visible:outline-brand">
+        <Mic size={16}/> Distribuir por voz
+        <ChevronDown size={16} className="ml-auto text-ink-muted transition-transform group-open:rotate-180"/>
+      </summary>
+      <div className="border-t border-border p-3">
+        <DitadoDemandas equipe={equipe.map(u=>({id:u.id,nome:u.nome}))} categorias={categoriasAtivas.map(c=>({id:c.id,nome:c.nome}))} iaAtiva={Boolean(process.env.OPENAI_API_KEY)}/>
+      </div>
+    </details>
 
-    {gestor && <details className={`${CARD_CLASS} group p-4 sm:p-5`}>
-      <summary className="flex cursor-pointer list-none items-center gap-2 font-semibold text-brand"><Plus size={18}/> Nova demanda
+    {gestor && <details className="group rounded-lg border border-border bg-background/50">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-semibold text-brand"><Plus size={16}/> Nova demanda
         <span className="ml-auto text-xs font-normal text-ink-muted">Abrir cadastro</span>
       </summary>
-      <form action={criarDemanda} className="mt-5 grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
+      <form action={criarDemanda} className="grid gap-4 border-t border-border p-3 sm:grid-cols-2">
         <label className="block text-xs font-medium text-ink-muted sm:col-span-2">O que precisa ser feito? *
           <input name="titulo" required minLength={4} maxLength={180} className={`${INPUT_CLASS} mt-1`} placeholder="Ex.: Solicitar matrícula atualizada do imóvel"/>
         </label>
@@ -232,16 +247,16 @@ export default async function DemandasPage({searchParams}:{
           <button className={PRIMARY_BUTTON_CLASS} type="submit"><Plus size={16}/> Distribuir demanda</button>
         </div>
       </form>
-      <p className="mt-3 text-xs text-ink-muted">Para várias demandas, use o ditado e revise a prévia acima. Para uma atividade isolada, preencha este formulário.</p>
+      <p className="mx-3 mt-3 text-xs text-ink-muted">Para várias demandas, use o ditado e revise a prévia acima. Para uma atividade isolada, preencha este formulário.</p>
     </details>}
 
-    {gestor && <details className={`${CARD_CLASS} group p-4 sm:p-5`}>
-      <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-brand">
+    {gestor && <details className="group rounded-lg border border-border bg-background/50">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-semibold text-brand">
         <Repeat2 size={18}/> Demandas recorrentes
         <span className="ml-auto text-xs font-normal text-ink-muted">{(rRotinas.data??[]).filter(r=>r.ativa).length} ativas · abrir configuração</span>
       </summary>
-      <p className="mt-3 text-xs leading-5 text-ink-muted">Crie uma atividade automática diária, semanal ou mensal. Cada ocorrência vira uma nova demanda com responsável, prazo, histórico e notificação.</p>
-      <form action={criarRecorrenciaDemanda} className="mt-4 grid gap-3 rounded-xl border border-border bg-background/40 p-3 sm:grid-cols-2">
+      <p className="mx-3 mt-3 text-xs leading-5 text-ink-muted">Crie uma atividade automática diária, semanal ou mensal. Cada ocorrência vira uma nova demanda com responsável, prazo, histórico e notificação.</p>
+      <form action={criarRecorrenciaDemanda} className="m-3 grid gap-3 rounded-xl border border-border bg-background/40 p-3 sm:grid-cols-2">
         <label className="text-xs font-medium text-ink-muted sm:col-span-2">Atividade recorrente *
           <input name="titulo" required minLength={4} maxLength={180} className={`${INPUT_CLASS} mt-1`} placeholder="Ex.: Conferir inadimplência do condomínio"/>
         </label>
@@ -280,7 +295,7 @@ export default async function DemandasPage({searchParams}:{
           <button type="submit" className={PRIMARY_BUTTON_CLASS}><Plus size={16}/> Criar recorrência</button>
         </div>
       </form>
-      <div className="mt-4 space-y-2">
+      <div className="m-3 space-y-2">
         {(rRotinas.data??[]).map(rotina=><div key={rotina.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-3">
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-ink">{rotina.titulo.replaceAll("{{mes_anterior}}","mês anterior")}</p>
@@ -298,19 +313,19 @@ export default async function DemandasPage({searchParams}:{
       </div>
     </details>}
 
-    {gestor&&<details className={`${CARD_CLASS} group p-4 sm:p-5`}>
+    {gestor&&<details className="group rounded-lg border border-border bg-background/50">
       <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-brand">
         <Tags size={18}/> Gerenciar categorias
         <span className="ml-auto text-xs font-normal text-ink-muted">{categoriasAtivas.length} ativas · adicionar ou arquivar</span>
       </summary>
-      <p className="mt-3 text-xs leading-5 text-ink-muted">Crie categorias para classificar demandas avulsas e recorrentes. Arquivar oculta a opção nos novos cadastros, sem apagar o histórico.</p>
-      <form action={criarCategoriaDemanda} className="mt-4 flex flex-col gap-2 sm:flex-row">
+      <p className="mx-3 mt-3 text-xs leading-5 text-ink-muted">Crie categorias para classificar demandas avulsas e recorrentes. Arquivar oculta a opção nos novos cadastros, sem apagar o histórico.</p>
+      <form action={criarCategoriaDemanda} className="m-3 flex flex-col gap-2 sm:flex-row">
         <label className="flex-1 text-xs font-medium text-ink-muted">Nova categoria
           <input name="nome" minLength={2} maxLength={60} required className={`${INPUT_CLASS} mt-1`} placeholder="Ex.: Pós-venda, Financeiro, Jurídico"/>
         </label>
         <button type="submit" className={`${PRIMARY_BUTTON_CLASS} sm:self-end`}><Plus size={16}/> Adicionar</button>
       </form>
-      <div className="mt-4 grid gap-2 sm:grid-cols-2">
+      <div className="m-3 grid gap-2 sm:grid-cols-2">
         {categorias.map(c=><div key={c.id} className="flex items-center justify-between gap-2 rounded-lg border border-border p-3">
           <span className="min-w-0 truncate text-sm font-medium text-ink">{c.nome}{!c.ativa&&<span className="ml-2 text-xs text-ink-muted">(arquivada)</span>}</span>
           <form action={alternarCategoriaDemanda}>
@@ -321,6 +336,10 @@ export default async function DemandasPage({searchParams}:{
             </button>
           </form>
         </div>)}
+      </div>
+    </details>}
+
+
       </div>
     </details>}
 
