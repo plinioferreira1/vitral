@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LinkAjuda } from "@/components/link-ajuda";
 import { randomUUID } from "node:crypto";
-import { Plus, Search } from "lucide-react";
+import { Download, Plus, Search } from "lucide-react";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
 import { NavegacaoContexto } from "@/components/navegacao-contexto";
 import {
@@ -156,6 +156,13 @@ export default async function NegociacoesPage({
         acao={
           <>
             <LinkAjuda slug="como-usar-negociacoes" />
+            <Link
+              href="/vendas/negociacoes/exportar"
+              className={SECONDARY_BUTTON_CLASS}
+              title="Baixar histórico completo das negociações"
+            >
+              <Download size={16} aria-hidden /> Exportar CSV
+            </Link>
             {s.podeEditar && (
               <Link href={href({ nova: "1" }) + "#cadastro"} className={PRIMARY_BUTTON_CLASS}>
                 <Plus size={16} aria-hidden /> Nova negociação
