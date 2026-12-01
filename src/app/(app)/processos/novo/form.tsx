@@ -8,6 +8,7 @@ import { criarProcesso } from "./actions";
 import type { CategoriaProcesso } from "@/lib/types";
 import { CampoMoeda } from "@/components/campo-moeda";
 import { BotaoSubmit } from "@/components/botao-submit";
+import { INPUT_CLASS } from "@/components/ui/styles";
 
 interface EtapaPadraoBasica {
   id: string;
@@ -86,7 +87,7 @@ export function NovoProcessoForm({
             setEtapasSelecionadas(new Set());
           }}
           required
-          className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+          className={INPUT_CLASS}
         >
           {modelos.map((m) => (
             <option key={m.id} value={m.id}>
@@ -101,7 +102,7 @@ export function NovoProcessoForm({
 
       <label className="block text-xs font-medium text-ink-muted">
         {ehFinanciamento ? "Proposta/contrato" : "Código SAN"}
-        <input key={ehFinanciamento ? "proposta" : "san"} name={ehFinanciamento ? "numero_proposta_contrato" : "codigo_san"} maxLength={120} placeholder="Informe o número, se já estiver disponível" className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-brand" />
+        <input key={ehFinanciamento ? "proposta" : "san"} name={ehFinanciamento ? "numero_proposta_contrato" : "codigo_san"} maxLength={120} placeholder="Informe o número, se já estiver disponível" className={`mt-1 ${INPUT_CLASS}`} />
       </label>
       </section>
       <section className="space-y-4 rounded-xl border border-border/60 bg-surface p-4 shadow-sm sm:p-5">
@@ -133,7 +134,7 @@ export function NovoProcessoForm({
             id="novo-banco"
             name="banco_nome"
             defaultValue=""
-            className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+            className={INPUT_CLASS}
           >
             <option value="">—</option>
             <option value="ITAÚ">ITAÚ</option>
@@ -152,7 +153,7 @@ export function NovoProcessoForm({
             id="novo-responsavel"
             name="responsavel_nome"
             defaultValue=""
-            className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+            className={INPUT_CLASS}
           >
             <option value="">—</option>
             <option value="Ricardo">Ricardo</option>
@@ -172,14 +173,14 @@ export function NovoProcessoForm({
             <h3 className="text-sm font-semibold text-ink">Fonte do lead</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="text-xs font-medium text-ink-muted">Canal de origem
-                <select name="fonte_lead" defaultValue="" className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink"><option value="">Selecione a fonte</option>{agruparFontes(fontes).map(grupo => <optgroup key={grupo.id} label={grupo.titulo}>{grupo.fontes.map(c => <option key={c.nome} value={c.nome}>{c.nome}</option>)}</optgroup>)}</select>
+                <select name="fonte_lead" defaultValue="" className={`mt-1 ${INPUT_CLASS}`}><option value="">Selecione a fonte</option>{agruparFontes(fontes).map(grupo => <optgroup key={grupo.id} label={grupo.titulo}>{grupo.fontes.map(c => <option key={c.nome} value={c.nome}>{c.nome}</option>)}</optgroup>)}</select>
               </label>
               <label className="text-xs font-medium text-ink-muted">Mês da venda (quando houver)
-                <input name="mes_venda" type="month" className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink" />
+                <input name="mes_venda" type="month" className={`mt-1 ${INPUT_CLASS}`} />
               </label>
             </div>
             <label className="block text-xs font-medium text-ink-muted">Observações
-              <input name="fonte_lead_observacoes" maxLength={500} placeholder="Ex.: indicação do porteiro" className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink" />
+              <input name="fonte_lead_observacoes" maxLength={500} placeholder="Ex.: indicação do porteiro" className={`mt-1 ${INPUT_CLASS}`} />
             </label>
           </div>
         )}
@@ -197,7 +198,7 @@ export function NovoProcessoForm({
                 id="novo-origem"
                 name="origem"
                 placeholder="Indicação, SACRA, Elevare..."
-                className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+                className={INPUT_CLASS}
               />
             </div>
           </>
@@ -217,7 +218,7 @@ export function NovoProcessoForm({
           required
           value={dataBase}
           onChange={(e) => setDataBase(e.target.value)}
-          className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+          className={INPUT_CLASS}
         />
       </div>
 
@@ -244,7 +245,7 @@ export function NovoProcessoForm({
                     type="button"
                     aria-pressed={marcada}
                     onClick={() => alternarEtapa(ep.id)}
-                    className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition ${
+                    className={`flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition ${
                       marcada
                         ? "border-brand bg-brand/10 font-medium text-brand"
                         : "border-border bg-surface text-ink-muted hover:bg-background"
@@ -309,7 +310,7 @@ function CampoTexto({
         list={listId}
         placeholder={placeholder}
         autoComplete="off"
-        className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+        className={INPUT_CLASS}
       />
     </div>
   );
