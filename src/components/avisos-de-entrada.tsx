@@ -45,17 +45,17 @@ export function AvisosDeEntrada({usuarioId,notificacoes,demandas}:{
  if(!aberto)return null;
  const vencidas=demandas.filter(d=>d.prazo&&d.prazo<dia);
  const hoje=demandas.filter(d=>d.prazo===dia);
- return <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-3 sm:p-6" role="presentation">
-  <section role="dialog" aria-modal="true" aria-labelledby="vitral-boasvindas" className="flex w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl" style={{maxHeight:"min(88dvh,720px)"}}>
+ return <div className="fixed inset-0 z-[90] flex items-start justify-center bg-black/50 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] sm:items-center sm:p-6" role="presentation">
+  <section role="dialog" aria-modal="true" aria-labelledby="vitral-boasvindas" className="flex min-w-0 w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl" style={{maxHeight:"min(88dvh,720px)"}}>
    <header className="flex shrink-0 items-start justify-between gap-3 border-b border-border p-4 sm:p-5">
     <div>
      <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand"><BellRing size={16}/> VITRAL · Sua atenção hoje</p>
-     <h2 id="vitral-boasvindas" className="mt-1 text-lg font-semibold text-ink">Bom trabalho! Veja o que precisa de você.</h2>
+     <h2 id="vitral-boasvindas" className="mt-1 break-words text-lg font-semibold leading-snug text-ink">Bom trabalho! Veja o que precisa de você.</h2>
      <p className="mt-1 text-xs text-ink-muted">Novidades e tarefas em aberto. Os avisos continuarão disponíveis no sino.</p>
     </div>
     <button type="button" onClick={fechar} autoFocus aria-label="Fechar resumo de entrada" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-background"><X size={19}/></button>
    </header>
-   <div className="min-h-0 space-y-4 overflow-y-auto p-4 sm:p-5">
+   <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-5">
     <div className="grid grid-cols-3 gap-2">
      {[{n:notificacoes.length,t:"Avisos",color:"text-brand"},{n:vencidas.length,t:"Vencidas",color:"text-rose-700"},{n:hoje.length,t:"Para hoje",color:"text-amber-700"}].map(c=>
       <div key={c.t} className="rounded-xl border border-border bg-background p-3 text-center">
@@ -76,7 +76,7 @@ export function AvisosDeEntrada({usuarioId,notificacoes,demandas}:{
      {demandas.slice(0,6).map(d=><Link key={d.id} href={"/demandas/"+d.id} onClick={fechar}
        className="flex items-center justify-between gap-3 rounded-xl border border-border p-3 hover:bg-background">
       <div className="min-w-0">
-       <p className="truncate text-sm font-medium text-ink">{d.titulo}</p>
+       <p className="line-clamp-2 break-words text-sm font-medium text-ink">{d.titulo}</p>
        <p className={"mt-1 text-xs "+(d.prazo&&d.prazo<dia?"text-rose-700":d.prazo===dia?"text-amber-700":"text-ink-muted")}>
         {d.prazo?d.prazo.split("-").reverse().join("/"):"Sem prazo"}
        </p>
@@ -85,9 +85,9 @@ export function AvisosDeEntrada({usuarioId,notificacoes,demandas}:{
      </Link>)}
     </section>}
    </div>
-   <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-border p-4">
-    <button type="button" onClick={fechar} className="min-h-11 rounded-lg border border-border px-4 text-sm font-semibold text-ink">Entendi</button>
-    <Link href="/demandas" onClick={fechar} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold text-white">
+   <footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-border p-3 sm:flex-row sm:flex-wrap sm:justify-end sm:p-4">
+    <button type="button" onClick={fechar} className="min-h-11 w-full rounded-lg border border-border px-4 text-sm font-semibold text-ink sm:w-auto">Entendi</button>
+    <Link href="/demandas" onClick={fechar} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold text-white sm:w-auto">
      <CheckCircle2 size={16}/> Ver minhas demandas
     </Link>
    </footer>
