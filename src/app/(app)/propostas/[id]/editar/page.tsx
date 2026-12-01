@@ -5,12 +5,12 @@ import { createClient } from "@/lib/supabase/server";
 import { VoltarLink } from "@/components/voltar-link";
 import { CampoMoeda } from "@/components/campo-moeda";
 import { CampoCPF } from "@/components/campo-cpf";
+import { CondicoesPagamento } from "@/components/condicoes-pagamento";
 import { BotaoSubmit } from "@/components/botao-submit";
 import { atualizarCartaProposta } from "../../actions";
 
 const campoClasse = `${INPUT_CLASS} min-h-11 text-base sm:text-sm`;
 
-const NUM_CONDICOES = 6;
 
 export default async function EditarCartaPropostaPage({
   params,
@@ -141,23 +141,7 @@ export default async function EditarCartaPropostaPage({
           <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
             Condições de pagamento
           </p>
-          <div className="space-y-2">
-            {Array.from({ length: NUM_CONDICOES }).map((_, i) => (
-              <div key={i} className="grid gap-3 rounded-xl border border-border bg-background/40 p-4 sm:grid-cols-[minmax(0,1fr)_180px]">
-                <label className="block text-sm font-medium text-ink">Condição {i + 1}<input name={`condicao_descricao_${i}`}
-                  defaultValue={condicoes[i]?.descricao ?? ""}
-                  placeholder="Descrição da condição"
-                  className={campoClasse}
-                /></label>
-                <div className="min-w-0">
-                  <label className="block text-sm font-medium text-ink">Valor da condição {i + 1}<CampoMoeda name={`condicao_valor_${i}`} className={campoClasse}
-                    defaultValue={condicoes[i]?.valor ?? null}
-                    placeholder="0,00"
-                  /></label>
-                </div>
-              </div>
-            ))}
-          </div>
+          <CondicoesPagamento iniciais={condicoes} />
         </div>
 
         <div>

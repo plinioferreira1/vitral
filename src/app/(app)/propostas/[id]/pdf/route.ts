@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 
 function brl(v: number | null): string {
   if (v === null) return "—";
@@ -44,9 +46,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     segundo_proponente: { nome: string; cpf_cnpj: string | null } | null;
   };
 
-  if (p.status !== "assinado") {
-    return new Response("Essa proposta ainda não foi assinada.", { status: 400 });
+  if (p.status === "cancelado") {
+    return new Response("Esta proposta está cancelada.", { status: 400 });
   }
+  const assinada = p.status === "assinado";
 
   const { data: condicoes } = await supabase
     .from("carta_proposta_condicoes")
@@ -64,25 +67,34 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const doc = await PDFDocument.create();
   const fonte = await doc.embedFont(StandardFonts.Helvetica);
   const fonteNegrito = await doc.embedFont(StandardFonts.HelveticaBold);
+  // Papel timbrado oficial Sacra, compartilhado com os demais documentos.
+  const timbrado = await doc.embedJpg(await readFile(join(process.cwd(), "public", "brand", "papel-timbrado-sacra.jpg")));
 
   const MARGEM = 56;
+  const TOPO_CONTEUDO = 132;
+  const RODAPE_RESERVADO = 86;
   const LARGURA_PAGINA = 595.28; // A4
   const ALTURA_PAGINA = 841.89;
   const LARGURA_UTIL = LARGURA_PAGINA - MARGEM * 2;
 
   let pagina = doc.addPage([LARGURA_PAGINA, ALTURA_PAGINA]);
-  let y = ALTURA_PAGINA - MARGEM;
+  function desenharTimbrado(p: import("pdf-lib").PDFPage) {
+    p.drawImage(timbrado, { x: 0, y: 0, width: LARGURA_PAGINA, height: ALTURA_PAGINA });
+  }
+  desenharTimbrado(pagina);
+  let y = ALTURA_PAGINA - TOPO_CONTEUDO;
 
   function novaPaginaSeNecessario(alturaNecessaria: number) {
-    if (y - alturaNecessaria < MARGEM) {
+    if (y - alturaNecessaria < RODAPE_RESERVADO) {
       pagina = doc.addPage([LARGURA_PAGINA, ALTURA_PAGINA]);
-      y = ALTURA_PAGINA - MARGEM;
+      desenharTimbrado(pagina);
+      y = ALTURA_PAGINA - TOPO_CONTEUDO;
     }
   }
 
   function quebrarLinhas(texto: string, tamanho: number, negrito = false): string[] {
     const f = negrito ? fonteNegrito : fonte;
-    const palavras = texto.split(" ");
+    const palavras = texto.replace(/[–—]/g, "-").split(" ");
     const linhas: string[] = [];
     let atual = "";
     for (const palavra of palavras) {
@@ -143,8 +155,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     { espacoDepois: 10 }
   );
 
-  for (const c of condicoes ?? []) {
-    escreverParagrafo(`•  ${c.descricao} — ${brl(c.valor)}`, { espacoDepois: 4 });
+  for (const [indice, c] of (condicoes ?? []).entries()) {
+    escreverParagrafo(`${indice + 1}. ${c.descricao} - ${brl(c.valor)}`, { espacoDepois: 4 });
   }
   y -= 6;
 
@@ -169,10 +181,16 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     escreverParagrafo(`Observações: ${p.observacoes}`, { espacoDepois: 10 });
   }
 
-  escreverParagrafo(
-    "A presente proposta, sendo assinada eletronicamente pelas partes por meio de assinatura eletrônica simples (identificação por nome declarado, assinatura manuscrita digitalizada, data, hora e endereço IP de acesso registrados no momento da assinatura), possui validade jurídica nos termos do art. 10, §2º, da MP 2.200-2/2001, que reconhece a validade de assinaturas eletrônicas entre partes que consintam em utilizá-las como meio de prova.",
-    { tamanho: 9, espacoDepois: 16 }
-  );
+  if (assinada) {
+    escreverParagrafo(
+      "A presente proposta, sendo assinada eletronicamente pelas partes por meio de assinatura eletrônica simples (identificação por nome declarado, assinatura manuscrita digitalizada, data, hora e endereço IP de acesso registrados no momento da assinatura), possui validade jurídica nos termos do art. 10, §2º, da MP 2.200-2/2001, que reconhece a validade de assinaturas eletrônicas entre partes que consintam em utilizá-las como meio de prova.",
+      { tamanho: 9, espacoDepois: 16 }
+    );
+  } else {
+    escreverParagrafo("PROPOSTA NÃO ASSINADA — via para apresentação ao cliente.", {
+      tamanho: 9, negrito: true, espacoDepois: 16,
+    });
+  }
 
   escreverParagrafo(`Brasília, ${dataExtenso(p.criado_em)}.`, { espacoDepois: 24 });
 
@@ -180,7 +198,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   for (const s of signatarios ?? []) {
     novaPaginaSeNecessario(120);
 
-    if (s.assinatura_imagem) {
+    if (assinada && s.assinatura_imagem) {
       try {
         const base64 = s.assinatura_imagem.split(",")[1] ?? s.assinatura_imagem;
         const bytes = Uint8Array.from(Buffer.from(base64, "base64"));
@@ -202,9 +220,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     });
     y -= 14;
 
-    escreverParagrafo((s.nome_digitado ?? "—").toUpperCase(), { tamanho: 9.5, negrito: true, espacoDepois: 2 });
+    escreverParagrafo((assinada ? (s.nome_digitado ?? "—") : (s.ordem === 2 ? (p.segundo_proponente?.nome ?? s.nome_esperado) : nomeProponente)).toUpperCase(), { tamanho: 9.5, negrito: true, espacoDepois: 2 });
     escreverParagrafo(s.nome_esperado, { tamanho: 8.5, espacoDepois: 2 });
-    if (s.assinado_em) {
+    if (assinada && s.assinado_em) {
       escreverParagrafo(
         `Assinado eletronicamente em ${new Date(s.assinado_em).toLocaleString("pt-BR", {
           timeZone: "America/Sao_Paulo",
@@ -221,7 +239,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   return new Response(new Uint8Array(pdfBytes), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename="carta-proposta-${id}.pdf"`,
+      "Content-Disposition": `inline; filename="carta-proposta-${id}${assinada ? "-assinada" : "-nao-assinada"}.pdf"`,
     },
   });
 }

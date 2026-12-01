@@ -41,14 +41,20 @@ async function resolverOuCriar(
 
 function condicoesDoFormulario(formData: FormData): { descricao: string; valor: number | null; ordem: number }[] {
   const condicoes: { descricao: string; valor: number | null; ordem: number }[] = [];
-  for (let i = 0; i < 8; i++) {
+  const indices = [...formData.keys()]
+    .map((chave) => /^condicao_descricao_(\d+)$/.exec(chave))
+    .filter((match): match is RegExpExecArray => match !== null)
+    .map((match) => Number(match[1]))
+    .filter((indice) => Number.isSafeInteger(indice) && indice >= 0)
+    .sort((a, b) => a - b);
+  for (const i of indices) {
     const descricao = String(formData.get(`condicao_descricao_${i}`) ?? "").trim();
     const valorRaw = formData.get(`condicao_valor_${i}`);
     if (!descricao) continue;
     condicoes.push({
       descricao,
       valor: valorRaw ? Number(valorRaw) : null,
-      ordem: i,
+      ordem: condicoes.length,
     });
   }
   return condicoes;

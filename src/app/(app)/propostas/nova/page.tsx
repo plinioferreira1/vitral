@@ -3,13 +3,13 @@ import { CARD_CLASS, INPUT_CLASS, PRIMARY_BUTTON_CLASS } from "@/components/ui/s
 import { VoltarLink } from "@/components/voltar-link";
 import { CampoMoeda } from "@/components/campo-moeda";
 import { CampoCPF } from "@/components/campo-cpf";
+import { CondicoesPagamento } from "@/components/condicoes-pagamento";
 import { BotaoSubmit } from "@/components/botao-submit";
 import { criarCartaProposta } from "../actions";
 import { User, ListChecks } from "lucide-react";
 
 const campoClasse = `${INPUT_CLASS} min-h-11 text-base sm:text-sm`;
 
-const NUM_CONDICOES = 6;
 
 export default function NovaCartaPropostaPage() {
   return (
@@ -86,23 +86,7 @@ export default function NovaCartaPropostaPage() {
             Uma linha pra cada forma de pagamento (ex: entrada, FGTS, financiamento). Deixe em
             branco as que não usar.
           </p>
-          <div className="space-y-2">
-            {Array.from({ length: NUM_CONDICOES }).map((_, i) => (
-              <div key={i} className="grid gap-3 rounded-xl border border-border bg-background/40 p-4 sm:grid-cols-[minmax(0,1fr)_180px]">
-                <label className="block text-sm font-medium text-ink">Condição {i + 1}<input name={`condicao_descricao_${i}`}
-                  placeholder={
-                    i === 0
-                      ? "Ex: Entrada de 10% na assinatura do Contrato"
-                      : "Ex: Recursos próprios na assinatura da Escritura"
-                  }
-                  className={campoClasse}
-                /></label>
-                <div className="min-w-0">
-                  <label className="block text-sm font-medium text-ink">Valor da condição {i + 1}<CampoMoeda name={`condicao_valor_${i}`} className={campoClasse} placeholder="0,00" /></label>
-                </div>
-              </div>
-            ))}
-          </div>
+          <CondicoesPagamento />
         </div>
 
         <div>
