@@ -107,7 +107,17 @@ export async function criarProcesso(formData: FormData) {
   // não dá pra "criar" uma pessoa nova aqui. Se não encontrar pelo
   // nome digitado, cai pra quem está criando o processo.
   let responsavelId = user.id;
-  if (responsavelNome.trim()) {
+  const responsavelEscolhido = String(formData.get("responsavel_id") ?? "").trim();
+  if (responsavelEscolhido) {
+    const { data: usuarioEscolhido } = await supabase
+      .from("usuarios")
+      .select("id")
+      .eq("tenant_id", tenantId)
+      .eq("ativo", true)
+      .eq("id", responsavelEscolhido)
+      .maybeSingle();
+    if (usuarioEscolhido) responsavelId = usuarioEscolhido.id;
+  } else if (responsavelNome.trim()) {
     const { data: usuarioEncontrado } = await supabase
       .from("usuarios")
       .select("id")

@@ -1,3 +1,4 @@
+import { opcoesBancos } from "@/lib/processos/bancos";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
 import { getUsuarioAtual } from "@/lib/usuario-atual";
 import { createClient } from "@/lib/supabase/server";
@@ -30,12 +31,14 @@ export default async function NovoProcessoPage({
     minhasCategorias = (categoriasRaw ?? []).map((c) => c.categoria as CategoriaProcesso);
   }
 
-  const [modelos, clientes, imoveis, corretores, etapasPadrao] = await Promise.all([
+  const [modelos, clientes, imoveis, corretores, etapasPadrao, bancos, usuariosAtivos] = await Promise.all([
     supabase.from("modelos_processo").select("id, nome, descricao, categoria").eq("ativo", true).order("nome"),
     supabase.from("clientes").select("id, nome").order("nome"),
     supabase.from("imoveis").select("id, endereco").order("endereco"),
     supabase.from("corretores").select("id, nome, usuario_id").order("nome"),
     supabase.from("etapas_padrao").select("id, nome, ordem, categoria, tipo").order("ordem", { ascending: true }),
+    supabase.from("bancos").select("nome").order("nome"),
+    supabase.from("usuarios").select("id, nome").eq("ativo", true).order("nome"),
   ]);
 
   const fontes = meuUsuario?.tenant_id ? await obterFontesLead(meuUsuario.tenant_id) : [];
@@ -73,6 +76,9 @@ export default async function NovoProcessoPage({
           imoveis={imoveis.data ?? []}
           corretores={corretores.data ?? []}
           fontes={fontes}
+          bancos={opcoesBancos((bancos.data ?? []).map((b) => b.nome))}
+          usuarios={usuariosAtivos.data ?? []}
+          usuarioAtualId={user.id}
         />
       )}
     </div>
