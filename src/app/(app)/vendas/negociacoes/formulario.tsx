@@ -3,203 +3,294 @@ import { hojeISO } from "@/lib/data-br";
 import { BotaoEnviar } from "@/components/botao-enviar";
 import { CampoMoeda } from "@/components/campo-moeda";
 import { CampoMascarado } from "@/components/financeiro/campo-mascarado";
+import { SelecaoPesquisavel } from "@/components/ui/selecao-pesquisavel";
 import {
   INPUT_CLASS,
   PRIMARY_BUTTON_CLASS,
   CARD_CLASS,
+  SECONDARY_BUTTON_CLASS,
 } from "@/components/ui/styles";
+import Link from "next/link";
 import { salvarNegociacao } from "./actions";
+import { AvisoDuplicidade } from "./aviso-duplicidade";
 import type { ReactNode } from "react";
 
 function Campo({
   nome,
   titulo,
+  dica,
+  className = "",
   children,
 }: {
   nome: string;
   titulo: string;
+  dica?: string;
+  className?: string;
   children: ReactNode;
 }) {
   return (
-    <div className="min-w-0 space-y-1.5">
+    <div className={`min-w-0 space-y-1.5 ${className}`}>
       <label htmlFor={nome} className="block text-sm font-medium text-ink">
         {titulo}
       </label>
       {children}
+      {dica && (
+        <p id={`${nome}-dica`} className="text-xs leading-5 text-ink-muted">
+          {dica}
+        </p>
+      )}
     </div>
   );
 }
+
+function Secao({
+  titulo,
+  descricao,
+  children,
+}: {
+  titulo: string;
+  descricao?: string;
+  children: ReactNode;
+}) {
+  return (
+    <fieldset className="min-w-0 space-y-4 border-t border-border/70 pt-5 first:border-t-0 first:pt-0">
+      <legend className="sr-only">{titulo}</legend>
+      <div aria-hidden>
+        <h3 className="font-semibold text-ink">{titulo}</h3>
+        {descricao && (
+          <p className="mt-0.5 text-sm text-ink-muted">{descricao}</p>
+        )}
+      </div>
+      {children}
+    </fieldset>
+  );
+}
+
+export const FORM_NEGOCIACAO_ID = "form-negociacao";
+
+/**
+ * Cadastro/edição de negociação. Só o essencial é obrigatório (cliente,
+ * imóvel, responsável e abertura); o restante é completado no acompanhamento.
+ * Os nomes dos campos são os mesmos que `salvarNegociacao` já lê.
+ */
 export function FormularioNegociacao({
   id,
   negociacao: n,
   responsaveis,
   corretores,
   usuarioId,
+  abertas = [],
+  cancelarHref,
 }: {
   id: string;
   negociacao?: Negociacao;
   responsaveis: { id: string; nome: string }[];
   corretores: { id: string; nome: string }[];
   usuarioId: string;
+  abertas?: Pick<
+    Negociacao,
+    "id" | "situacao" | "cliente_nome" | "imovel_endereco" | "codigo_san"
+  >[];
+  cancelarHref?: string;
 }) {
+  const opcoesCorretor =
+    n?.corretor_id && !corretores.some((c) => c.id === n.corretor_id)
+      ? [
+          ...corretores,
+          { id: n.corretor_id, nome: "Corretor do histórico (cadastro anterior)" },
+        ]
+      : corretores;
   return (
-    <form action={salvarNegociacao} className={`${CARD_CLASS} space-y-6 p-5`}>
+    <form
+      id={FORM_NEGOCIACAO_ID}
+      action={salvarNegociacao}
+      className={`${CARD_CLASS} space-y-5 p-5`}
+    >
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="versao" value={n?.atualizado_em ?? ""} />
-      <div>
-        <h2 className="font-semibold text-ink">Cliente e imóvel</h2>
-        <p className="mt-1 text-sm text-ink-muted">
-          Registre a oportunidade e complete os dados conforme a negociação
-          avançar.
-        </p>
-      </div>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <Campo nome="cliente_nome" titulo="Cliente / comprador *">
-          <input
-            id="cliente_nome"
-            name="cliente_nome"
-            required
-            maxLength={200}
-            defaultValue={n?.cliente_nome}
-            className={INPUT_CLASS}
-          />
-        </Campo>
-        <Campo nome="telefone" titulo="Telefone">
-          <CampoMascarado
-            id="telefone"
-            name="telefone"
-            mask="telefone"
-            placeholder="(61) 99999-9999"
-            defaultValue={n?.telefone}
-            className={INPUT_CLASS}
-          />
-        </Campo>
-        <Campo nome="vendedor_nome" titulo="Vendedor">
-          <input
-            id="vendedor_nome"
-            name="vendedor_nome"
-            maxLength={200}
-            defaultValue={n?.vendedor_nome}
-            className={INPUT_CLASS}
-          />
-        </Campo>
-        <Campo nome="codigo_san" titulo="Código SAN">
-          <input
-            id="codigo_san"
-            name="codigo_san"
-            maxLength={60}
-            inputMode="numeric"
-            autoComplete="off"
-            placeholder="Ex.: 1094321"
-            defaultValue={n?.codigo_san ?? ""}
-            className={INPUT_CLASS}
-          />
-        </Campo>
-        <div className="md:col-span-2">
-          <Campo nome="imovel_endereco" titulo="Imóvel / endereço *">
+      <p className="text-sm text-ink-muted">
+        Campos com <span aria-hidden>*</span>
+        <span className="sr-only">asterisco</span> são obrigatórios. O restante
+        pode ser completado conforme a negociação avançar.
+      </p>
+
+      <Secao titulo="Cliente e imóvel">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <Campo nome="cliente_nome" titulo="Cliente / comprador *" className="xl:col-span-2">
+            <input
+              id="cliente_nome"
+              name="cliente_nome"
+              required
+              maxLength={200}
+              autoComplete="off"
+              defaultValue={n?.cliente_nome}
+              className={INPUT_CLASS}
+            />
+          </Campo>
+          <Campo nome="telefone" titulo="Telefone do cliente">
+            <CampoMascarado
+              id="telefone"
+              name="telefone"
+              mask="telefone"
+              placeholder="(61) 99999-9999"
+              defaultValue={n?.telefone}
+              className={INPUT_CLASS}
+            />
+          </Campo>
+          <Campo nome="codigo_san" titulo="Código SAN">
+            <input
+              id="codigo_san"
+              name="codigo_san"
+              maxLength={60}
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder="Ex.: 1094321"
+              defaultValue={n?.codigo_san ?? ""}
+              className={INPUT_CLASS}
+            />
+          </Campo>
+          <Campo nome="imovel_endereco" titulo="Imóvel / endereço *" className="md:col-span-2 xl:col-span-3">
             <input
               id="imovel_endereco"
               name="imovel_endereco"
               required
               maxLength={500}
+              autoComplete="off"
               defaultValue={n?.imovel_endereco}
               className={INPUT_CLASS}
             />
           </Campo>
+          <Campo nome="vendedor_nome" titulo="Vendedor (proprietário)" dica="Obrigatório para fechar a venda.">
+            <input
+              id="vendedor_nome"
+              name="vendedor_nome"
+              maxLength={200}
+              autoComplete="off"
+              aria-describedby="vendedor_nome-dica"
+              defaultValue={n?.vendedor_nome}
+              className={INPUT_CLASS}
+            />
+          </Campo>
         </div>
-        <Campo nome="valor" titulo="Valor da negociação">
-          <CampoMoeda id="valor" name="valor" defaultValue={n?.valor || null} className={`${INPUT_CLASS} w-full`} />
-        </Campo>
-        <Campo nome="corretor_id" titulo="Corretor">
-          <select
-            id="corretor_id"
-            name="corretor_id"
-            defaultValue={n?.corretor_id ?? ""}
-            className={INPUT_CLASS}
-          >
-            <option value="">A definir</option>
-            {n?.corretor_id && !corretores.some(c => c.id === n.corretor_id) && (
-              <option value={n.corretor_id}>Corretor do histórico (cadastro anterior)</option>
-            )}
-            {corretores.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nome}
-              </option>
-            ))}
-          </select>
-        </Campo>
-        <Campo nome="responsavel_id" titulo="Responsável pelo acompanhamento *">
-          <select
-            id="responsavel_id"
-            name="responsavel_id"
-            required
-            defaultValue={n?.responsavel_id ?? usuarioId}
-            className={INPUT_CLASS}
-          >
-            <option value="">Selecione</option>
-            {responsaveis.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.nome}
-              </option>
-            ))}
-          </select>
-        </Campo>
-        <Campo nome="data_abertura" titulo="Data de abertura *">
-          <input
-            id="data_abertura"
-            name="data_abertura"
-            type="date"
-            required
-            max={hojeISO()}
-            defaultValue={n?.data_abertura ?? hojeISO()}
-            className={INPUT_CLASS}
-          />
-        </Campo>
-        <Campo nome="previsao_fechamento" titulo="Previsão de fechamento">
-          <input
-            id="previsao_fechamento"
-            name="previsao_fechamento"
-            type="date"
-            defaultValue={n?.previsao_fechamento ?? ""}
-            className={INPUT_CLASS}
-          />
-        </Campo>
-        <Campo nome="proxima_acao" titulo="Próxima ação">
-          <input
-            id="proxima_acao"
-            name="proxima_acao"
-            maxLength={500}
-            defaultValue={n?.proxima_acao}
-            placeholder="Ex.: retorno sobre a proposta"
-            className={INPUT_CLASS}
-          />
-        </Campo>
+        <AvisoDuplicidade formId={FORM_NEGOCIACAO_ID} atualId={n?.id ?? id} abertas={abertas} />
+      </Secao>
+
+      <Secao
+        titulo="Proposta e responsáveis"
+        descricao="Atualize o valor a cada proposta ou contraproposta: o histórico guarda a evolução."
+      >
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <Campo nome="valor" titulo="Valor da proposta" dica="Valor de venda. Obrigatório (maior que zero) para fechar.">
+            <CampoMoeda
+              id="valor"
+              name="valor"
+              defaultValue={n?.valor || null}
+              className={`${INPUT_CLASS} w-full`}
+            />
+          </Campo>
+          <Campo nome="corretor_id" titulo="Corretor">
+            <SelecaoPesquisavel
+              id="corretor_id"
+              name="corretor_id"
+              label="Corretor"
+              opcoes={opcoesCorretor}
+              valorInicial={n?.corretor_id ?? ""}
+              vazio="A definir"
+            />
+          </Campo>
+          <Campo nome="responsavel_id" titulo="Responsável pelo acompanhamento *">
+            <select
+              id="responsavel_id"
+              name="responsavel_id"
+              required
+              defaultValue={n?.responsavel_id ?? usuarioId}
+              className={INPUT_CLASS}
+            >
+              <option value="">Selecione</option>
+              {responsaveis.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.nome}
+                </option>
+              ))}
+            </select>
+          </Campo>
+          <Campo nome="previsao_fechamento" titulo="Previsão de fechamento">
+            <input
+              id="previsao_fechamento"
+              name="previsao_fechamento"
+              type="date"
+              min="2000-01-01"
+              max="2100-12-31"
+              defaultValue={n?.previsao_fechamento ?? ""}
+              className={INPUT_CLASS}
+            />
+          </Campo>
+        </div>
+      </Secao>
+
+      <Secao titulo="Acompanhamento">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <Campo nome="proxima_acao" titulo="Próxima ação" className="md:col-span-2">
+            <input
+              id="proxima_acao"
+              name="proxima_acao"
+              maxLength={500}
+              defaultValue={n?.proxima_acao}
+              placeholder="Ex.: retorno sobre a contraproposta"
+              className={INPUT_CLASS}
+            />
+          </Campo>
+          <Campo nome="data_acompanhamento" titulo="Data do próximo contato">
+            <input
+              id="data_acompanhamento"
+              name="data_acompanhamento"
+              type="date"
+              min="2000-01-01"
+              max="2100-12-31"
+              defaultValue={n?.data_acompanhamento ?? ""}
+              className={INPUT_CLASS}
+            />
+          </Campo>
+          <Campo nome="data_abertura" titulo="Data de abertura *">
+            <input
+              id="data_abertura"
+              name="data_abertura"
+              type="date"
+              required
+              min="2000-01-01"
+              max={hojeISO()}
+              defaultValue={n?.data_abertura ?? hojeISO()}
+              className={INPUT_CLASS}
+            />
+          </Campo>
+        </div>
         <Campo
-          nome="data_acompanhamento"
-          titulo="Data do próximo acompanhamento"
+          nome="observacoes"
+          titulo="Observações e condições combinadas"
+          dica="Ex.: forma de pagamento, entrada, uso de FGTS/financiamento, prazos de desocupação."
         >
-          <input
-            id="data_acompanhamento"
-            name="data_acompanhamento"
-            type="date"
-            defaultValue={n?.data_acompanhamento ?? ""}
+          <textarea
+            id="observacoes"
+            name="observacoes"
+            maxLength={10000}
+            rows={4}
+            aria-describedby="observacoes-dica"
+            defaultValue={n?.observacoes}
             className={INPUT_CLASS}
           />
         </Campo>
+      </Secao>
+
+      <div className="flex flex-col-reverse gap-2 border-t border-border/70 pt-5 sm:flex-row sm:justify-end">
+        {cancelarHref && (
+          <Link href={cancelarHref} className={SECONDARY_BUTTON_CLASS}>
+            Cancelar
+          </Link>
+        )}
+        <BotaoEnviar className={PRIMARY_BUTTON_CLASS} textoEnviando="Salvando…">
+          {n ? "Salvar alterações" : "Cadastrar negociação"}
+        </BotaoEnviar>
       </div>
-      <Campo nome="observacoes" titulo="Observações">
-        <textarea
-          id="observacoes"
-          name="observacoes"
-          maxLength={10000}
-          rows={4}
-          defaultValue={n?.observacoes}
-          className={INPUT_CLASS}
-        />
-      </Campo>
-      <BotaoEnviar className={PRIMARY_BUTTON_CLASS} textoEnviando="Salvando…">
-        Salvar negociação
-      </BotaoEnviar>
     </form>
   );
 }

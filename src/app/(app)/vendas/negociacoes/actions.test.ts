@@ -7,10 +7,20 @@ const m = vi.hoisted(() => ({
   aviso: vi.fn(),
   revalidar: vi.fn(),
   after: vi.fn(),
+  linha: vi.fn(),
 }));
 vi.mock("@/lib/usuario-atual", () => ({ exigirUsuario: m.sessao }));
 vi.mock("@/lib/permissoes", () => ({ getPermissoesUsuario: m.permissoes }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => {
+    const consulta = {
+      select: () => consulta,
+      eq: () => consulta,
+      maybeSingle: () => m.linha(),
+    };
+    return { from: () => consulta };
+  },
+}));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: m.admin }));
 vi.mock("@/lib/aviso", () => ({
   avisar: m.aviso,
@@ -24,7 +34,11 @@ vi.mock("next/navigation", () => ({
 vi.mock("next/cache", () => ({ revalidatePath: m.revalidar }));
 vi.mock("next/server", () => ({ after: m.after }));
 vi.mock("@/lib/google-agenda", () => ({ reconciliarAgendaProcesso: vi.fn() }));
-import { encerrarNegociacao, salvarNegociacao } from "./actions";
+import {
+  encerrarNegociacao,
+  registrarAcompanhamento,
+  salvarNegociacao,
+} from "./actions";
 const id = "10000000-0000-4000-8000-000000000001";
 const responsavel = "10000000-0000-4000-8000-000000000002";
 function formulario(dados: Record<string, string> = {}) {
@@ -129,5 +143,76 @@ describe("gravação de negociações", () => {
         p_motivo: "Desistência",
       }),
     );
+  });
+});
+
+describe("acompanhamento rápido", () => {
+  const atual = {
+    id,
+    tenant_id: "empresa-da-sessao",
+    situacao: "em_andamento",
+    cliente_nome: "Cliente",
+    telefone: "",
+    vendedor_nome: "Vendedor",
+    codigo_san: "",
+    imovel_endereco: "Imóvel",
+    corretor_id: null,
+    responsavel_id: responsavel,
+    valor: 500000,
+    data_abertura: "2026-01-01",
+    previsao_fechamento: null,
+    proxima_acao: "Ligar",
+    data_acompanhamento: "2026-01-10",
+    observacoes: "Obs",
+    atualizado_em: "2026-01-02T00:00:00Z",
+  };
+  const form = (dados: Record<string, string>) => {
+    const f = new FormData();
+    for (const [k, v] of Object.entries({ id, versao: atual.atualizado_em, ...dados }))
+      f.set(k, v);
+    return f;
+  };
+  beforeEach(() => {
+    m.linha.mockResolvedValue({ data: atual, error: null });
+  });
+  it("mantém todos os dados e muda só a próxima ação e a data, com a versão lida", async () => {
+    await registrarAcompanhamento(
+      form({ proxima_acao: "Enviar contraproposta", data_acompanhamento: "2026-02-01" }),
+    );
+    expect(m.rpc).toHaveBeenCalledWith("vendas_negociacao_salvar", {
+      p_id: id,
+      p_tenant_id: "empresa-da-sessao",
+      p_usuario_id: "autor-da-sessao",
+      p_versao: atual.atualizado_em,
+      p_dados: expect.objectContaining({
+        cliente_nome: "Cliente",
+        vendedor_nome: "Vendedor",
+        valor: 500000,
+        corretor_id: "",
+        previsao_fechamento: "",
+        observacoes: "Obs",
+        proxima_acao: "Enviar contraproposta",
+        data_acompanhamento: "2026-02-01",
+      }),
+    });
+    expect(m.revalidar).toHaveBeenCalledWith("/vendas/negociacoes");
+  });
+  it("adiar por dias preserva a próxima ação e calcula a data a partir de hoje", async () => {
+    await registrarAcompanhamento(form({ dias: "3" }));
+    const dados = m.rpc.mock.calls[0][1].p_dados;
+    expect(dados.proxima_acao).toBe("Ligar");
+    expect(dados.data_acompanhamento).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(dados.data_acompanhamento > atual.data_acompanhamento).toBe(true);
+  });
+  it("recusa sem versão, com dias inválidos, encerrada ou sem permissão", async () => {
+    await registrarAcompanhamento(form({ versao: "", dias: "1" }));
+    await registrarAcompanhamento(form({ dias: "-2" }));
+    await registrarAcompanhamento(form({ data_acompanhamento: "amanhã" }));
+    m.linha.mockResolvedValueOnce({ data: { ...atual, situacao: "perdida" }, error: null });
+    await registrarAcompanhamento(form({ dias: "1" }));
+    m.sessao.mockResolvedValueOnce({ userId: "x", tenantId: "y", nivel: "auxiliar" });
+    await registrarAcompanhamento(form({ dias: "1" }));
+    expect(m.rpc).not.toHaveBeenCalled();
+    expect(m.aviso).toHaveBeenCalledTimes(5);
   });
 });
