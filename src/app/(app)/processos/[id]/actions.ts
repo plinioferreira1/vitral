@@ -387,10 +387,19 @@ export async function salvarDadosProcesso(formData: FormData) {
     ? await resolverOuCriar(supabase, "corretores", "nome", tenantId, campo("indicacao_nome") ?? "")
     : null;
 
-  // Responsável — resolve por nome contra os usuários do tenant
+  // Responsável — escolhido na lista (id); o nome digitado fica só como compatibilidade
   let responsavelId: string | null = null;
+  const responsavelEscolhido = campo("responsavel_id");
   const responsavelNome = campo("responsavel_nome");
-  if (responsavelNome) {
+  if (responsavelEscolhido) {
+    const { data: usuarioEscolhido } = await supabase
+      .from("usuarios")
+      .select("id")
+      .eq("tenant_id", tenantId)
+      .eq("id", responsavelEscolhido)
+      .maybeSingle();
+    responsavelId = usuarioEscolhido?.id ?? null;
+  } else if (responsavelNome) {
     const { data: usuarioEncontrado } = await supabase
       .from("usuarios")
       .select("id")
