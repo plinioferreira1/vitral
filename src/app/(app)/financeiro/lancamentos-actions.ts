@@ -11,6 +11,7 @@ import { hojeISO } from "@/lib/data-br";
 import { proximoDiaUtilFinanceiro } from "@/lib/calendario-financeiro";
 import { escopoExclusaoValido, idsParaExcluir, type EscopoExclusao } from "@/lib/exclusao-lancamentos";
 import { datasDaRecorrencia, mesesPorFrequencia, type Frequencia } from "@/lib/recorrencia";
+import { regraReferenciaDespesa, descricaoComReferencia, competenciaComReferencia } from "@/lib/financeiro/referencia-recorrente";
 import { createClient } from "@/lib/supabase/server";
 import { exigirUsuario, GESTORES } from "@/lib/usuario-atual";
 import { valorDaLista } from "@/lib/validacao";
@@ -161,6 +162,16 @@ export async function criarLancamento(formData: FormData) {
       return;
     }
 
+    // A referência é calculada a partir da competência-base de cada vencimento.
+    // Salário: mês anterior; VA/VT: mês corrente. Outras despesas ficam como cadastradas.
+    let nomeCategoria = "";
+    if (tipo === "despesa" && dadosComuns.categoria_id) {
+      const { data: categoria } = await supabase.from("financeiro_categorias")
+        .select("nome").eq("id", dadosComuns.categoria_id).eq("tenant_id", tenantId).maybeSingle();
+      nomeCategoria = categoria?.nome ?? "";
+    }
+    const regraReferencia = tipo === "despesa" ? regraReferenciaDespesa(descricao, nomeCategoria) : null;
+
     const ocorrencias: TablesInsert<"financeiro_lancamentos">[] = datasDaRecorrencia({
       dataInicio,
       frequencia,
@@ -171,9 +182,10 @@ export async function criarLancamento(formData: FormData) {
     }).map(({ vencimento, competencia }) => ({
       id: randomUUID(),
       ...dadosComuns,
+      descricao: descricaoComReferencia(descricao, competencia, regraReferencia),
       valor,
       vencimento,
-      competencia,
+      competencia: competenciaComReferencia(competencia, regraReferencia),
       recorrencia_id: recorrencia.id,
     }));
 
@@ -548,6 +560,14 @@ export async function editarLancamento(formData: FormData) {
       return;
     }
 
+    let nomeCategoriaEdicao = "";
+    if (atual.tipo === "despesa" && dadosCadastrais.categoria_id) {
+      const { data: cat } = await supabase.from("financeiro_categorias")
+        .select("nome").eq("id",dadosCadastrais.categoria_id).eq("tenant_id",sessao.tenantId).maybeSingle();
+      nomeCategoriaEdicao = cat?.nome ?? "";
+    }
+    const regraEdicao = atual.tipo === "despesa" ? regraReferenciaDespesa(descricao, nomeCategoriaEdicao) : null;
+
     const frequencia = valorDaLista("financeiro_frequencia", recorrencia.frequencia, "mensal") as Frequencia;
     const novasDatas = datasDaRecorrencia({
       dataInicio: vencimentoInformado,
@@ -563,11 +583,13 @@ export async function editarLancamento(formData: FormData) {
           .from("financeiro_lancamentos")
           .update({
             ...dadosCadastrais,
+            descricao: descricaoComReferencia(descricao, novasDatas[index]?.competencia ?? vencimentoInformado, regraEdicao),
             vencimento: novasDatas[index]?.vencimento ?? vencimento,
             competencia:
-              index === 0
-                ? competenciaInformada ?? novasDatas[index]?.competencia ?? vencimentoInformado
-                : novasDatas[index]?.competencia ?? vencimentoInformado,
+              competenciaComReferencia(
+                (index === 0 ? competenciaInformada : null) ?? novasDatas[index]?.competencia ?? vencimentoInformado,
+                regraEdicao
+              ),
           })
           .eq("id", futura.id)
       )
