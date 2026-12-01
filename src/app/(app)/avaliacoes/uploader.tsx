@@ -10,19 +10,46 @@ const LADO_MAXIMO = 1800;
 
 /** Reduz e converte a foto para JPEG no navegador (PDF menor, envio rápido). */
 async function prepararImagem(arquivo: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(arquivo);
-  const escala = Math.min(1, LADO_MAXIMO / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * escala);
-  canvas.height = Math.round(bitmap.height * escala);
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Não foi possível processar a imagem.");
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  return new Promise((resolve, reject) =>
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Não foi possível converter a imagem."))), "image/jpeg", 0.84)
-  );
+  let origem: ImageBitmap | HTMLImageElement;
+  let liberar = () => {};
+  try {
+    // Alguns aparelhos Safari não conseguem decodificar um arquivo com
+    // createImageBitmap; o <img> nativo fornece uma alternativa segura.
+    try {
+      const bitmap = await createImageBitmap(arquivo);
+      origem = bitmap;
+      liberar = () => bitmap.close();
+    } catch {
+      const url = URL.createObjectURL(arquivo);
+      try {
+        const imagem = new Image();
+        await new Promise<void>((resolve, reject) => {
+          imagem.onload = () => resolve();
+          imagem.onerror = () => reject(new Error("Imagem não suportada neste dispositivo."));
+          imagem.src = url;
+        });
+        origem = imagem;
+        liberar = () => URL.revokeObjectURL(url);
+      } catch (erro) {
+        URL.revokeObjectURL(url);
+        throw erro;
+      }
+    }
+    const escala = Math.min(1, LADO_MAXIMO / Math.max(origem.width, origem.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(origem.width * escala));
+    canvas.height = Math.max(1, Math.round(origem.height * escala));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Não foi possível processar a imagem.");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(origem, 0, 0, canvas.width, canvas.height);
+    return await new Promise<Blob>((resolve, reject) =>
+      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Não foi possível converter a imagem."))), "image/jpeg", 0.84)
+    );
+  } finally {
+    liberar();
+  }
 }
 
 export function Uploader({
