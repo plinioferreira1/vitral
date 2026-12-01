@@ -138,6 +138,26 @@ export default async function PropostaDetalhePage({
         )}
       </div>
 
+      <div className={`${CARD_CLASS} space-y-4 p-5 sm:p-7`}>
+        <h2 className="text-sm font-semibold text-ink">Como deseja encaminhar esta proposta?</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-xl border border-border p-4">
+            <p className="mb-1 text-sm font-semibold text-ink">Assinatura pelo VITRAL</p>
+            <p className="mb-3 text-xs text-ink-muted">Copie o link para o cliente assinar eletronicamente no próprio sistema. O link de cada signatário está na seção Assinaturas.</p>
+            <a href="#assinaturas-proposta" className="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline">
+              Ver links de assinatura
+            </a>
+          </div>
+          <div className="rounded-xl border border-border p-4">
+            <p className="mb-1 text-sm font-semibold text-ink">Gerar PDF para enviar</p>
+            <p className="mb-3 text-xs text-ink-muted">Baixe o documento para enviar por WhatsApp ou e-mail, sem registrar uma assinatura no VITRAL.</p>
+            <a href={`/propostas/${p.id}/pdf`} target="_blank" rel="noopener noreferrer" className={`${SECONDARY_BUTTON_CLASS} inline-flex min-h-11 items-center px-4`}>
+              {p.status === "assinado" ? "Baixar PDF assinado" : "Gerar PDF da proposta"}
+            </a>
+          </div>
+        </div>
+      </div>
+
       <div className={`${CARD_CLASS} grid gap-4 p-5 sm:grid-cols-3 sm:p-7`}>
         <div>
           <p className="text-xs text-ink-muted">Valor total da proposta</p>
