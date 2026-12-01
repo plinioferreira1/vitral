@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Bell, CalendarClock, CheckCircle2, ClipboardList, Plus, Search, AlertTriangle, CalendarDays, Repeat2, PauseCircle, PlayCircle, Trash2, Tags, LayoutGrid, List, ChevronDown } from "lucide-react";
+import { Bell, CalendarClock, CheckCircle2, ClipboardList, Plus, Search, AlertTriangle, CalendarDays, Repeat2, PauseCircle, PlayCircle, Trash2, Tags, LayoutGrid, List, ChevronDown, SlidersHorizontal } from "lucide-react";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
 import { CARD_CLASS, INPUT_CLASS, PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/ui/styles";
 import { createClient } from "@/lib/supabase/server";
@@ -328,7 +328,16 @@ export default async function DemandasPage({searchParams}:{
           </div>
         </div>
       </div>
-      <form method="get" className={`${CARD_CLASS} grid gap-3 p-3 sm:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto] sm:items-end`}>
+      {/* Celular: filtros recolhidos liberam espaço para as demandas. */}
+      <details className="group rounded-xl border border-border bg-surface lg:hidden">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 p-3 text-sm font-semibold text-ink">
+          <span className="flex items-center gap-2"><SlidersHorizontal size={17}/> Buscar e filtrar</span>
+          <span className="flex items-center gap-2 text-xs font-medium text-ink-muted">
+            {[sp.q,statusValido,categoriaFiltro,prazoFiltro,gestor&&escopo==="minhas"?"minhas":""].filter(Boolean).length || "Sem"} filtros ativos
+            <ChevronDown size={16} className="transition-transform group-open:rotate-180"/>
+          </span>
+        </summary>
+        <div className="border-t border-border p-2"><form method="get" className="grid gap-3 p-2">
         <input type="hidden" name="modo" value={modo}/>
         <label className="text-xs font-medium text-ink-muted">Buscar
           <span className="relative block">
@@ -364,16 +373,54 @@ export default async function DemandasPage({searchParams}:{
           </select>
         </label>
         <button type="submit" className={SECONDARY_BUTTON_CLASS}>Filtrar</button>
-      </form>
+      </form></div>
+      </details>
+      <div className="hidden lg:block"><form method="get" className={`${CARD_CLASS} grid gap-3 p-3 sm:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto] sm:items-end`}>
+        <input type="hidden" name="modo" value={modo}/>
+        <label className="text-xs font-medium text-ink-muted">Buscar
+          <span className="relative block">
+            <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted"/>
+            <input name="q" defaultValue={sp.q??""} placeholder="Título, pessoa ou descrição" className={`${INPUT_CLASS} mt-1 pl-9`}/>
+          </span>
+        </label>
+        <label className="text-xs font-medium text-ink-muted">Situação
+          <select name="status" defaultValue={statusValido} className={`${INPUT_CLASS} mt-1`}>
+            <option value="">Todas</option>
+            {Object.entries(LABEL).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
+        <label className="text-xs font-medium text-ink-muted">Categoria
+          <select name="categoria" defaultValue={categoriaFiltro} className={`${INPUT_CLASS} mt-1`}>
+            <option value="">Todas</option>
+            {categorias.map(c=><option key={c.id} value={c.id}>{c.nome}{c.ativa?"":" (arquivada)"}</option>)}
+          </select>
+        </label>
+        <label className="text-xs font-medium text-ink-muted">Vencimento
+          <select name="prazo" defaultValue={prazoFiltro} className={`${INPUT_CLASS} mt-1`}>
+            <option value="">Todos os prazos</option>
+            <option value="atrasadas">Vencidas</option>
+            <option value="hoje">Vencem hoje</option>
+            <option value="futuras">Próximas</option>
+            <option value="sem_prazo">Sem prazo</option>
+          </select>
+        </label>
+        <label className="text-xs font-medium text-ink-muted">Visualização
+          <select name="escopo" defaultValue={escopo} className={`${INPUT_CLASS} mt-1`}>
+            {gestor && <option value="todas">Equipe inteira</option>}
+            <option value="minhas">Minhas demandas</option>
+          </select>
+        </label>
+        <button type="submit" className={SECONDARY_BUTTON_CLASS}>Filtrar</button>
+      </form></div>
       {filtradas.length>0&&(modo==="kanban"
         ?<>
           {/* Celular: um colaborador por vez, sem depender de rolagem lateral. */}
           <div aria-label="Demandas agrupadas por colaborador" className="space-y-3 lg:hidden">
-            {colunas.map((coluna)=>{
+            {colunas.map((coluna,indice)=>{
               const abertas=coluna.demandas.filter(d=>d.status!=="concluida").length;
               const vencidas=coluna.demandas.filter(d=>d.status!=="concluida"&&!!d.prazo&&d.prazo<agora).length;
               const iniciais=coluna.nome.split(" ").filter(Boolean).slice(0,2).map(x=>x[0]).join("").toLocaleUpperCase("pt-BR");
-              return <details key={coluna.id} className="group min-w-0 rounded-xl border border-border bg-surface shadow-sm" >
+              return <details key={coluna.id} defaultOpen={indice===0} className="group min-w-0 rounded-xl border border-border bg-surface shadow-sm">
                 <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 p-3 focus-visible:outline-2 focus-visible:outline-brand">
                   <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-background text-sm font-semibold text-brand">{iniciais||"?"}</span>
                   <span className="min-w-0 flex-1">
