@@ -227,7 +227,7 @@ export default async function ProcessoDetalhePage({
             <BotaoComConfirmacao
               mensagem="Excluir este processo? Etapas, comentários, histórico e comissões dele também serão apagados. Essa ação não pode ser desfeita."
               textoEnviando="Excluindo…"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-rose-200 bg-surface px-3 py-2 text-sm font-medium text-rose-700 transition hover:bg-rose-50"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-rose-200 bg-surface px-3 py-2 text-sm font-medium text-rose-700 transition hover:bg-rose-50"
             >
               <Trash2 size={15} aria-hidden="true" /> Excluir
             </BotaoComConfirmacao>
@@ -358,7 +358,7 @@ export default async function ProcessoDetalhePage({
                 ))}
               </datalist>
 
-              <BotaoSubmit className="sticky bottom-0 w-full rounded-md bg-brand px-4 py-2.5 text-sm font-medium text-white shadow-lg hover:opacity-90">
+              <BotaoSubmit className="sticky bottom-0 min-h-11 w-full rounded-md bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-lg hover:opacity-90">
                 Salvar alterações
               </BotaoSubmit>
             </form>
