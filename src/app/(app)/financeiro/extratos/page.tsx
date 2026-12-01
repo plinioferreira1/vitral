@@ -188,17 +188,17 @@ export default async function ExtratosPage({ searchParams }: { searchParams: Pro
       <section className={`${CARD_CLASS} grid gap-4 p-5 sm:grid-cols-3`}>
         <div>
           <p className="text-xs font-medium text-ink-muted">Saldo no banco{ultimo ? ` em ${dataBR(ultimo.saldo_data!)}` : ""}</p>
-          <p className="num mt-1 text-xl font-bold text-ink">{banco === null ? "—" : brl(banco)}</p>
+          <p className={"num mt-1 text-xl font-bold "+(banco!==null&&banco<0?"text-rose-700":"text-ink")}>{banco === null ? "—" : brl(banco)}</p>
           <p className="mt-0.5 text-xs text-ink-muted">{ultimo ? `Do extrato ${ultimo.arquivo_nome ?? "importado"}` : "Nenhum extrato importado ainda"}</p>
         </div>
         <div>
           <p className="text-xs font-medium text-ink-muted">Saldo no Vitral{ultimo ? " na mesma data" : ""}</p>
-          <p className="num mt-1 text-xl font-bold text-ink">{brl(vitral)}</p>
+          <p className={"num mt-1 text-xl font-bold "+(vitral<0?"text-rose-700":"text-ink")}>{brl(vitral)}</p>
           <p className="mt-0.5 text-xs text-ink-muted">Saldo inicial + baixas + transferências</p>
         </div>
         <div>
           <p className="text-xs font-medium text-ink-muted">Diferença</p>
-          <p className={`num mt-1 text-xl font-bold ${banco !== null && banco !== vitral ? "text-amber-700" : "text-emerald-700"}`}>
+          <p className={`num mt-1 text-xl font-bold ${banco !== null && banco-vitral<0 ? "text-rose-700" : banco !== null && banco !== vitral ? "text-amber-700" : "text-emerald-700"}`}>
             {banco === null ? "—" : banco === vitral ? "Fechado" : brl(banco - vitral)}
           </p>
           <p className="mt-0.5 text-xs text-ink-muted">
