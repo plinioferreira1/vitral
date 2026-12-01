@@ -106,12 +106,19 @@ export default async function ControleDebitosPage({
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <CabecalhoPagina titulo="Inadimplências" descricao="Conferência mensal de condomínio, IPTU/TLP e acompanhamento das respostas das administradoras." />
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href="/locacao/emails" className="rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink-muted hover:text-ink">E-mails da Locação</Link>
-          <Link href="/locacao?aba=inadimplencias" className="rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink-muted hover:text-ink">Consultar contas da locação</Link>
-          <Link href="/locacao/debitos/administradoras-sem-resposta" className="rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink-muted hover:text-ink">Administradoras sem resposta recorrente</Link>
-          <Link href="/locacao/debitos/relatorio-administradoras" className="rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink-muted hover:text-ink">Exportar contratos, administradoras e telefones (CSV)</Link>
+        <details className="group w-full rounded-xl border border-border bg-surface sm:order-3">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-semibold text-brand focus-visible:outline-2 focus-visible:outline-brand">
+            Ferramentas da locação
+            <span className="ml-auto text-xs font-normal text-ink-muted">E-mails · Contas · Administradoras · CSV</span>
+            <ChevronRight size={16} className="shrink-0 transition-transform group-open:rotate-90"/>
+          </summary>
+        <div className="grid gap-2 border-t border-border p-3 sm:grid-cols-2">
+          <Link href="/locacao/emails" className="flex min-h-11 items-center rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink-muted hover:border-brand/30 hover:text-brand">E-mails da Locação</Link>
+          <Link href="/locacao?aba=inadimplencias" className="flex min-h-11 items-center rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink-muted hover:border-brand/30 hover:text-brand">Consultar contas da locação</Link>
+          <Link href="/locacao/debitos/administradoras-sem-resposta" className="flex min-h-11 items-center rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink-muted hover:border-brand/30 hover:text-brand">Administradoras sem resposta recorrente</Link>
+          <Link href="/locacao/debitos/relatorio-administradoras" className="flex min-h-11 items-center rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink-muted hover:border-brand/30 hover:text-brand">Exportar contratos, administradoras e telefones (CSV)</Link>
         </div>
+        </details>
         <div className="flex items-center gap-1 rounded-xl border border-border bg-surface p-1">
           <Link href={mesHref(somarMeses(competencia, -1))} aria-label="Mês anterior" className="rounded-lg p-2 text-ink-muted hover:bg-background">
             <ChevronLeft size={16} />
