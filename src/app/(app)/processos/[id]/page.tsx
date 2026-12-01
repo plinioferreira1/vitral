@@ -73,7 +73,7 @@ export default async function ProcessoDetalhePage({
       .from("processos")
       .select(
         `id, tenant_id, numero_processo, codigo_san, numero_proposta_contrato, status, valor_total, valor_financiado, origem, fonte_lead, fonte_lead_observacoes, data_venda, mes_venda, categoria, data_criacao,
-         data_assinatura, data_final_contrato, imovel_id, corretor_id, captador_id, participacao_vgv_revisada,
+         data_assinatura, data_final_contrato, imovel_id, corretor_id, captador_id, responsavel_id, participacao_vgv_revisada,
          comprador:clientes!processos_comprador_id_fkey ( nome, telefone ),
          vendedor:clientes!processos_vendedor_id_fkey ( nome, telefone ),
          imoveis ( endereco ), bancos ( nome ),
@@ -281,12 +281,23 @@ export default async function ProcessoDetalhePage({
                 </div>
               )}
               <div className="grid gap-3 sm:grid-cols-2">
-                <CampoTexto
-                  label="Responsável"
-                  name="responsavel_nome"
-                  defaultValue={p.usuarios?.nome}
-                  listaId="lista-usuarios"
-                />
+                <div>
+                  <label htmlFor="editar-responsavel" className="mb-1 block text-xs font-medium text-ink-muted">Responsável</label>
+                  <select
+                    id="editar-responsavel"
+                    name="responsavel_id"
+                    defaultValue={p.responsavel_id ?? ""}
+                    className="min-h-11 w-full rounded-md border border-border bg-surface px-2 py-1.5 text-sm text-ink outline-none focus:border-brand"
+                  >
+                    <option value="">Não definido</option>
+                    {p.responsavel_id && !(usuariosLista ?? []).some((u) => u.id === p.responsavel_id) && (
+                      <option value={p.responsavel_id}>{p.usuarios?.nome ?? "Responsável atual"} (inativo)</option>
+                    )}
+                    {(usuariosLista ?? []).map((u) => (
+                      <option key={u.id} value={u.id}>{u.nome}</option>
+                    ))}
+                  </select>
+                </div>
                 <CampoTexto label={ehFinanciamento ? "Proposta/contrato" : "Código SAN"} name={ehFinanciamento ? "numero_proposta_contrato" : "codigo_san"} defaultValue={ehFinanciamento ? p.numero_proposta_contrato : p.codigo_san} />
               </div>
 
@@ -350,11 +361,6 @@ export default async function ProcessoDetalhePage({
               <datalist id="lista-corretores">
                 {(corretoresLista ?? []).map((c) => (
                   <option key={c.id} value={c.nome} />
-                ))}
-              </datalist>
-              <datalist id="lista-usuarios">
-                {(usuariosLista ?? []).map((u) => (
-                  <option key={u.id} value={u.nome} />
                 ))}
               </datalist>
 
