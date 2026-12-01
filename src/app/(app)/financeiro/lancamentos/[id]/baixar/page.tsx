@@ -94,6 +94,15 @@ export default async function BaixarLancamentoFinanceiroPage({
       <NavegacaoLancamento id={id} tipo={lancamento.tipo} status={lancamento.status} />
       <Link href={retorno} className="inline-flex items-center gap-2 text-sm font-medium text-brand hover:underline"><ArrowLeft size={16} /> Voltar à lista</Link>
       <CabecalhoPagina titulo={quitado ? `Histórico de ${acao}` : titulo} descricao={lancamento.descricao} />
+      {lancamento.observacoes?.trim() && (
+        <section aria-label="Observações cadastradas" className="rounded-xl border border-brand/20 bg-brand/5 px-4 py-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-brand">Observações do lançamento</h2>
+            {!quitado && <Link href={`/financeiro/lancamentos/${id}/editar`} className="text-xs font-medium text-brand hover:underline">Editar lançamento</Link>}
+          </div>
+          <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink">{lancamento.observacoes}</p>
+        </section>
+      )}
       {listaBaixas.length > 0 && (
         <section id="pagamentos" className="rounded-2xl border border-border/70 bg-surface p-5 shadow-sm">
           <div className="mb-3 flex items-center gap-2 border-b border-border pb-3">
