@@ -12,7 +12,7 @@ export type ResumoMatutino = {
   vendas: ItemVendaMatutina[];
 };
 
-const SITE = "https://usevitral.site";
+const SITE = "https://vitral.sacraimoveis.com.br";
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const dataBR = (iso: string) => iso.split("-").reverse().join("/");
 const esc = (s: unknown) => escaparHtmlEmail(s);
