@@ -130,7 +130,7 @@ export default async function DocumentosLocacaoPage({ searchParams }: { searchPa
                     </p>
                   </div>
                   <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto sm:flex-wrap">
-                    <a href={`/locacao/${d.contrato.id}/documentos/${d.id}` target="_blank" rel="noopener noreferrer" className={BOTAO}>Abrir</a>
+                    <a href={`/locacao/${d.contrato.id}/documentos/${d.id}`} target="_blank" rel="noopener noreferrer" className={BOTAO}>Abrir</a>
                     <a href={`/locacao/${d.contrato.id}/documentos/${d.id}?baixar=1`} className={BOTAO}>Baixar</a>
                     <Link href={`/locacao/${d.contrato.id}#documentos-contrato`} className={BOTAO}>Contrato</Link>
                   </div>
