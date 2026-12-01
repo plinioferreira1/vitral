@@ -15,7 +15,7 @@ export default async function AuditoriaFinanceiroPage() {
   if (!user || !usuario?.ativo || !usuario.tenant_id ||
       !GESTORES.includes(usuario.nivel_acesso)) redirect("/");
   const db = await createClient();
-  const [extratos, comissoes, financiamentos, extratoMaisRecente] = await Promise.all([
+  const [extratos, comissoes, financiamentos, extratoMaisRecente, semEmpresa] = await Promise.all([
     db.from("financeiro_extrato_linhas")
       .select("id,data,descricao,valor", { count: "exact" })
       .eq("tenant_id", usuario.tenant_id).eq("status", "pendente")
@@ -29,9 +29,13 @@ export default async function AuditoriaFinanceiroPage() {
       .eq("tenant_id", usuario.tenant_id),
     db.from("financeiro_extrato_linhas")
       .select("data").eq("tenant_id", usuario.tenant_id)
-      .order("data", { ascending: false }).limit(1).maybeSingle()
+      .order("data", { ascending: false }).limit(1).maybeSingle(),
+    db.from("financeiro_lancamentos")
+      .select("id,descricao,tipo,status,valor,vencimento", {count:"exact"})
+      .eq("tenant_id",usuario.tenant_id).is("unidade_id",null)
+      .order("criado_em",{ascending:false}).limit(12)
   ]);
-  const falha = [extratos, comissoes, financiamentos, extratoMaisRecente].some(r => r.error);
+  const falha = [extratos, comissoes, financiamentos, extratoMaisRecente, semEmpresa].some(r => r.error);
   if (falha) return <div className="financeiro-ui space-y-5">
     <CabecalhoPagina titulo="Conferência financeira" descricao="Pendências e qualidade dos dados." />
     <div className="rounded-xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800">
@@ -46,6 +50,7 @@ export default async function AuditoriaFinanceiroPage() {
     { rotulo: "Comissões Sacra sem lançamento vinculado", valor: comissoes.data?.length ?? 0, href: "/financeiro/contas-a-receber#comissoes-sacra", acao: "Conferir comissões" },
     { rotulo: "Financiamentos sem comissão bancária informada", valor: semComissao.length, href: "/financeiro/comissoes-financiamento", acao: "Completar rateios" },
     { rotulo: "Financiamentos sem data de geração do contrato", valor: semDataContrato.length, href: "/financeiro/comissoes-financiamento", acao: "Informar datas" },
+    { rotulo: "Lançamentos sem empresa atribuída", valor: semEmpresa.count ?? 0, href: "#sem-empresa", acao: "Revisar classificação" },
   ];
   return <main className="financeiro-ui min-w-0 space-y-5">
     <div className="flex flex-wrap items-start justify-between gap-3">
@@ -64,6 +69,26 @@ export default async function AuditoriaFinanceiroPage() {
         <p className="mt-3 flex items-center gap-1 text-xs font-semibold text-brand">{item.acao} <ArrowUpRight size={14}/></p>
       </Link>)}
     </div>
+    <section id="sem-empresa" className="scroll-mt-6 space-y-3 rounded-xl border border-border bg-surface p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-base font-bold text-ink"><AlertTriangle size={18} className="text-amber-700"/> Lançamentos sem empresa definida</h2>
+        <Link href="/financeiro/lancamentos" className="text-sm font-semibold text-brand hover:underline">Ver lançamentos</Link>
+      </div>
+      <p className="text-sm text-ink-muted">Há registros históricos sem identificação da empresa (Sacra Netimóveis ou Sacra Cred). A classificação precisa ser confirmada individualmente, com base na documentação. Nenhum valor foi movido automaticamente.</p>
+      {(semEmpresa.data?.length??0)>0?<div className="divide-y divide-border">
+        {semEmpresa.data?.map(l=><div key={l.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-ink">{l.descricao}</p>
+            <p className="mt-0.5 text-xs text-ink-muted">{l.tipo==="despesa"?"Despesa":"Receita"} · {l.status} · Vencimento: {dataBR(l.vencimento)}</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className={"text-sm font-semibold tabular-nums "+(l.tipo==="despesa"?"text-rose-700":"text-emerald-700")}>{brl(Number(l.valor))}</span>
+            <Link href={"/financeiro/lancamentos/"+l.id+"/editar"} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-brand hover:bg-background">Conferir</Link>
+          </div>
+        </div>)}
+      </div>:<p className="text-sm text-ink-muted">Nenhum lançamento sem empresa foi encontrado.</p>}
+      {(semEmpresa.count??0)>12&&<p className="text-xs text-ink-muted">Exibindo 12 registros recentes de {semEmpresa.count} que precisam de classificação.</p>}
+    </section>
     <section className="space-y-3 rounded-xl border border-border bg-surface p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-base font-bold text-ink"><FileCheck2 size={18}/> Comissões Sacra para conferência</h2>
