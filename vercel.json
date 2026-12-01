@@ -9,7 +9,7 @@
     },
     {
       "path": "/api/cron/zoho-locacao-respostas",
-      "schedule": "40 11 * * *"
+      "schedule": "50 10 * * *"
     },
     {
       "path": "/api/cron/demandas-diarias",
