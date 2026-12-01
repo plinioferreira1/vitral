@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { AlertTriangle, ArrowLeft, CircleHelp, MailWarning, CheckCircle2 } from "lucide-react";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
 import { createClient } from "@/lib/supabase/server";
@@ -35,7 +36,7 @@ export default async function RetornosAdministradorasPage(){
     db.from("condominio_administradoras").select("id,nome,email_solicitacao,telefone,metodo_consulta,ativa").eq("tenant_id",usuario.tenant_id).order("nome"),
     db.from("debitos_solicitacoes").select("id,administradora_id,competencia,enviado_em,respondido_em,status,destinatario")
       .eq("tenant_id",usuario.tenant_id).gte("competencia",inicio).order("enviado_em",{ascending:false}).limit(1500),
-    db.from("debitos_respostas_email").select("solicitacao_id,administradora_id,recebido_em")
+    (db as unknown as SupabaseClient).from("debitos_respostas_email").select("solicitacao_id,administradora_id,recebido_em")
       .eq("tenant_id",usuario.tenant_id).gte("recebido_em",inicio).limit(1500),
   ]);
   if(e1||e2||e3)return <div className="space-y-5"><CabecalhoPagina titulo="Retornos das administradoras" descricao="Histórico de solicitações de condomínio."/><p className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">Não foi possível carregar o histórico. Revise permissões e conexão.</p></div>;
