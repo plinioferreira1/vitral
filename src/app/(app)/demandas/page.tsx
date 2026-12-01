@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Bell, CalendarClock, CheckCircle2, ClipboardList, Plus, Search, AlertTriangle, CalendarDays, Repeat2, PauseCircle, PlayCircle, Trash2, Tags, LayoutGrid, List } from "lucide-react";
+import { Bell, CalendarClock, CheckCircle2, ClipboardList, Plus, Search, AlertTriangle, CalendarDays, Repeat2, PauseCircle, PlayCircle, Trash2, Tags, LayoutGrid, List, ChevronDown } from "lucide-react";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
 import { CARD_CLASS, INPUT_CLASS, PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/ui/styles";
 import { createClient } from "@/lib/supabase/server";
@@ -366,7 +366,34 @@ export default async function DemandasPage({searchParams}:{
         <button type="submit" className={SECONDARY_BUTTON_CLASS}>Filtrar</button>
       </form>
       {filtradas.length>0&&(modo==="kanban"
-        ?<div aria-label="Kanban de demandas por colaborador" className="-mx-1 overflow-x-auto px-1 pb-4">
+        ?<>
+          {/* Celular: um colaborador por vez, sem depender de rolagem lateral. */}
+          <div aria-label="Demandas agrupadas por colaborador" className="space-y-3 lg:hidden">
+            {colunas.map((coluna)=>{
+              const abertas=coluna.demandas.filter(d=>d.status!=="concluida").length;
+              const vencidas=coluna.demandas.filter(d=>d.status!=="concluida"&&!!d.prazo&&d.prazo<agora).length;
+              const iniciais=coluna.nome.split(" ").filter(Boolean).slice(0,2).map(x=>x[0]).join("").toLocaleUpperCase("pt-BR");
+              return <details key={coluna.id} className="group min-w-0 rounded-xl border border-border bg-surface shadow-sm" >
+                <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 p-3 focus-visible:outline-2 focus-visible:outline-brand">
+                  <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-background text-sm font-semibold text-brand">{iniciais||"?"}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-ink">{coluna.nome}</span>
+                    <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-muted">
+                      <span>{abertas} em aberto</span>
+                      {vencidas>0&&<span className="font-semibold text-rose-700">{vencidas} vencida{vencidas===1?"":"s"}</span>}
+                    </span>
+                  </span>
+                  <span className="rounded-full bg-background px-2 py-1 text-xs font-semibold tabular-nums text-ink">{coluna.demandas.length}</span>
+                  <ChevronDown aria-hidden="true" size={17} className="shrink-0 text-ink-muted transition-transform group-open:rotate-180"/>
+                </summary>
+                <div className="min-w-0 space-y-2 border-t border-border bg-background/50 p-2">
+                  {coluna.demandas.map(d=>cartaoDemanda(d,true))}
+                </div>
+              </details>;
+            })}
+          </div>
+          {/* Computador: preserva o quadro Kanban horizontal existente. */}
+          <div aria-label="Kanban de demandas por colaborador" className="-mx-1 hidden overflow-x-auto px-1 pb-4 lg:block">
           <div className="flex w-max items-start gap-3">
             {colunas.map(coluna=>{
               const abertas=coluna.demandas.filter(d=>d.status!=="concluida").length;
@@ -395,7 +422,8 @@ export default async function DemandasPage({searchParams}:{
               </section>;
             })}
           </div>
-        </div>
+          </div>
+        </>
         :<div className="grid gap-3 lg:grid-cols-2">
           {filtradas.map(d=>cartaoDemanda(d,false))}
         </div>
