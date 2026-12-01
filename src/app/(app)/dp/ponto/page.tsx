@@ -158,13 +158,13 @@ export default async function PontoPage({ searchParams }: { searchParams: Promis
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-sm font-semibold text-ink">Espelho mensal</h2>
               <div className="flex items-center gap-1 rounded-xl border border-border bg-surface p-1">
-                <Link href={hrefMes(outroMes(-1))} aria-label="Mês anterior" className="rounded-lg p-2 text-ink-muted hover:bg-background">
+                <Link href={hrefMes(outroMes(-1))} aria-label="Mês anterior" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2 text-ink-muted hover:bg-background">
                   <ChevronLeft size={16} />
                 </Link>
                 <span className="min-w-[120px] text-center text-sm font-semibold text-ink">
                   {MESES[m - 1]}/{ano}
                 </span>
-                <Link href={hrefMes(outroMes(1))} aria-label="Próximo mês" className="rounded-lg p-2 text-ink-muted hover:bg-background">
+                <Link href={hrefMes(outroMes(1))} aria-label="Próximo mês" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2 text-ink-muted hover:bg-background">
                   <ChevronRight size={16} />
                 </Link>
               </div>
@@ -291,19 +291,19 @@ export default async function PontoPage({ searchParams }: { searchParams: Promis
                         </>
                       )}
                     </p>
-                    <div className="flex flex-wrap items-end gap-2">
-                      <form action={decidirCorrecao}>
+                    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
+                      <form action={decidirCorrecao} className="w-full sm:w-auto">
                         <input type="hidden" name="id" value={c.id} />
                         <input type="hidden" name="decisao" value="aprovar" />
-                        <BotaoEnviar className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:opacity-90" textoEnviando="Aprovando…">
+                        <BotaoEnviar className="min-h-11 w-full rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:opacity-90 sm:w-auto" textoEnviando="Aprovando…">
                           Aprovar
                         </BotaoEnviar>
                       </form>
-                      <form action={decidirCorrecao} className="flex flex-1 flex-wrap items-end gap-2">
+                      <form action={decidirCorrecao} className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-1 sm:flex-row sm:flex-wrap sm:items-end">
                         <input type="hidden" name="id" value={c.id} />
                         <input type="hidden" name="decisao" value="recusar" />
-                        <input name="motivo" required placeholder="Motivo da recusa" className={`${INPUT_CLASS} min-w-[160px] flex-1`} />
-                        <BotaoEnviar className={SECONDARY_BUTTON_CLASS} textoEnviando="Recusando…">
+                        <input name="motivo" required placeholder="Motivo da recusa" className={`${INPUT_CLASS} min-w-0 flex-1`} />
+                        <BotaoEnviar className={SECONDARY_BUTTON_CLASS+" w-full sm:w-auto"} textoEnviando="Recusando…">
                           Recusar
                         </BotaoEnviar>
                       </form>
