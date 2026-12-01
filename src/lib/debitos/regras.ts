@@ -5,6 +5,11 @@
  * e-mail e indicadores do painel.
  */
 
+/** Define os dois disparos mensais sem antecipar ou repetir por cron diário. */
+export function rodadaCondominioDia(dia:number,ativo:boolean):15|25|null {
+  return ativo&&(dia===15||dia===25)?dia:null;
+}
+
 export const TIPOS_VERIFICACAO = ["condominio", "iptu_tlp"] as const;
 export type TipoVerificacao = (typeof TIPOS_VERIFICACAO)[number];
 
