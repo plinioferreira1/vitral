@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { BotaoEnviar } from "@/components/botao-enviar";
 import { BotaoComConfirmacao } from "@/components/botao-com-confirmacao";
 import { CARD_CLASS, INPUT_CLASS, PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/ui/styles";
-import { descricaoSugerida, sugestoes, type LancamentoAberto } from "@/lib/financeiro/extrato";
+import { descricaoSugerida, sugestoes, triagemConciliacao, type LancamentoAberto } from "@/lib/financeiro/extrato";
 import { conciliarLinha, criarDaLinha, criarEmLote, desfazerLinha, ignorarLinha, transferirDaLinha } from "./actions";
 
 export type LinhaTela = {
@@ -43,9 +43,24 @@ export function ListaExtrato({
 }) {
   const [aberta, setAberta] = useState<string | null>(null);
   const [marcadas, setMarcadas] = useState<Set<string>>(new Set());
+  const [buscaLinhas, setBuscaLinhas] = useState("");
+  const [filtro, setFiltro] = useState<"todas"|"correspondencia"|"revisar"|"sem_correspondencia">("todas");
+  const [confirmouLote, setConfirmouLote] = useState(false);
   const pendentes = status === "pendente";
-  const visiveis = linhas.filter((l) => l.status === status);
-  const marcadasValidas = [...marcadas].filter((id) => visiveis.some((l) => l.id === id));
+  const triagens = useMemo(() => new Map(linhas.map(l => [l.id, triagemConciliacao(l, abertos)])), [linhas, abertos]);
+  const elegiveis = linhas.filter(l => l.status === "pendente" && triagens.get(l.id)?.situacao === "sem_correspondencia");
+  const visiveis = linhas.filter(l => {
+    if (l.status !== status) return false;
+    if (pendentes && filtro !== "todas" && triagens.get(l.id)?.situacao !== filtro) return false;
+    const t = buscaLinhas.trim().toLocaleLowerCase("pt-BR");
+    return !t || (descricaoSugerida(l.descricao)+" "+l.descricao+" "+l.data+" "+(l.valorCentavos/100).toFixed(2).replace(".",",")).toLocaleLowerCase("pt-BR").includes(t);
+  });
+  const marcadasValidas = [...marcadas].filter(id=>visiveis.some(l=>l.id===id) && elegiveis.some(l=>l.id===id));
+  const selecionadas = visiveis.filter(l=>marcadasValidas.includes(l.id));
+  const totalReceitas = selecionadas.filter(l=>l.valorCentavos>0).reduce((s,l)=>s+l.valorCentavos,0);
+  const totalDespesas = selecionadas.filter(l=>l.valorCentavos<0).reduce((s,l)=>s+Math.abs(l.valorCentavos),0);
+  const podemMarcar = visiveis.filter(l=>elegiveis.some(e=>e.id===l.id));
+  const revisarTotal = linhas.filter(l=>l.status==="pendente" && triagens.get(l.id)?.situacao!=="sem_correspondencia").length;
 
   const porDia = useMemo(() => {
     const grupos: { data: string; itens: LinhaTela[] }[] = [];
@@ -57,7 +72,7 @@ export function ListaExtrato({
     return grupos;
   }, [visiveis]);
 
-  if (!visiveis.length) {
+  if (!linhas.some(l=>l.status===status)) {
     return (
       <p className={`${CARD_CLASS} p-8 text-center text-sm text-ink-muted`}>
         {pendentes ? "Tudo conciliado nesta conta e período." : "Nenhuma linha nesta situação."}
@@ -75,6 +90,29 @@ export function ListaExtrato({
 
   return (
     <div className="space-y-4">
+      {pendentes && (
+        <div className={CARD_CLASS + " space-y-3 p-3 sm:p-4"}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-ink-muted">
+              <strong className="text-ink">{elegiveis.length}</strong> sem correspondência evidente ·
+              <strong className="ml-1 text-amber-700">{revisarTotal}</strong> para conferência individual
+            </p>
+            <p className="text-xs text-ink-muted">Sugestões não geram baixas automaticamente</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <input value={buscaLinhas} onChange={e=>setBuscaLinhas(e.target.value)}
+              placeholder="Buscar no extrato por nome, data ou valor"
+              aria-label="Buscar movimentos do extrato" className={INPUT_CLASS + " min-w-48 flex-1"}/>
+            <select value={filtro} onChange={e=>{setFiltro(e.target.value as typeof filtro);setMarcadas(new Set());setConfirmouLote(false);}}
+              aria-label="Filtrar conciliação" className={INPUT_CLASS + " w-auto min-w-44"}>
+              <option value="todas">Todas as pendentes</option>
+              <option value="correspondencia">Possível lançamento existente</option>
+              <option value="revisar">Precisa de revisão</option>
+              <option value="sem_correspondencia">Sem correspondência evidente</option>
+            </select>
+          </div>
+        </div>
+      )}
       {pendentes && (
         <form
           action={async (fd) => {
