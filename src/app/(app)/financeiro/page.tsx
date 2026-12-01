@@ -200,46 +200,25 @@ export default async function FinanceiroDashboardPage({
         </div>
       </div>
 
-      <nav aria-label="Áreas do financeiro" className="grid gap-3 sm:grid-cols-2">
-        <Link href="/financeiro/contas-a-pagar?referencia=todos&status=em_aberto#lista"
-          className="flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm font-bold text-rose-900 transition hover:bg-rose-100">
-          <span>Contas a pagar</span><ArrowUpRight size={18} />
-        </Link>
-        <Link href="/financeiro/contas-a-receber?referencia=todos&status=em_aberto#lista"
-          className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm font-bold text-emerald-900 transition hover:bg-emerald-100">
-          <span>Contas a receber</span><ArrowUpRight size={18} />
-        </Link>
-      </nav>
-      <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3">
-        <p className="text-sm text-ink-muted"><strong className="text-ink">Conferência financeira</strong> · Verifique extratos, comissões e dados pendentes antes de dar baixa.</p>
-        <Link href="/financeiro/auditoria" className="shrink-0 text-sm font-semibold text-brand hover:underline">Abrir auditoria</Link>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-surface px-4 py-3">
-        <p className="text-sm text-ink"><strong>Comissões da Sacra:</strong> parcelas lançadas individualmente para conciliação e baixa.</p>
-        <Link href="/financeiro/contas-a-receber#comissoes-sacra" className="text-sm font-semibold text-emerald-700 hover:underline">
-          Conferir comissões e dar baixa
-        </Link>
-      </div>
-
       <section aria-label="Prioridades financeiras" className="space-y-3">
-        <div className="grid gap-3 lg:grid-cols-[1.7fr_1fr_1fr]">
+        <div className="grid gap-3 lg:grid-cols-[1.4fr_1fr_1fr]">
           <Link
             href="/financeiro/lancamentos?tipo=despesa&referencia=hoje&status=em_aberto#lista"
-            className="group relative flex min-h-[174px] flex-col justify-between overflow-hidden rounded-2xl border border-rose-900 bg-rose-950 p-5 text-white transition hover:bg-rose-900 hover:shadow-md"
+            className="group relative flex min-h-[132px] flex-col justify-between overflow-hidden rounded-2xl border border-rose-900 bg-rose-950 p-4 text-white transition hover:bg-rose-900 hover:shadow-md"
           >
             <div className="flex items-center justify-between gap-3">
               <span className="flex items-center gap-2 text-sm font-semibold"><CalendarClock size={19} /> A pagar hoje</span>
               <ArrowUpRight size={18} className="opacity-75 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </div>
             <div>
-              <p className="num break-all text-3xl font-bold tracking-tight sm:text-4xl">{brl(totalPagarHoje)}</p>
+              <p className="num break-all text-2xl font-bold tracking-tight sm:text-3xl">{brl(totalPagarHoje)}</p>
               <p className="mt-2 text-sm text-rose-100">
                 {contasParaPagarHoje.length > 0 ? `${contasParaPagarHoje.length} conta(s) aguardando pagamento · Abrir contas a pagar` : "Nenhuma conta pendente hoje"}
               </p>
             </div>
           </Link>
           <Link href="/financeiro/lancamentos?tipo=despesa&referencia=todos&status=vencido#lista"
-            className="group flex min-h-[148px] flex-col justify-between rounded-2xl border border-amber-200 bg-amber-50 p-5 transition hover:border-amber-400 hover:shadow-sm">
+            className="group flex min-h-[132px] flex-col justify-between rounded-2xl border border-amber-200 bg-amber-50 p-4 transition hover:border-amber-400 hover:shadow-sm">
             <div className="flex items-center justify-between text-sm font-semibold text-amber-900">
               <span className="flex items-center gap-2"><AlertTriangle size={18} /> A pagar vencido</span><ArrowUpRight size={17} />
             </div>
@@ -247,7 +226,7 @@ export default async function FinanceiroDashboardPage({
               <p className="mt-2 text-xs text-amber-900">{despesasVencidas.length} pendência(s) de dias anteriores</p></div>
           </Link>
           <Link href="/financeiro/lancamentos?tipo=despesa&referencia=7dias&status=em_aberto#lista"
-            className="group flex min-h-[148px] flex-col justify-between rounded-2xl border border-border bg-surface p-5 transition hover:border-brand/40 hover:shadow-sm">
+            className="group flex min-h-[132px] flex-col justify-between rounded-2xl border border-border bg-surface p-4 transition hover:border-brand/40 hover:shadow-sm">
             <div className="flex items-center justify-between text-sm font-semibold text-ink">
               <span className="flex items-center gap-2"><CalendarDays size={18} className="text-brand" /> Próximos 7 dias</span><ArrowUpRight size={17} className="text-ink-muted" />
             </div>
@@ -263,15 +242,15 @@ export default async function FinanceiroDashboardPage({
                 className="text-xs font-semibold text-brand hover:underline">Ver todos em Contas a pagar</Link>
             </div>
             <ul className="divide-y divide-border">
-              {contasParaPagarHoje.slice(0, 4).map(l => (
-                <li key={l.id} className="py-3 text-sm">
+              {contasParaPagarHoje.slice(0, 3).map(l => (
+                <li key={l.id} className="py-2 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <span className="min-w-0 flex-1 truncate font-medium text-ink">{l.descricao}</span>
                     <span className="num font-semibold text-rose-800">{brl(saldoAberto(l))}</span>
                   </div>
-                  <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">
-                    <details className="group w-full rounded-lg border border-border bg-background/60 sm:w-auto sm:min-w-[320px]">
-                      <summary className="cursor-pointer px-3 py-2 font-semibold text-emerald-800 hover:text-emerald-950">
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
+                    <details className="group rounded-lg border border-border bg-background/60">
+                      <summary className="cursor-pointer px-3 py-1.5 font-semibold text-emerald-800 hover:text-emerald-950">
                         Dar baixa / pagamento parcial
                       </summary>
                       <form action={registrarBaixa} className="grid gap-3 border-t border-border p-3 sm:grid-cols-2">
@@ -313,6 +292,48 @@ export default async function FinanceiroDashboardPage({
         )}
       </section>
 
+      <details className="group rounded-xl border border-border bg-surface">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-ink">
+          <Layers size={16} className="text-brand" />
+          Atalhos e conferência
+          <span className="ml-auto text-xs font-normal text-ink-muted">Contas, auditoria e comissões</span>
+          <ChevronRight size={16} className="shrink-0 text-ink-muted transition group-open:rotate-90" />
+        </summary>
+        <div className="space-y-2 border-t border-border p-3">
+      <nav aria-label="Áreas do financeiro" className="grid gap-2 sm:grid-cols-2">
+        <Link href="/financeiro/contas-a-pagar?referencia=todos&status=em_aberto#lista"
+          className="flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm font-bold text-rose-900 transition hover:bg-rose-100">
+          <span>Contas a pagar</span><ArrowUpRight size={18} />
+        </Link>
+        <Link href="/financeiro/contas-a-receber?referencia=todos&status=em_aberto#lista"
+          className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm font-bold text-emerald-900 transition hover:bg-emerald-100">
+          <span>Contas a receber</span><ArrowUpRight size={18} />
+        </Link>
+      </nav>
+
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface px-3 py-2.5">
+        <p className="text-sm text-ink-muted"><strong className="text-ink">Conferência financeira</strong> · Verifique extratos, comissões e dados pendentes antes de dar baixa.</p>
+        <Link href="/financeiro/auditoria" className="shrink-0 text-sm font-semibold text-brand hover:underline">Abrir auditoria</Link>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-surface px-3 py-2.5">
+        <p className="text-sm text-ink"><strong>Comissões da Sacra:</strong> parcelas lançadas individualmente para conciliação e baixa.</p>
+        <Link href="/financeiro/contas-a-receber#comissoes-sacra" className="text-sm font-semibold text-emerald-700 hover:underline">
+          Conferir comissões e dar baixa
+        </Link>
+      </div>
+
+
+        </div>
+      </details>
+
+      <details className="group rounded-xl border border-border bg-surface">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-ink">
+          <LineChart size={16} className="text-brand"/>
+          Análises e ferramentas
+          <span className="ml-auto text-xs font-normal text-ink-muted">Períodos, novos lançamentos e indicadores</span>
+          <ChevronRight size={16} className="shrink-0 text-ink-muted transition group-open:rotate-90"/>
+        </summary>
+        <div className="space-y-3 border-t border-border p-3">
       <section aria-label="Períodos para consulta" className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface p-3">
         <span className="mr-1 text-xs font-semibold text-ink-muted">Consultar contas a pagar:</span>
         <Link href="/financeiro/lancamentos?tipo=despesa&referencia=hoje&status=em_aberto#lista"
@@ -405,6 +426,18 @@ export default async function FinanceiroDashboardPage({
         })}
       </section>
 
+
+        </div>
+      </details>
+
+      <details className="group rounded-xl border border-border bg-surface">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-ink">
+          <Landmark size={16} className="text-brand"/>
+          Relatórios e saldos
+          <span className="ml-auto text-xs font-normal text-ink-muted">Fluxo de caixa e contas bancárias</span>
+          <ChevronRight size={16} className="shrink-0 text-ink-muted transition group-open:rotate-90"/>
+        </summary>
+        <div className="space-y-4 border-t border-border p-3">
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-2xl border border-border/70 bg-surface p-5 shadow-sm">
           <CabecalhoSecao
@@ -553,6 +586,8 @@ export default async function FinanceiroDashboardPage({
         )}
       </div>
 
+        </div>
+      </details>
 
     </div>
   );
