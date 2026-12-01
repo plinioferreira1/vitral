@@ -420,7 +420,7 @@ export default async function DemandasPage({searchParams}:{
               const abertas=coluna.demandas.filter(d=>d.status!=="concluida").length;
               const vencidas=coluna.demandas.filter(d=>d.status!=="concluida"&&!!d.prazo&&d.prazo<agora).length;
               const iniciais=coluna.nome.split(" ").filter(Boolean).slice(0,2).map(x=>x[0]).join("").toLocaleUpperCase("pt-BR");
-              return <details key={coluna.id} defaultOpen={indice===0} className="group min-w-0 rounded-xl border border-border bg-surface shadow-sm">
+              return <details key={coluna.id} open={indice===0} className="group min-w-0 rounded-xl border border-border bg-surface shadow-sm">
                 <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 p-3 focus-visible:outline-2 focus-visible:outline-brand">
                   <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-background text-sm font-semibold text-brand">{iniciais||"?"}</span>
                   <span className="min-w-0 flex-1">
