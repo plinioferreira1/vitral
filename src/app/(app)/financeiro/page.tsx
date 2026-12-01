@@ -292,41 +292,7 @@ export default async function FinanceiroDashboardPage({
         )}
       </section>
 
-      <details className="group rounded-xl border border-border bg-surface">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-ink">
-          <Layers size={16} className="text-brand" />
-          Atalhos e conferência
-          <span className="ml-auto text-xs font-normal text-ink-muted">Contas, auditoria e comissões</span>
-          <ChevronRight size={16} className="shrink-0 text-ink-muted transition group-open:rotate-90" />
-        </summary>
-        <div className="space-y-2 border-t border-border p-3">
-      <nav aria-label="Áreas do financeiro" className="grid gap-2 sm:grid-cols-2">
-        <Link href="/financeiro/contas-a-pagar?referencia=todos&status=em_aberto#lista"
-          className="flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm font-bold text-rose-900 transition hover:bg-rose-100">
-          <span>Contas a pagar</span><ArrowUpRight size={18} />
-        </Link>
-        <Link href="/financeiro/contas-a-receber?referencia=todos&status=em_aberto#lista"
-          className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm font-bold text-emerald-900 transition hover:bg-emerald-100">
-          <span>Contas a receber</span><ArrowUpRight size={18} />
-        </Link>
-      </nav>
-
-      <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface px-3 py-2.5">
-        <p className="text-sm text-ink-muted"><strong className="text-ink">Conferência financeira</strong> · Verifique extratos, comissões e dados pendentes antes de dar baixa.</p>
-        <Link href="/financeiro/auditoria" className="shrink-0 text-sm font-semibold text-brand hover:underline">Abrir auditoria</Link>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-surface px-3 py-2.5">
-        <p className="text-sm text-ink"><strong>Comissões da Sacra:</strong> parcelas lançadas individualmente para conciliação e baixa.</p>
-        <Link href="/financeiro/contas-a-receber#comissoes-sacra" className="text-sm font-semibold text-emerald-700 hover:underline">
-          Conferir comissões e dar baixa
-        </Link>
-      </div>
-
-
-        </div>
-      </details>
-
-      <details className="group rounded-xl border border-border bg-surface">
+      <details open className="group rounded-xl border border-border bg-surface">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-ink">
           <LineChart size={16} className="text-brand"/>
           Análises e ferramentas
@@ -425,6 +391,40 @@ export default async function FinanceiroDashboardPage({
             : <div key={card.label} className={estilo}>{conteudo}</div>;
         })}
       </section>
+
+
+        </div>
+      </details>
+
+      <details className="group rounded-xl border border-border bg-surface">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-ink">
+          <Layers size={16} className="text-brand" />
+          Atalhos e conferência
+          <span className="ml-auto text-xs font-normal text-ink-muted">Contas, auditoria e comissões</span>
+          <ChevronRight size={16} className="shrink-0 text-ink-muted transition group-open:rotate-90" />
+        </summary>
+        <div className="space-y-2 border-t border-border p-3">
+      <nav aria-label="Áreas do financeiro" className="grid gap-2 sm:grid-cols-2">
+        <Link href="/financeiro/contas-a-pagar?referencia=todos&status=em_aberto#lista"
+          className="flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm font-bold text-rose-900 transition hover:bg-rose-100">
+          <span>Contas a pagar</span><ArrowUpRight size={18} />
+        </Link>
+        <Link href="/financeiro/contas-a-receber?referencia=todos&status=em_aberto#lista"
+          className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm font-bold text-emerald-900 transition hover:bg-emerald-100">
+          <span>Contas a receber</span><ArrowUpRight size={18} />
+        </Link>
+      </nav>
+
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface px-3 py-2.5">
+        <p className="text-sm text-ink-muted"><strong className="text-ink">Conferência financeira</strong> · Verifique extratos, comissões e dados pendentes antes de dar baixa.</p>
+        <Link href="/financeiro/auditoria" className="shrink-0 text-sm font-semibold text-brand hover:underline">Abrir auditoria</Link>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-surface px-3 py-2.5">
+        <p className="text-sm text-ink"><strong>Comissões da Sacra:</strong> parcelas lançadas individualmente para conciliação e baixa.</p>
+        <Link href="/financeiro/contas-a-receber#comissoes-sacra" className="text-sm font-semibold text-emerald-700 hover:underline">
+          Conferir comissões e dar baixa
+        </Link>
+      </div>
 
 
         </div>
