@@ -92,6 +92,9 @@ export async function gerarCompetencia(
   opcoes: { autor: Autor; ignorarPeriodicidade?: boolean; config?: ConfigDebitos }
 ): Promise<{ criadas: number; erro?: string }> {
   const config = opcoes.config ?? (await obterConfigDebitos(supabase, tenantId));
+  if (opcoes.origem === "automatica" && !opcoes.rodada) {
+    return { ...resultado, falhas: [{administradora:"—",destinatario:"—",erro:"Rodada automática ausente; disparo bloqueado"}] };
+  }
   const [{ data: contratos, error: erroContratos }, { data: existentes, error: erroExistentes }] = await Promise.all([
     supabase.from("contratos_locacao").select("id, imovel_id, possui_condominio, administradora_id").eq("tenant_id", tenantId).eq("ativo", true),
     supabase.from("debitos_verificacoes").select("contrato_id, tipo").eq("tenant_id", tenantId).eq("competencia", competencia),
@@ -191,6 +194,8 @@ export async function enviarSolicitacoes(
     verificacaoIds?: string[];
     administradoraId?: string;
     somenteNaoSolicitadas?: boolean;
+    /** Janela do envio automático: trava de idempotência por competência/administradora/destinatário. */
+    rodada?: 15 | 25;
     /** só administradoras cujo método é "consulta por e-mail" (padrão na automação) */
     somenteMetodoEmail?: boolean;
     destinatarioTeste?: string;
@@ -251,11 +256,15 @@ export async function enviarSolicitacoes(
 
 
   for (const grupo of grupos) {
-    const { assunto, texto } = montarMensagem(config.email_modelo, config.email_assunto, {
+    const mensagem = montarMensagem(config.email_modelo, config.email_assunto, {
       unidades: grupo.unidades,
       competencia,
       administradora: grupo.administradoraNome,
     });
+    const assunto = opcoes.rodada === 25 ? "Lembrete — " + mensagem.assunto : mensagem.assunto;
+    const texto = opcoes.rodada === 25
+      ? "Prezados, ainda não identificamos retorno à solicitação anterior de posição de débitos condominiais. Pedimos, por gentileza, confirmar as informações abaixo e, caso já tenham respondido, desconsiderar este lembrete.\n\n" + mensagem.texto
+      : mensagem.texto;
 
     if (opcoes.destinatarioTeste) {
       try {
@@ -289,6 +298,29 @@ export async function enviarSolicitacoes(
         resultado.falhas.push({ administradora: grupo.administradoraNome, destinatario: grupo.destinatario, erro: "limite de tentativas automáticas atingido" });
         continue;
       }
+    }
+
+    // Reservar antes do envio impede duplicidade mesmo se o cron rodar simultaneamente
+    // ou se a resposta do provedor SMTP se perder por timeout.
+    let disparoId: string | null = null;
+    if (opcoes.origem === "automatica" && opcoes.rodada) {
+      const { data: reserva, error: erroReserva } = await (supabase as unknown as SupabaseClient)
+        .from("debitos_disparos_automaticos")
+        .upsert({
+          tenant_id: tenantId,
+          competencia,
+          administradora_id: grupo.administradoraId,
+          destinatario: grupo.destinatario,
+          rodada: opcoes.rodada,
+          status: "reservado",
+        }, { onConflict: "tenant_id,competencia,administradora_id,destinatario,rodada", ignoreDuplicates: true })
+        .select("id").maybeSingle();
+      if (erroReserva) {
+        resultado.falhas.push({ administradora: grupo.administradoraNome, destinatario: grupo.destinatario, erro: "Não foi possível reservar o envio; nenhum e-mail disparado." });
+        continue;
+      }
+      if (!reserva?.id) continue;
+      disparoId = reserva.id;
     }
 
     const codigoResposta = randomBytes(8).toString("hex");
@@ -359,6 +391,16 @@ export async function enviarSolicitacoes(
       });
     }
 
+    if (disparoId) {
+      const {error:erroEstado}=await (supabase as unknown as SupabaseClient)
+        .from("debitos_disparos_automaticos").update({
+          status: erroEnvio ? "falha" : "enviado",
+          solicitacao_id: solicitacao?.id ?? null,
+          erro: erroEnvio || (erroRegistro ? "E-mail enviado; falha ao registrar a solicitação." : null),
+          atualizado_em: new Date().toISOString()
+        }).eq("id", disparoId);
+      if (erroEstado) resultado.falhas.push({administradora:grupo.administradoraNome,destinatario:grupo.destinatario,erro:"Envio processado, mas falhou a atualização do histórico do disparo."});
+    }
     if (erroEnvio) resultado.falhas.push({ administradora: grupo.administradoraNome, destinatario: grupo.destinatario, erro: erroEnvio });
     else if (erroRegistro) resultado.falhas.push({ administradora: grupo.administradoraNome, destinatario: grupo.destinatario, erro: `e-mail enviado, mas o registro falhou: ${erroRegistro.message}` });
     else resultado.enviadas.push({ administradora: grupo.administradoraNome, destinatario: grupo.destinatario, unidades: grupo.unidades.length });
@@ -387,15 +429,52 @@ export async function rotinaDiariaDebitos(supabaseAdmin: Supabase, hojeIso: stri
         criadas = geracao.criadas;
         erro = geracao.erro;
       }
-      if (config.envio_automatico && dia >= config.dia_envio) {
+      // Apenas nos dias 15 e 25. No dia 25, reenviar exclusivamente
+      // conferências ainda sem resposta, jamais solicitações respondidas.
+      if (config.envio_automatico && dia === 15) {
         const envio = await enviarSolicitacoes(supabaseAdmin, config.tenant_id, competencia, {
-          autor: null,
-          origem: "automatica",
-          somenteNaoSolicitadas: true,
-          config,
+          autor: null, origem: "automatica", somenteNaoSolicitadas: true,
+          somenteMetodoEmail: true, rodada: 15, config,
         });
-        enviadas = envio.enviadas.length;
-        falhas = envio.falhas.length;
+        enviadas += envio.enviadas.length;
+        falhas += envio.falhas.length;
+      }
+      if (config.envio_automatico && dia === 25) {
+        const {data:aguardando,error:erroAguardando}=await supabaseAdmin
+          .from("debitos_verificacoes").select("id,solicitacao_id,administradora_id")
+          .eq("tenant_id",config.tenant_id).eq("competencia",competencia)
+          .eq("tipo","condominio").eq("status","aguardando_administradora")
+          .not("solicitacao_id","is",null);
+        if(erroAguardando) throw erroAguardando;
+        const idsSolicitacao=[...new Set((aguardando??[]).map(v=>v.solicitacao_id).filter((id):id is string=>Boolean(id)))];
+        if(idsSolicitacao.length){
+          const {data:solicitacoes,error:erroSol}=await supabaseAdmin.from("debitos_solicitacoes")
+            .select("id,administradora_id,status,respondido_em,enviado_em")
+            .eq("tenant_id",config.tenant_id).eq("competencia",competencia).in("id",idsSolicitacao);
+          if(erroSol)throw erroSol;
+          const {data:respostas,error:erroRes}=await (supabaseAdmin as unknown as SupabaseClient)
+            .from("debitos_respostas_email").select("solicitacao_id,administradora_id,recebido_em")
+            .eq("tenant_id",config.tenant_id).gte("recebido_em",competencia);
+          if(erroRes) throw erroRes;
+          const porId=new Map((solicitacoes??[]).map(s=>[s.id,s]));
+          const pendentes=(aguardando??[]).filter(v=>{
+            const pedido=v.solicitacao_id?porId.get(v.solicitacao_id):undefined;
+            if(!pedido||pedido.status!=="enviado"||pedido.respondido_em) return false;
+            const enviadoEm=new Date(pedido.enviado_em).getTime();
+            return !(respostas??[]).some(r=>
+              (r.solicitacao_id===pedido.id||
+               (!r.solicitacao_id && r.administradora_id===pedido.administradora_id))
+              && new Date(r.recebido_em).getTime()>=enviadoEm);
+          }).map(v=>v.id);
+          if(pendentes.length){
+            const envio=await enviarSolicitacoes(supabaseAdmin,config.tenant_id,competencia,{
+              autor:null,origem:"automatica",somenteNaoSolicitadas:false,
+              somenteMetodoEmail:true,verificacaoIds:pendentes,rodada:25,config,
+            });
+            enviadas+=envio.enviadas.length;
+            falhas+=envio.falhas.length;
+          }
+        }
       }
     } catch (e) {
       erro = e instanceof Error ? e.message : String(e);
