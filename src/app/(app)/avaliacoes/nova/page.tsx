@@ -1,7 +1,8 @@
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
 import { redirect } from "next/navigation";
 import { BotaoEnviar } from "@/components/botao-enviar";
-import { INPUT_CLASS, PRIMARY_BUTTON_CLASS } from "@/components/ui/styles";
+import { PRIMARY_BUTTON_CLASS } from "@/components/ui/styles";
+import { SelecaoPesquisavel } from "@/components/ui/selecao-pesquisavel";
 import { VoltarLink } from "@/components/voltar-link";
 import { podeAcessarModulo } from "@/lib/avaliacao/permissoes";
 import { createClient } from "@/lib/supabase/server";
@@ -66,18 +67,13 @@ export default async function NovaAvaliacaoPage() {
         <div className="min-w-0">
         <Cartao titulo="Imóvel" descricao="Importe um imóvel já cadastrado no Vitral (endereço, matrícula, área e proprietário vêm junto) ou informe o endereço.">
           <div className="space-y-3">
-            <label className="block">
-              <span className={ROTULO_CLASS}>Imóvel cadastrado no Vitral (opcional)</span>
-              <select name="imovel_id" defaultValue="" className={INPUT_CLASS}>
-                <option value="">— Não importar: vou preencher —</option>
-                {(imoveis ?? []).map((i) => (
-                  <option key={i.id} value={i.id}>
-                    {i.endereco}
-                    {i.regiao_administrativa ? ` — ${i.regiao_administrativa}` : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="min-w-0">
+              <label htmlFor="nova-avaliacao-imovel" className={ROTULO_CLASS}>Imóvel cadastrado no Vitral (opcional)</label>
+              <SelecaoPesquisavel id="nova-avaliacao-imovel" name="imovel_id" label="Imóvel cadastrado"
+                opcoes={(imoveis ?? []).map(i=>({id:i.id,nome:i.endereco||"Sem endereço",detalhe:i.regiao_administrativa??undefined}))}
+                vazio="Não importar: vou preencher" placeholder="Pesquisar endereço ou região..." />
+              <p className="mt-1 text-xs leading-5 text-ink-muted">Pesquise pelo endereço ou região. Se não encontrar, preencha os dados abaixo.</p>
+            </div>
             <Campo label="Endereço ou identificação do imóvel" name="titulo" placeholder="Ex.: Rua 16 Sul, lote 4, apto 1007 — Residencial X" ajuda="Obrigatório se nenhum imóvel cadastrado for escolhido." />
             <div className="grid gap-3 sm:grid-cols-2">
               <Campo label="Bairro / região" name="bairro" />
@@ -91,7 +87,7 @@ export default async function NovaAvaliacaoPage() {
         </div>
 
         <div className="xl:col-span-2">
-        <BotaoEnviar className={PRIMARY_BUTTON_CLASS} textoEnviando="Criando…">
+        <BotaoEnviar className={PRIMARY_BUTTON_CLASS + " min-h-11 w-full sm:w-auto"} textoEnviando="Criando…">
           Criar e continuar
         </BotaoEnviar>
         </div>
