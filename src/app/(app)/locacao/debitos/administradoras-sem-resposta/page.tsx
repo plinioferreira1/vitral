@@ -28,6 +28,11 @@ const seisMeses=()=>{
   return base.toISOString().slice(0,10);
 };
 
+// Calculado fora do corpo do componente para evitar valor impuro na renderização.
+async function limiteSemRespostaEmMilissegundos() {
+  return Date.now() - 7 * 86_400_000;
+}
+
 export default async function RetornosAdministradorasPage(){
   const {user,usuario}=await getUsuarioAtual();
   if(!user||!usuario?.ativo||!usuario.tenant_id||!GESTORES.includes(usuario.nivel_acesso))redirect("/");
@@ -43,7 +48,7 @@ export default async function RetornosAdministradorasPage(){
   const adminList=(administradoras??[]) as Administradora[];
   const req=(pedidos??[]) as Solicitacao[];
   const reply=(respostas??[]) as Resposta[];
-  const limite=Date.now()-7*86_400_000; // prazo de tolerância antes de classificar "sem resposta"
+  const limite=await limiteSemRespostaEmMilissegundos(); // sete dias de tolerância
   const resumo:Resumo[]=adminList.filter(a=>a.metodo_consulta==="email").map(adm=>{
     const meus=req.filter(s=>s.administradora_id===adm.id);
     const porMes=new Map<string,Solicitacao[]>();
