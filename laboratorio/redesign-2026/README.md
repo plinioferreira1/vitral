@@ -1,6 +1,6 @@
-# Laboratório VITRAL — Redesign 2026
+# Laboratório VITRAL — Refinamento de Interface 2026
 
-Prévia isolada da interface, construída para validação antes de integrar ao sistema em produção.
+Prévia isolada, construída para refinar a interface existente sem reformular a identidade visual. Usa os mesmos tokens-base do VITRAL (`--background`, `--surface`, `--ink`, `--brand`) e dados fictícios; não substitui nenhuma tela no live.
 
 ## Escopo
 
@@ -9,6 +9,8 @@ Prévia isolada da interface, construída para validação antes de integrar ao 
 - Pop-up inicial agrupando as prioridades e com ações diretas
 - Preferências de alertas com som discreto opcional (Web Audio gerado localmente)
 - Visão financeira simplificada, distinguindo recebido, previsto e pendências
+- Ajustes de tipografia, espaçamento e cores alinhados aos padrões atuais, preservando a navegação e a linguagem visual
+- Sem alterações no financeiro live nem no pop-up real durante a revisão visual
 
 ## Segurança e isolamento
 
