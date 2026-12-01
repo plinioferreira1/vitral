@@ -114,46 +114,59 @@ export function ListaExtrato({
         </div>
       )}
       {pendentes && (
-        <form
-          action={async (fd) => {
-            await criarEmLote(fd);
-            setMarcadas(new Set());
-          }}
-          className={`${CARD_CLASS} grid gap-3 p-4 sm:grid-cols-[auto_1fr_1fr_auto] sm:items-end`}
-        >
-          {marcadasValidas.map((id) => (
-            <input key={id} type="hidden" name="linha_id" value={id} />
-          ))}
-          <p className="text-sm text-ink sm:pb-3">
+        <form action={async fd=>{await criarEmLote(fd);setMarcadas(new Set());setConfirmouLote(false);}}
+          className={CARD_CLASS + " grid gap-3 p-4 sm:grid-cols-[auto_1fr_1fr_auto] sm:items-end"}>
+          {marcadasValidas.map(id=><input key={id} type="hidden" name="linha_id" value={id}/>)}
+          <div className="text-sm text-ink">
             <span className="num font-semibold">{marcadasValidas.length}</span> marcada(s)
-            <button
-              type="button"
-              onClick={() => setMarcadas(marcadasValidas.length === visiveis.length ? new Set() : new Set(visiveis.map((l) => l.id)))}
-              className="ml-2 text-xs font-medium text-brand hover:underline"
-            >
-              {marcadasValidas.length === visiveis.length ? "desmarcar" : "marcar todas"}
+            <button type="button" disabled={!podemMarcar.length}
+              onClick={()=>{setMarcadas(marcadasValidas.length===podemMarcar.length?new Set():new Set(podemMarcar.map(l=>l.id)));setConfirmouLote(false);}}
+              className="ml-2 text-xs font-medium text-brand hover:underline disabled:opacity-40">
+              {marcadasValidas.length===podemMarcar.length&&podemMarcar.length>0?"desmarcar":"marcar elegíveis"}
             </button>
-          </p>
+          </div>
           <label className="block">
             <span className="mb-1 block text-xs font-medium text-ink-muted">Empresa *</span>
             <select name="unidade_id" required defaultValue="" className={INPUT_CLASS}>
               <option value="" disabled>Escolha</option>
-              {unidades.map((u) => <option key={u.id} value={u.id}>{u.nome}</option>)}
+              {unidades.map(u=><option key={u.id} value={u.id}>{u.nome}</option>)}
             </select>
           </label>
           <label className="block">
-            <span className="mb-1 block text-xs font-medium text-ink-muted">Categoria (só nas linhas do mesmo tipo)</span>
-            <select name="categoria_id" defaultValue="" className={INPUT_CLASS}>
+            <span className="mb-1 block text-xs font-medium text-ink-muted">Categoria das despesas</span>
+            <select name="categoria_despesa_id" defaultValue="" className={INPUT_CLASS}>
               <option value="">Sem categoria</option>
-              <optgroup label="Despesas">{categorias.filter((c) => c.tipo === "despesa").map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</optgroup>
-              <optgroup label="Receitas">{categorias.filter((c) => c.tipo === "receita").map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</optgroup>
+              {categorias.filter(c=>c.tipo==="despesa").map(c=><option key={c.id} value={c.id}>{c.nome}</option>)}
             </select>
           </label>
-          <BotaoEnviar disabled={!marcadasValidas.length} className={PRIMARY_BUTTON_CLASS}>
-            Criar lançamentos
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-ink-muted">Categoria das receitas</span>
+            <select name="categoria_receita_id" defaultValue="" className={INPUT_CLASS}>
+              <option value="">Sem categoria</option>
+              {categorias.filter(c=>c.tipo==="receita").map(c=><option key={c.id} value={c.id}>{c.nome}</option>)}
+            </select>
+          </label>
+          <div className="rounded-lg border border-border/70 bg-background/50 p-3 sm:col-span-4">
+            <p className="text-sm font-semibold text-ink">Resumo da seleção</p>
+            <div className="mt-1 flex flex-wrap gap-x-6 gap-y-1 text-xs text-ink-muted">
+              <span>Receitas: <strong className="num text-emerald-700">{brl(totalReceitas)}</strong></span>
+              <span>Despesas: <strong className="num text-ink">{brl(totalDespesas)}</strong></span>
+              <span>Saldo líquido: <strong className="num text-ink">{brl(totalReceitas-totalDespesas)}</strong></span>
+            </div>
+          </div>
+          <label className="flex items-start gap-2 text-xs text-ink-muted sm:col-span-3">
+            <input type="checkbox" name="confirmar_lote" value="sim" checked={confirmouLote}
+              onChange={e=>setConfirmouLote(e.target.checked)}
+              className="mt-0.5 size-4 shrink-0"/>
+            Conferi as movimentações selecionadas e confirmo que ainda não existem lançamentos correspondentes.
+          </label>
+          <BotaoEnviar disabled={!marcadasValidas.length||!confirmouLote} className={PRIMARY_BUTTON_CLASS}>
+            Criar {marcadasValidas.length} lançamento(s)
           </BotaoEnviar>
-          <p className="text-xs text-ink-muted sm:col-span-4">
-            Para movimentos que ainda não estão no Vitral: cada linha marcada vira um lançamento já pago, com a descrição do banco. Para ligar a um lançamento que já existe, abra a linha.
+          <p className="text-xs leading-relaxed text-ink-muted sm:col-span-4">
+            O lote inclui somente linhas sem correspondência evidente.
+            Possíveis lançamentos existentes, investimentos e transferências exigem revisão individual.
+            Cada linha aprovada cria um lançamento já pago; nenhuma linha é conciliada automaticamente.
           </p>
         </form>
       )}
