@@ -158,6 +158,32 @@ export function conferirConciliacao(valorLinhaCentavos: number, escolhidos: { ti
   return null;
 }
 
+/** Triagem conservadora: nunca gera baixa ou classifica um pagamento automaticamente. */
+export function triagemConciliacao(
+  linha: { data: string; valorCentavos: number; descricao: string },
+  abertos: LancamentoAberto[]
+): { situacao: "correspondencia" | "revisar" | "sem_correspondencia"; motivo: string; quantidade: number } {
+  const candidatos = sugestoes(linha, abertos);
+  // Uma coincidência de valor dentro de uma semana é suficiente para
+  // EXIGIR conferência individual, mas não para conciliar automaticamente.
+  const correspondente = candidatos.filter((s) => s.exato && s.dias <= 7);
+  if (correspondente.length > 0) {
+    return { situacao: "correspondencia", motivo: "Possível lançamento existente", quantidade: correspondente.length };
+  }
+  // Essas operações podem movimentar contas/patrimônio e não devem virar
+  // receitas ou despesas em lote apenas pela descrição do banco.
+  const possivelTransferencia = /\b(aplica[cç][aã]o|resgate de aplica[cç][aã]o|resgate cdb|investimento|transfer[eê]ncia entre contas|transfer[eê]ncia interna|pagamento (da |de )?fatura|fatura cart[aã]o|liquida[cç][aã]o de cdb)\b/i.test(linha.descricao);
+  if (possivelTransferencia) {
+    return { situacao: "revisar", motivo: "Conferir se é transferência ou investimento", quantidade: 0 };
+  }
+  // Nome semelhante e data próxima também justificam revisão, mesmo com
+  // valor diferente (pode ser uma baixa parcial ou lançamento agrupado).
+  if (candidatos.length > 0) {
+    return { situacao: "revisar", motivo: "Conferir lançamento de valor ou data diferente", quantidade: candidatos.length };
+  }
+  return { situacao: "sem_correspondencia", motivo: "Sem correspondência evidente", quantidade: 0 };
+}
+
 /** Nome limpo para sugerir como descrição do lançamento criado a partir da linha. */
 export function descricaoSugerida(descricao: string): string {
   const m = descricao.match(/"(.*)"/);
