@@ -46,6 +46,13 @@ Fora do escopo (frente ChatGPT): Financeiro/conciliação, comissões, RLS/segur
 - Resumo de Negociações do Início com a mesma ordenação e frases da tela de Negociações.
 - Acessibilidade: auditoria axe-core (WCAG 2 A/AA) nas telas novas → 0 violações após ajustar o token `--ink-muted` (#78716c → #736c67, 4,4:1 → 4,74:1; paleta do Financeiro intocada) e remover transparência dos contadores.
 
+### Pedido extra (01/12/2026) — Financeiro › Extratos / Conciliação
+Feito a pedido explícito da usuária, mesmo sendo tela da outra frente; só interface, sem mudar fluxo, ação de servidor ou regra de conciliação.
+- Empresa, Categoria das despesas e Categoria das receitas (lote) e Empresa/Categoria da criação individual viraram campos com busca (`SelecaoPesquisavel`), com "Pesquisar empresa..." / "Pesquisar categoria...", teclado (↑/↓/Enter/Esc) e o mesmo nome de campo enviado ao servidor. Empresa continua obrigatória: o navegador bloqueia o envio sem escolha (`obrigatorio` agora valida o campo visível).
+- Cores: débito/despesa em vermelho, crédito/receita em verde (lista do extrato, resumo da seleção, lançamentos em aberto e "Escolhido: X de Y"); saldo líquido verde/vermelho/neutro pelo sinal; saldos do banco e do Vitral em vermelho só quando negativos. O card "Diferença" manteve amarelo/verde (indica se fechou). Regra em `src/lib/cor-valor.ts` (com teste).
+- Corrigido de passagem o erro de lint já existente na `main` neste arquivo (memoização do agrupamento por dia).
+- Verificado: typecheck, 684 testes, build; prévia com dados fictícios (validação, teclado, cores, axe sem violações, celular sem rolagem lateral).
+
 ## Em andamento
 - (nada)
 

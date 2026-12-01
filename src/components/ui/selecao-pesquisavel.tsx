@@ -58,6 +58,7 @@ export function SelecaoPesquisavel({
     obrigatorio || termo ? filtradas : [{ id: "", nome: vazio }, ...filtradas];
 
   function escolher(o: OpcaoPesquisavel) {
+    campo.current?.setCustomValidity("");
     setValor(o.id);
     setTexto(o.id ? o.nome : "");
     setAberto(false);
@@ -118,6 +119,11 @@ export function SelecaoPesquisavel({
               setAberto(false);
             }
           }}
+          // Obrigatório: o navegador barra o envio enquanto nada foi escolhido
+          // (o texto só fica preenchido com o nome de uma opção escolhida).
+          required={obrigatorio}
+          onInvalid={(e) => e.currentTarget.setCustomValidity("Escolha uma opção da lista.")}
+          onInput={(e) => e.currentTarget.setCustomValidity("")}
           className={`${INPUT_CLASS} pl-9 pr-10`}
         />
         <button
@@ -138,8 +144,8 @@ export function SelecaoPesquisavel({
           {valor && !obrigatorio ? <X size={15} /> : <ChevronDown size={15} />}
         </button>
       </div>
-      {/* Campo enviado no formulário; `required` aqui não é validado pelo navegador,
-          por isso a obrigatoriedade continua conferida no servidor. */}
+      {/* Campo enviado no formulário (o ID). A obrigatoriedade é conferida no
+          campo visível acima e, como sempre, também no servidor. */}
       <input type="hidden" name={name} value={valor} />
       {aberto && (
         <ul
