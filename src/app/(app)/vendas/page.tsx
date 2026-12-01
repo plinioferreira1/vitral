@@ -1,3 +1,6 @@
+import { PRIMARY_BUTTON_CLASS } from "@/components/ui/styles";
+import { LinkAjuda } from "@/components/link-ajuda";
+import { CabecalhoPagina } from "@/components/cabecalho-pagina";
 import { NavegacaoContexto } from "@/components/navegacao-contexto";
 import { NAVEGACAO_VENDAS } from "@/lib/vendas/navegacao";
 import { PainelResumoProcessos } from "@/components/painel-resumo-processos";
@@ -151,20 +154,18 @@ export default async function VendasPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
-            <CircleDollarSign size={22} aria-hidden="true" />
-          </div>
-          <div>
-            <h1 className="text-[28px] font-bold leading-tight tracking-tight text-ink">Vendas</h1>
-            <p className="mt-1 text-sm text-ink-muted">{emAndamento.length} em andamento · {rows.length} no total</p>
-          </div>
-        </div>
-        <Link href="/processos/novo" className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90">
-          <Plus size={17} aria-hidden="true" /> Novo processo
-        </Link>
-      </div>
+      <CabecalhoPagina
+        titulo="Vendas"
+        descricao={`${emAndamento.length} em andamento · ${rows.length} no total`}
+        acao={
+          <>
+            <LinkAjuda assunto="Vendas" rotulo="Guias de Vendas" />
+            <Link href="/processos/novo" className={PRIMARY_BUTTON_CLASS}>
+              <Plus size={17} aria-hidden="true" /> Novo processo
+            </Link>
+          </>
+        }
+      />
       <NavegacaoContexto nome="Vendas" links={NAVEGACAO_VENDAS} />
       {aba === "resumo" ? (
         <div className="space-y-6">
@@ -176,7 +177,7 @@ export default async function VendasPage({
             <nav aria-label="Visualização das vendas" className="flex w-fit gap-1 rounded-lg bg-background p-1 text-sm">
               <Link
                 href="/vendas?aba=resumo&vista=calendario" aria-current={vista === "calendario" ? "page" : undefined}
-                className={`rounded-md px-4 py-1.5 text-center font-medium transition ${
+                className={`inline-flex min-h-11 items-center rounded-md px-4 text-center font-medium transition sm:min-h-9 ${
                   vista === "calendario" ? "bg-surface shadow-sm text-ink" : "text-ink-muted"
                 }`}
               >
@@ -184,7 +185,7 @@ export default async function VendasPage({
               </Link>
               <Link
                 href="/vendas?aba=resumo&vista=kanban" aria-current={vista === "kanban" ? "page" : undefined}
-                className={`rounded-md px-4 py-1.5 text-center font-medium transition ${
+                className={`inline-flex min-h-11 items-center rounded-md px-4 text-center font-medium transition sm:min-h-9 ${
                   vista === "kanban" ? "bg-surface shadow-sm text-ink" : "text-ink-muted"
                 }`}
               >
@@ -214,7 +215,7 @@ export default async function VendasPage({
           <ListaFinanciamentos categoria="venda" rows={emAndamento} acompanhamento={acompanhamento} atrasos={Object.fromEntries(atrasosPorProcesso)} />
           {concluidos.length > 0 && (
             <details className="rounded-xl border border-border/60 bg-surface shadow-sm">
-              <summary className="cursor-pointer px-5 py-4 text-sm font-semibold text-ink-muted hover:text-ink">Concluídos e cancelados ({concluidos.length})</summary>
+              <summary className="flex min-h-11 cursor-pointer items-center px-5 py-4 text-sm font-semibold text-ink-muted hover:text-ink">Concluídos e cancelados ({concluidos.length})</summary>
               <div className="border-t border-border p-3 sm:p-5">
                 <ListaFinanciamentos categoria="venda" rows={concluidos} acompanhamento={{}} atrasos={{}} finalizados />
               </div>
