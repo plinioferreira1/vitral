@@ -391,7 +391,7 @@ export async function PainelLancamentos({ tipo, searchParams }: { tipo: "receita
         />
       </div>
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-border/70 bg-surface p-4 shadow-sm sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-2 rounded-xl border border-border/70 bg-surface p-3 sm:flex-row sm:items-center">
         <form method="get" action={`${rota}#lista`} className="relative flex-1">
           <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
           <input
@@ -408,7 +408,7 @@ export async function PainelLancamentos({ tipo, searchParams }: { tipo: "receita
         <form
           method="get"
           action={`${rota}#lista`}
-          className="flex w-full shrink-0 items-end gap-2 rounded-lg border border-brand/20 bg-brand/5 p-2 sm:w-auto"
+          className="flex w-full shrink-0 items-end gap-2 sm:w-auto"
         >
           {renderCamposOcultos(camposOcultos, ["referencia"])}
           <div className="w-full sm:w-auto">
@@ -417,7 +417,7 @@ export async function PainelLancamentos({ tipo, searchParams }: { tipo: "receita
               name="referencia"
               defaultValue={referencia}
               options={REFERENCIAS}
-              className="w-full min-w-[220px] rounded-md border border-brand/30 bg-surface px-3 py-2 text-sm font-semibold text-ink outline-none focus:border-brand"
+              className="w-full min-w-[180px] rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-ink outline-none focus:border-brand"
             />
           </div>
         </form>
@@ -434,10 +434,10 @@ export async function PainelLancamentos({ tipo, searchParams }: { tipo: "receita
 
       </div>
 
-      <details open={temFiltro} className="group rounded-2xl border border-border/70 bg-surface shadow-[0_1px_2px_rgba(28,25,23,0.04)]">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-background text-ink-muted">
+      <details open={temFiltro} className="group rounded-xl border border-border/70 bg-surface">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-background text-ink-muted">
               <SlidersHorizontal size={16} strokeWidth={2} />
             </span>
             <div className="min-w-0">
@@ -514,38 +514,42 @@ export async function PainelLancamentos({ tipo, searchParams }: { tipo: "receita
       </form>
 
       {lancamentos.length > 0 && (
-        <form
-          id="form-acoes-lote"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-surface px-4 py-3 text-xs text-ink-muted shadow-sm"
-        >
-          <input type="hidden" name="return_to" value={construirUrl(rota, f)} />
-          <div>
-            <p className="font-semibold text-ink">Ações em lote</p>
-            <p className="mt-0.5">Marque lançamentos em aberto para baixar ou apagar vários de uma vez.</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
+        <details className="group rounded-xl border border-border/70 bg-surface">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2.5 text-sm font-semibold text-ink">
+            <SlidersHorizontal size={16} className="shrink-0 text-brand" />
+            Ações em lote
+            <span className="ml-auto text-xs font-normal text-ink-muted">Selecione as despesas na tabela</span>
+            <ChevronDown size={16} className="shrink-0 text-ink-muted transition group-open:rotate-180"/>
+          </summary>
+          <form
+            id="form-acoes-lote"
+            className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-3 py-3 text-xs text-ink-muted"
+          >
+            <input type="hidden" name="return_to" value={construirUrl(rota, f)} />
             <ResumoSelecionadosLancamentos />
-            <BotaoEnviar
-              formAction={prepararBaixaEmLote}
-              name="acao_lote"
-              value="baixar"
-              textoEnviando="Abrindo conferência..."
-              className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
-            >
-              Dar baixa nos selecionados
-            </BotaoEnviar>
-            <BotaoComConfirmacao
-              formAction={apagarLancamentos}
-              name="acao_lote"
-              value="apagar"
-              textoEnviando="Apagando..."
-              mensagem="Apagar definitivamente os lançamentos pendentes selecionados? Esta ação não pode ser desfeita."
-              className="rounded-md border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50"
-            >
-              Apagar selecionados
-            </BotaoComConfirmacao>
-          </div>
-        </form>
+            <div className="flex flex-wrap items-center gap-2">
+              <BotaoEnviar
+                formAction={prepararBaixaEmLote}
+                name="acao_lote"
+                value="baixar"
+                textoEnviando="Abrindo conferência..."
+                className="min-h-10 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+              >
+                Dar baixa nos selecionados
+              </BotaoEnviar>
+              <BotaoComConfirmacao
+                formAction={apagarLancamentos}
+                name="acao_lote"
+                value="apagar"
+                textoEnviando="Apagando..."
+                mensagem="Apagar definitivamente os lançamentos pendentes selecionados? Esta ação não pode ser desfeita."
+                className="min-h-10 rounded-lg border border-rose-200 px-3 py-2 text-xs font-medium text-rose-700 hover:bg-rose-50"
+              >
+                Apagar selecionados
+              </BotaoComConfirmacao>
+            </div>
+          </form>
+        </details>
       )}
 
       <section id="lista" aria-label="Resumo dos lançamentos filtrados" className="scroll-mt-4 rounded-2xl border border-brand/20 bg-surface p-4 sm:p-5">

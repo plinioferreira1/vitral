@@ -138,7 +138,13 @@ export function TabelaLancamentos({ linhas, tipo, rotuloPessoa, categorias, cent
               </td>
 
               <td className="lancamento-descricao px-4 py-3 text-ink">
-                <div className="max-w-[380px] break-words font-medium" title={l.descricao}>{l.descricao} {tipo === "despesa" && l.financeiro_anexos && <Link href={`/financeiro/lancamentos/${l.id}/anexos`} aria-label={`Ver anexo de ${l.descricao}`} title={l.financeiro_anexos.nome} className="ml-1 inline-flex align-middle text-brand"><Paperclip size={14} /></Link>} {l.recorrencia_id && <Repeat size={12} className="inline text-ink-muted" />}</div>
+                <div className="max-w-[380px] break-words font-medium" title={l.descricao}><Link href={`/financeiro/lancamentos/${l.id}/baixar${retorno ? `?return_to=${encodeURIComponent(retorno)}` : ""}`} className="hover:text-brand hover:underline focus-visible:outline-2 focus-visible:outline-brand" aria-label={`Ver detalhes e observações de ${l.descricao}`}>{l.descricao}</Link> {tipo === "despesa" && l.financeiro_anexos && <Link href={`/financeiro/lancamentos/${l.id}/anexos`} aria-label={`Ver anexo de ${l.descricao}`} title={l.financeiro_anexos.nome} className="ml-1 inline-flex align-middle text-brand"><Paperclip size={14} /></Link>} {l.recorrencia_id && <Repeat size={12} className="inline text-ink-muted" />}</div>
+                {l.observacoes?.trim() && (
+                  <details className="mt-1.5 max-w-[380px] text-xs">
+                    <summary className="inline-flex min-h-8 cursor-pointer items-center rounded-md px-1 text-brand hover:underline">Ver observações</summary>
+                    <p className="mt-1 whitespace-pre-wrap break-words rounded-lg border border-border bg-background p-2 text-ink-muted">{l.observacoes}</p>
+                  </details>
+                )}
                 <div className="mt-1 text-xs text-ink-muted lg:hidden">
                   {[pessoa?.nome, categoria?.nome ?? "Sem categoria", conta?.nome].filter(Boolean).join(" · ")}
                 </div>
