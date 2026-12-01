@@ -14,6 +14,7 @@ import {
   apagarFatura,
 } from "./actions";
 import { BotaoEnviar } from "@/components/botao-enviar";
+import { SelecaoPesquisavel } from "@/components/ui/selecao-pesquisavel";
 
 const campoClasse =
   INPUT_CLASS;
@@ -166,7 +167,7 @@ export default async function CartaoCorporativoPage({
           <form
             action={importarFatura}
             encType="multipart/form-data"
-            className="absolute right-0 z-20 mt-1 w-80 space-y-2 rounded-md border border-border bg-surface p-3 shadow-md"
+            className="absolute right-0 z-20 mt-1 max-h-[70dvh] w-[min(320px,calc(100vw-2rem))] space-y-2 overflow-y-auto rounded-md border border-border bg-surface p-3 shadow-md"
           >
             <input type="hidden" name="cartao_id" value={cartaoAtivo.id} />
             <div>
@@ -218,7 +219,55 @@ export default async function CartaoCorporativoPage({
               </div>
             </div>
 
-            <div className="overflow-x-auto rounded-2xl border border-border/70 bg-surface shadow-sm">
+            <div className="rounded-2xl border border-border/70 bg-surface shadow-sm">
+              {/* Celular: fatura em cartões, sem sete colunas espremidas ou rolagem horizontal. */}
+              <div className="divide-y divide-border md:hidden">
+                {itens.map(it=><article key={it.id} className="min-w-0 space-y-3 p-4">
+                  <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words text-sm font-semibold text-ink">{it.estabelecimento}</p>
+                      <p className="mt-1 text-xs text-ink-muted">{dataBR(it.data)}
+                        {it.parcela_atual&&it.parcela_total?` · Parcela ${it.parcela_atual}/${it.parcela_total}`:""}
+                      </p>
+                    </div>
+                    <span className="num shrink-0 text-sm font-semibold text-rose-700">{brl(it.valor)}</span>
+                  </div>
+                  {it.descricao&&<p className="break-words text-xs text-ink-muted">{it.descricao}</p>}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="min-w-0 break-words text-xs text-ink-muted">
+                      {it.financeiro_categorias?.nome??"Sem categoria"}
+                    </span>
+                    <span className={"inline-flex items-center gap-1.5 text-xs font-semibold "+(it.categoria_id?"text-emerald-700":"text-amber-700")}>
+                      <span className={"size-2 rounded-full "+(it.categoria_id?"bg-emerald-500":"bg-amber-500")}/>
+                      {it.categoria_id?"Categorizado":"Pendente"}
+                    </span>
+                  </div>
+                  <details className="group rounded-lg border border-border">
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-xs font-semibold text-brand">
+                      <Pencil size={16} aria-hidden="true"/> Categorizar este lançamento
+                    </summary>
+                    <form action={categorizarItemFatura} className="grid min-w-0 gap-3 border-t border-border bg-background/50 p-3">
+                      <input type="hidden" name="id" value={it.id}/>
+                      <div className="min-w-0">
+                        <label htmlFor={"fatura-cat-"+it.id} className="mb-1 block text-xs font-medium text-ink-muted">Categoria *</label>
+                        <SelecaoPesquisavel id={"fatura-cat-"+it.id} name="categoria_id" label="Categoria"
+                          opcoes={categorias??[]} valorInicial={it.categoria_id??""} obrigatorio placeholder="Pesquisar categoria..."/>
+                      </div>
+                      <label className="block text-xs font-medium text-ink-muted">Centro de resultado (opcional)
+                        <select name="centro_custo_id" defaultValue={it.centro_custo_id??""}
+                          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-base text-ink">
+                          <option value="">Sem centro de resultado</option>
+                          {(centros??[]).map(c=><option key={c.id} value={c.id}>{c.nome}</option>)}
+                        </select>
+                      </label>
+                      <BotaoEnviar className="min-h-11 rounded-lg bg-brand px-4 text-sm font-semibold text-white">
+                        Salvar categorização
+                      </BotaoEnviar>
+                    </form>
+                  </details>
+                </article>)}
+              </div>
+              <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border bg-background text-left text-xs text-ink-muted">
@@ -306,6 +355,7 @@ export default async function CartaoCorporativoPage({
                   ))}
                 </tbody>
               </table>
+              </div>
               <div className="border-t border-border px-4 py-2.5 text-right text-sm font-semibold text-ink">
                 Total da fatura ({itens.length} lançamentos): {brl(valorTotal)}
               </div>

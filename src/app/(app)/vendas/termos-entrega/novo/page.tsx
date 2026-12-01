@@ -67,11 +67,11 @@ export default async function NovoTermoPage({ searchParams }: { searchParams: Pr
       </div>
 
       <form method="get" className={`${CARD_CLASS} flex flex-wrap items-end gap-3 p-4`}>
-        <label className="block min-w-[240px] flex-1">
+        <label className="block w-full min-w-0 flex-1 sm:min-w-[240px]">
           <span className="mb-1 block text-xs font-medium text-ink-muted">Selecionar venda</span>
           <span className="relative block">
             <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
-            <input name="q" defaultValue={sp.q ?? ""} autoFocus placeholder="Comprador, vendedor, endereço, matrícula ou código do processo" className={`${INPUT_CLASS} pl-9`} />
+            <input name="q" defaultValue={sp.q ?? ""} placeholder="Comprador, vendedor, endereço, matrícula ou código do processo" className={`${INPUT_CLASS} pl-9`} />
           </span>
         </label>
         <button type="submit" className={SECONDARY_BUTTON_CLASS}>

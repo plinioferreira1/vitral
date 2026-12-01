@@ -58,7 +58,69 @@ export function TabelaProcessos({
     return <p className="p-8 text-center text-sm text-ink-muted">Nenhum processo aqui.</p>;
   }
   return (
-    <div className="overflow-x-auto">
+    <div className="min-w-0">
+      {/* Celular: dados essenciais sem exigir rolagem de tabela por mais de 800px. */}
+      <div className="divide-y divide-border md:hidden">
+        {rows.map(p=>{
+          const atrasos=atrasosPorProcesso?.get(p.id)??0;
+          return <article key={p.id} className="min-w-0 space-y-3 px-3 py-4 sm:px-4">
+            <div className="flex min-w-0 items-start gap-3">
+              <label className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-background"
+                aria-label={"Selecionar processo "+p.numero_processo}>
+                <input type="checkbox" name="ids" value={p.id} aria-label={"Selecionar processo "+p.numero_processo}
+                  className="size-5 accent-brand"/>
+              </label>
+              <div className="min-w-0 flex-1">
+                <Link href={`/processos/${p.id}`}
+                  className="block break-words text-sm font-semibold leading-5 text-ink underline-offset-2 hover:text-brand hover:underline">
+                  {p.imoveis?.endereco??p.numero_processo}
+                </Link>
+                <p className="mt-1 text-xs text-ink-muted">Processo {p.numero_processo}</p>
+              </div>
+              <span className={`shrink-0 rounded-full border px-2 py-1 text-[11px] font-semibold ${STATUS_COR[p.status]??"border-border bg-background text-ink-muted"}`}>
+                {STATUS_LABEL[p.status]??p.status}
+              </span>
+            </div>
+            <dl className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-2 text-xs">
+              <div className="col-span-2 min-w-0"><dt className="text-ink-muted">{ehFinanciamento?"Cliente":"Comprador"}</dt>
+                <dd className="mt-0.5 break-words font-medium text-ink">{p.comprador?.nome??"—"}</dd></div>
+              {ehFinanciamento
+                ?<>
+                  <div className="min-w-0"><dt className="text-ink-muted">Financiamento</dt>
+                    <dd className="mt-0.5 font-semibold text-ink">{p.valor_financiado?Number(p.valor_financiado).toLocaleString("pt-BR",{style:"currency",currency:"BRL"}):"—"}</dd></div>
+                  <div className="min-w-0"><dt className="text-ink-muted">Banco</dt>
+                    <dd className="mt-0.5 break-words font-medium text-ink">{p.bancos?.nome??"—"}</dd></div>
+                  {p.indicacao?.nome&&<div className="col-span-2 min-w-0"><dt className="text-ink-muted">Indicação</dt>
+                    <dd className="mt-0.5 break-words text-ink">{p.indicacao.nome}</dd></div>}
+                </>
+                :<div className="col-span-2 min-w-0"><dt className="text-ink-muted">Vendedor</dt>
+                  <dd className="mt-0.5 break-words text-ink">{p.vendedor?.nome??"—"}</dd></div>}
+              <div><dt className="text-ink-muted">Assinatura</dt><dd className="mt-0.5 text-ink">{formatarDataCurta(p.data_assinatura)}</dd></div>
+              <div><dt className="text-ink-muted">Prazo final</dt><dd className="mt-0.5 text-ink">{formatarDataCurta(p.data_final_contrato)}</dd></div>
+            </dl>
+            {atrasos>0&&<span className="inline-flex rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-700">
+              {atrasos} atraso{atrasos===1?"":"s"}
+            </span>}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-2">
+              <details key={`${p.id}-mobile-${p.codigo_san??""}`} className="min-w-0">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center text-xs font-medium text-brand">
+                  {p.codigo_san?`SAN: ${p.codigo_san}`:"+ Código SAN"}
+                </summary>
+                <form action={salvarCodigoSanProcesso} className="flex flex-wrap gap-2 pb-2">
+                  <input type="hidden" name="processo_id" value={p.id}/>
+                  <input name="codigo_san" defaultValue={p.codigo_san??""} placeholder="Código SAN"
+                    className="min-h-11 min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 text-base outline-none focus:border-brand"/>
+                  <BotaoEnviar className="min-h-11 rounded-lg bg-brand px-3 text-sm font-medium text-white">Salvar</BotaoEnviar>
+                </form>
+              </details>
+              <Link href={`/processos/${p.id}`} className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-xs font-semibold text-brand">
+                Abrir processo
+              </Link>
+            </div>
+          </article>;
+        })}
+      </div>
+      <div className="hidden overflow-x-auto md:block">
       <table className="w-full min-w-[820px] text-sm">
         <thead>
           <tr className="border-b border-border bg-background text-left text-xs text-ink-muted">
@@ -190,6 +252,7 @@ export function TabelaProcessos({
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

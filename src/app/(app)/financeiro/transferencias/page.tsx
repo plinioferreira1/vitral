@@ -98,7 +98,30 @@ export default async function TransferenciasPage() {
         {(transferencias ?? []).length === 0 ? (
           <p className="p-8 text-center text-sm text-ink-muted">Nenhuma transferência registrada ainda.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="min-w-0">
+            {/* Celular: movimentos entre contas em cartões, sem rolagem horizontal de 720px. */}
+            <div className="divide-y divide-border md:hidden">
+              {(transferencias??[]).map(t=><article key={t.id} className="min-w-0 space-y-3 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-medium text-ink-muted">{dataBR(t.data)}</p>
+                  <p className="num text-base font-semibold text-ink">{brl(Number(t.valor))}</p>
+                </div>
+                <div className="grid min-w-0 gap-1.5 text-sm">
+                  <p className="min-w-0 break-words font-semibold text-ink">{nomeConta.get(t.conta_origem_id)??"—"}</p>
+                  <p className="flex items-center gap-2 text-xs text-ink-muted"><ArrowRight size={16} aria-hidden="true"/> Para</p>
+                  <p className="min-w-0 break-words font-semibold text-ink">{nomeConta.get(t.conta_destino_id)??"—"}</p>
+                </div>
+                {t.descricao&&<p className="break-words text-xs text-ink-muted">{t.descricao}</p>}
+                <form action={apagarTransferencia} className="flex justify-end border-t border-border/70 pt-2">
+                  <input type="hidden" name="id" value={t.id}/>
+                  <BotaoComConfirmacao mensagem="Excluir esta transferência? O saldo das duas contas volta ao que era antes."
+                    className="min-h-11 rounded-lg border border-rose-200 px-4 text-xs font-semibold text-rose-700 hover:bg-rose-50">
+                    Excluir transferência
+                  </BotaoComConfirmacao>
+                </form>
+              </article>)}
+            </div>
+            <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[720px] text-sm">
               <thead>
                 <tr className="border-b border-border bg-background text-left text-xs text-ink-muted">
@@ -135,6 +158,7 @@ export default async function TransferenciasPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
         )}
       </div>
