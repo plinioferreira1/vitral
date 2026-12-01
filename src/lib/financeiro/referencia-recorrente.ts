@@ -1,5 +1,5 @@
 /** Referências de despesas recorrentes: competência, não data de pagamento. */
-import { somarMeses } from "./recorrencia";
+import { somarMeses } from "../recorrencia";
 
 export type RegraReferencia = "mes_atual" | "mes_anterior" | null;
 
