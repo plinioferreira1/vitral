@@ -109,6 +109,7 @@ export default async function ControleDebitosPage({
         <div className="flex flex-wrap items-center gap-2">
           <Link href="/locacao/emails" className="rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink-muted hover:text-ink">E-mails da Locação</Link>
           <Link href="/locacao?aba=inadimplencias" className="rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink-muted hover:text-ink">Consultar contas da locação</Link>
+          <Link href="/locacao/debitos/administradoras-sem-resposta" className="rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink-muted hover:text-ink">Administradoras sem resposta recorrente</Link>
           <Link href="/locacao/debitos/relatorio-administradoras" className="rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink-muted hover:text-ink">Exportar contratos, administradoras e telefones (CSV)</Link>
         </div>
         <div className="flex items-center gap-1 rounded-xl border border-border bg-surface p-1">

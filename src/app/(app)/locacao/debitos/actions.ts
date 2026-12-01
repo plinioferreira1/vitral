@@ -681,7 +681,7 @@ export async function salvarConfigDebitos(formData: FormData) {
     periodicidade_iptu_meses: periodicidade("periodicidade_iptu_meses"),
     meses_iptu: lerMesesIptu(formData.getAll("meses_iptu")),
     envio_automatico: formData.get("envio_automatico") === "on",
-    dia_envio: dia("dia_envio", 5),
+    dia_envio: 15,
     email_assunto: textoOuNull(formData, "email_assunto", 200),
     email_modelo: textoOuNull(formData, "email_modelo", 6000),
     email_responder_para: responder,
@@ -700,7 +700,7 @@ export async function salvarConfigDebitos(formData: FormData) {
     novo,
   });
   atualizarTelas();
-  await avisar("sucesso", novo.envio_automatico ? `Configuração salva. O envio automático está ligado (a partir do dia ${novo.dia_envio} de cada mês).` : "Configuração salva. O envio automático está desligado.");
+  await avisar("sucesso", novo.envio_automatico ? "Configuração salva. Envios de condomínio programados para 15 e 25; o dia 25 será apenas lembrete para quem não respondeu." : "Configuração salva. O envio automático está desligado.");
 }
 
 /** Atualiza manualmente os retornos das administradoras, sem marcar débitos como quitados. */

@@ -116,7 +116,7 @@ export function Solicitacoes({
           <p className="font-semibold text-ink">Solicitações de {rotuloCompetencia(competencia)}</p>
           <p className="text-xs text-ink-muted">
             Cada administradora recebe um único e-mail com todas as unidades dela.{" "}
-            {dados.config.envio_automatico ? `Envio automático ligado (a partir do dia ${dados.config.dia_envio}).` : "Envio automático desligado: os e-mails só saem quando alguém clica em enviar."}
+            {dados.config.envio_automatico ? "Envio automático ligado nos dias 15 e 25; o segundo e-mail é restrito às solicitações sem resposta." : "Envio automático desligado: os e-mails só saem quando alguém clica em enviar."}
           </p>
         </div>
         <div className="w-full text-xs text-ink-muted">

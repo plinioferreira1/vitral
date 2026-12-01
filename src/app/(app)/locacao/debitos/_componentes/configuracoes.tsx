@@ -68,14 +68,15 @@ export function Configuracoes({ config, eventos, perms }: { config: ConfigDebito
             <label className="flex items-start gap-2 text-sm text-ink">
               <input type="checkbox" name="envio_automatico" defaultChecked={config.envio_automatico} className="mt-1" />
               <span>
-                Envio automático mensal — o Vitral envia sozinho, a partir do dia escolhido, um e-mail por administradora consultada por e-mail.
+                Envio automático de condomínio nos dias 15 e 25. No dia 25, apenas um lembrete às administradoras que ainda não responderam.
                 <span className="block text-xs text-ink-muted">Desligado, os e-mails só saem quando alguém clica em &ldquo;Enviar agora&rdquo;.</span>
               </span>
             </label>
             <div className="grid gap-3 sm:grid-cols-3">
               <label className="block">
-                <span className={ROTULO}>Dia do mês do envio</span>
-                <input name="dia_envio" type="number" min={1} max={28} defaultValue={config.dia_envio} className={INPUT_CLASS} />
+                <span className={ROTULO}>Dias dos envios automáticos</span>
+                <div className={INPUT_CLASS + " flex items-center"}>15 e 25 de cada mês</div>
+                <input type="hidden" name="dia_envio" value={15} />
               </label>
               <label className="block">
                 <span className={ROTULO}>Alertar sem resposta após (dias)</span>
