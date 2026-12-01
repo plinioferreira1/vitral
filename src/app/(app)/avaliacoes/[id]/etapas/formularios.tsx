@@ -102,11 +102,11 @@ export function ListaArquivos({ arquivos, avaliacaoId, urls, permiteCapa }: { ar
             </a>
           )}
           <div className="space-y-2 p-3">
-            <form action={atualizarArquivo} className="flex gap-2">
+            <form action={atualizarArquivo} className="flex min-w-0 flex-col gap-2 sm:flex-row">
               <input type="hidden" name="avaliacao_id" value={avaliacaoId} />
               <input type="hidden" name="arquivo_id" value={arquivo.id} />
-              <input name="legenda" defaultValue={arquivo.legenda ?? ""} placeholder="Legenda" className={`${INPUT_CLASS} !py-1.5 text-xs`} />
-              <button type="submit" name="acao" value="legenda" className="rounded-md border border-border px-2 text-xs text-ink-muted hover:text-ink">
+              <input name="legenda" defaultValue={arquivo.legenda ?? ""} placeholder="Legenda" className={`${INPUT_CLASS} min-h-11 min-w-0 flex-1 !text-base sm:!text-sm`} />
+              <button type="submit" name="acao" value="legenda" className="min-h-11 rounded-md border border-border px-4 text-xs font-semibold text-ink-muted hover:text-ink">
                 OK
               </button>
             </form>
@@ -117,11 +117,11 @@ export function ListaArquivos({ arquivos, avaliacaoId, urls, permiteCapa }: { ar
                 (arquivo.capa ? (
                   <span className="font-semibold text-brand">Foto de capa</span>
                 ) : (
-                  <button type="submit" name="acao" value="capa" className="text-ink-muted hover:text-brand hover:underline">
+                  <button type="submit" name="acao" value="capa" className="inline-flex min-h-11 items-center rounded-md px-2 text-ink-muted hover:text-brand hover:underline">
                     Usar na capa
                   </button>
                 ))}
-              <button type="submit" name="acao" value="remover" className="ml-auto text-rose-700 hover:underline">
+              <button type="submit" name="acao" value="remover" className="ml-auto inline-flex min-h-11 items-center rounded-md px-2 text-rose-700 hover:underline">
                 Remover
               </button>
             </form>
