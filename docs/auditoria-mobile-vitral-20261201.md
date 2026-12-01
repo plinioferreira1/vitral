@@ -73,3 +73,16 @@ A revisão de código do primeiro ciclo foi seguida por mudanças conservadoras 
 **Não foram alterados** ações financeiras, RPCs, banco, RLS, cron, permissões, política de documentos, cálculos de comissões, fluxo de Negociações da frente Claude ou identidade visual.
 
 **Verificação ainda necessária:** prova visual e interação autenticada em Safari iPhone e Chrome Android; testar modal com teclado ativo, anexar PDF/imagem via arquivos/câmera, painel de notificações longo, ações de ponto, rolagem de 12 meses e leitores de tela. As alterações de UX se baseiam em inspeção de código, não em alegação de testes físicos realizados.
+
+## Terceira rodada — Ficha do cliente, Avaliações e Anexos
+
+- **Ficha cadastral pública** (`/cadastro/locacao/[token]`): etapas em indicador compacto e acessível a 320–430 px, sem largura mínima de 640 px; campos em 16 px no celular para evitar zoom no Safari; botões de navegação com toque de 44 px e largura total quando necessário. Etapas e regras de validação foram preservadas.
+- **Documentos do cliente:** seleção de múltiplos arquivos com foco visível, progresso comunicado ao leitor de tela, botões Ver/Retirar com 44 px. Em lote, um erro de upload não desaparece quando os demais documentos terminam de enviar.
+- **Assinatura na ficha:** captura do ponteiro durante o traço; identificação dos traços por ref para não depender de um estado React ainda não atualizado; botão Limpar adequado a toque. Validar assinatura em iPhone com dedo e caneta (sem alterar termos legais ou PDF).
+- **Nova avaliação:** seleção de imóvel cadastrado por busca de endereço/região, reutilizando `SelecaoPesquisavel` existente (nenhuma implementação duplicada nem alterações no componente compartilhado).
+- **Fotos e anexos da avaliação:** andamento por arquivo em lotes; erros de conexão com recuperação do botão; fallback para decodificação por imagem nativa caso `createImageBitmap` falhe no Safari; liberação de memória de bitmaps e URLs após conversão.
+- **Avaliações / comparáveis e arquivos:** controles de subir/descer, incluir, editar, selecionar foto de capa e remover ampliados para alvos de toque de pelo menos 44 px; edição de legendas empilhada no celular.
+
+**Sem mudanças** nas tabelas financeiras, RLS, RPC, dados de clientes, conversas comerciais do Claude, comissões, garantias, emissão de PDFs ou regras de assinatura e aprovação.
+
+**Validação que falta:** executar no Safari iPhone e Chrome Android autenticados: preenchimento de campos e máscaras, assinatura por toque, seleção de documento por câmera/Arquivos, perda de rede durante envio múltiplo, criação de avaliação, upload de foto HEIC/JPG e edição de comparável. Testes automatizados de compilação/lint não substituem teste manual em dispositivos.
