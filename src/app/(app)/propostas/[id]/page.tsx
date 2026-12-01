@@ -177,7 +177,32 @@ export default async function PropostaDetalhePage({
       </div>
 
       <div className={`${CARD_CLASS} p-5 sm:p-7`}>
-        <h2 className="mb-3 text-sm font-semibold text-ink">Assinaturas</h2>
+        <h2 className="mb-2 text-base font-semibold text-ink">Como deseja enviar esta proposta?</h2>
+        <p className="mb-4 text-sm text-ink-muted">
+          Escolha entre a assinatura eletrônica pelo VITRAL ou o PDF para encaminhar ao cliente por conta própria.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {p.status === "pendente" && (
+            <a href="#assinaturas-proposta"
+              className="flex min-h-14 flex-col justify-center rounded-xl border border-brand bg-brand/5 px-4 py-3 text-sm font-semibold text-brand hover:bg-brand/10">
+              Enviar para assinatura pelo VITRAL
+              <span className="mt-1 text-xs font-normal text-ink-muted">
+                Copie o link individual do signatário abaixo
+              </span>
+            </a>
+          )}
+          <a href={`/propostas/${p.id}/pdf`} target="_blank" rel="noopener noreferrer"
+            className="flex min-h-14 flex-col justify-center rounded-xl border border-border px-4 py-3 text-sm font-semibold text-ink hover:bg-background">
+            {p.status === "assinado" ? "Gerar PDF assinado" : "Gerar PDF para enviar ao cliente"}
+            <span className="mt-1 text-xs font-normal text-ink-muted">
+              {p.status === "assinado" ? "Documento com assinaturas registradas" : "Documento sem assinatura, para envio manual"}
+            </span>
+          </a>
+        </div>
+      </div>
+
+      <div id="assinaturas-proposta" className={`${CARD_CLASS} scroll-mt-6 p-5 sm:p-7`}>
+        <h2 className="mb-3 text-sm font-semibold text-ink">Assinaturas pelo VITRAL</h2>
         <ul className="space-y-3">
           {(signatarios ?? []).map((s) => {
             const situacao = situacaoLink({
