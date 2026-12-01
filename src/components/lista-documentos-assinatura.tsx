@@ -59,7 +59,7 @@ function SelecaoDocumentos({ documentos, acao, pessoaRotulo, novoHref, vazio, ro
       <div role="group" aria-label="Filtrar por situação" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 sm:pb-0">
         {FILTROS.map((f) => <button key={f.chave} type="button" aria-pressed={status === f.chave} onClick={() => setStatus(f.chave)}
           className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border px-3.5 text-sm transition sm:min-h-9 ${status === f.chave ? "border-brand bg-brand text-white" : "border-border/80 bg-surface text-ink-muted hover:bg-background hover:text-ink"}`}>
-          {f.rotulo} <span className="tabular-nums opacity-75">({contagem[f.chave]})</span>
+          {f.rotulo} <span className="tabular-nums">({contagem[f.chave]})</span>
         </button>)}
       </div>
     </div>}

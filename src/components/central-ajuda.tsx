@@ -232,11 +232,11 @@ export function CentralAjuda({
 
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Assuntos">
         <button type="button" aria-pressed={assunto === null} onClick={() => setAssunto(null)} className={chip(assunto === null)}>
-          Todos <span className="tabular-nums opacity-75">({topicos.length})</span>
+          Todos <span className="tabular-nums">({topicos.length})</span>
         </button>
         {assuntos.map((a) => (
           <button key={a} type="button" aria-pressed={assunto === a} onClick={() => setAssunto(a)} className={chip(assunto === a)}>
-            {a} <span className="tabular-nums opacity-75">({contagem.get(a) ?? 0})</span>
+            {a} <span className="tabular-nums">({contagem.get(a) ?? 0})</span>
           </button>
         ))}
       </div>

@@ -4,7 +4,7 @@
   --background: #f7f5f2;
   --surface: #ffffff;
   --ink: #1c1917;
-  --ink-muted: #78716c;
+  --ink-muted: #736c67; /* era #78716c (4,4:1 sobre o fundo); ajustado para WCAG AA ≥ 4,5:1 */
   --border: #e7e5e4;
   --border-strong: #d6d3d1;
   --brand: #731515;
