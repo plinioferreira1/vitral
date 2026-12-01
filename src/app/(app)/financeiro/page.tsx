@@ -210,6 +210,10 @@ export default async function FinanceiroDashboardPage({
           <span>Contas a receber</span><ArrowUpRight size={18} />
         </Link>
       </nav>
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3">
+        <p className="text-sm text-ink-muted"><strong className="text-ink">Conferência financeira</strong> · Verifique extratos, comissões e dados pendentes antes de dar baixa.</p>
+        <Link href="/financeiro/auditoria" className="shrink-0 text-sm font-semibold text-brand hover:underline">Abrir auditoria</Link>
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-surface px-4 py-3">
         <p className="text-sm text-ink"><strong>Comissões da Sacra:</strong> parcelas lançadas individualmente para conciliação e baixa.</p>
         <Link href="/financeiro/contas-a-receber#comissoes-sacra" className="text-sm font-semibold text-emerald-700 hover:underline">
