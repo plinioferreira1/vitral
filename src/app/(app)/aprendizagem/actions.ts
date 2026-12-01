@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { getUsuarioAtual } from "@/lib/usuario-atual";
 import { createClient } from "@/lib/supabase/server";
+import { avisar } from "@/lib/aviso";
 export async function marcarEtapaAprendizagem(form:FormData){
  const {user,usuario}=await getUsuarioAtual();
  if(!user||!usuario?.ativo||!usuario.tenant_id)return;
@@ -19,4 +20,5 @@ export async function marcarEtapaAprendizagem(form:FormData){
  if(error)throw new Error("Não foi possível salvar seu progresso.");
  revalidatePath("/aprendizagem");
  revalidatePath("/corretor");
+ await avisar("sucesso",concluir?"Etapa concluída.":"Etapa desmarcada.");
 }

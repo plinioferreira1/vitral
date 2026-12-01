@@ -4,7 +4,10 @@ import { ContextoConfiguracao } from "@/components/contexto-configuracao";
 import { createClient } from "@/lib/supabase/server";
 import { adicionarTutorial, editarTutorial, removerTutorial } from "./actions";
 import { BotaoEnviar } from "@/components/botao-enviar";
-import { ASSUNTOS } from "@/lib/ajuda/topicos";
+import { ASSUNTOS, titulosRepetidos } from "@/lib/ajuda/topicos";
+import { GUIAS_FIXOS } from "@/lib/ajuda/guias";
+import { BotaoComConfirmacao } from "@/components/botao-com-confirmacao";
+import Link from "next/link";
 
 interface TutorialRow {
   id: string;
@@ -29,13 +32,19 @@ export default async function TutoriaisPage() {
 
   const tutoriais = (tutoriaisRaw ?? []) as TutorialRow[];
   const categorias = Array.from(new Set(tutoriais.map((t) => t.categoria)));
+  const repetidos = titulosRepetidos(tutoriais, GUIAS_FIXOS);
 
   return (
     <div className="mx-auto w-full min-w-0 space-y-6">
       <ContextoConfiguracao />
       <CabecalhoPagina titulo="Gerenciar tutoriais" descricao={<> Tutoriais de como usar o Vitral, organizados por assunto. Aparecem pra todo mundo na Central de ajuda, com busca. Pode ser um vídeo
           (cola o link do YouTube, Loom, Drive etc.) ou um texto escrito direto aqui.
-         </>} />
+         </>} acao={<Link href="/corretor#biblioteca" className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 text-sm font-medium text-brand hover:bg-background">Ver a Central de ajuda</Link>} />
+      {repetidos.size > 0 && (
+        <p role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+          {repetidos.size === 1 ? "1 tutorial tem" : `${repetidos.size} tutoriais têm`} título repetido e não aparece{repetidos.size === 1 ? "" : "m"} na Central (marcado{repetidos.size === 1 ? "" : "s"} abaixo). Renomeie ou remova para evitar conteúdo duplicado.
+        </p>
+      )}
 
       <form
         action={adicionarTutorial}
@@ -55,25 +64,28 @@ export default async function TutoriaisPage() {
               </option>
             ))}
           </select>
-          <select name="tipo" defaultValue="texto" className={campoClasse}>
+          <select name="tipo" defaultValue="texto" aria-label="Tipo" className={campoClasse}>
             <option value="texto">Texto</option>
             <option value="video">Vídeo</option>
           </select>
         </div>
-        <input name="titulo" required placeholder="Título" className={campoClasse} />
+        <input name="titulo" required maxLength={200} placeholder="Título" aria-label="Título" className={campoClasse} />
         <input
           name="descricao"
+          aria-label="Descrição curta"
           placeholder="Descrição curta (opcional)"
           className={campoClasse}
         />
         <input
           name="link"
+          aria-label="Link"
           placeholder="Link do vídeo (se for vídeo) — YouTube, Loom, Drive..."
           className={campoClasse}
         />
         <textarea
           name="conteudo"
           rows={4}
+          aria-label="Texto do tutorial"
           placeholder="Texto do tutorial (se for texto)"
           className={campoClasse}
         />
@@ -82,12 +94,13 @@ export default async function TutoriaisPage() {
           type="number"
           defaultValue={0}
           placeholder="Ordem"
+          aria-label="Ordem de exibição"
           className={`${campoClasse} max-w-[120px]`}
         />
         <BotaoEnviar
-          className="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+          className="min-h-11 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
         >
-          Adicionar
+          Adicionar tutorial
         </BotaoEnviar>
       </form>
 
@@ -116,18 +129,19 @@ export default async function TutoriaisPage() {
                         </p>
                         {t.descricao && <p className="text-xs text-ink-muted">{t.descricao}</p>}
                         {t.link && <p className="truncate text-xs text-brand">{t.link}</p>}
+                        {repetidos.has(t.id) && <p className="mt-1 text-xs font-medium text-amber-800">{repetidos.get(t.id)}</p>}
                       </div>
                       <div className="flex shrink-0 items-center gap-1">
                         <details
                           key={`tutorial-${t.id}-${t.titulo}-${t.categoria}-${t.tipo}-${t.descricao}-${t.link}-${t.conteudo}-${t.ordem}`}
                           className="relative"
                         >
-                          <summary className="cursor-pointer list-none rounded-md p-1.5 text-ink-muted hover:bg-background">
+                          <summary aria-label={`Editar ${t.titulo}`} title="Editar" className="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-md text-ink-muted hover:bg-background">
                             ✎
                           </summary>
                           <form
                             action={editarTutorial}
-                            className="absolute right-0 z-10 mt-1 w-80 space-y-2 rounded-md border border-border bg-surface p-3 shadow-md"
+                            className="absolute right-0 z-10 mt-1 w-[min(20rem,calc(100vw-2.5rem))] space-y-2 rounded-md border border-border bg-surface p-3 shadow-md"
                           >
                             <input type="hidden" name="id" value={t.id} />
                             <div className="grid grid-cols-2 gap-2">
@@ -196,12 +210,14 @@ export default async function TutoriaisPage() {
                         </details>
                         <form action={removerTutorial}>
                           <input type="hidden" name="id" value={t.id} />
-                          <BotaoEnviar
+                          <BotaoComConfirmacao
+                            mensagem={`Remover o tutorial "${t.titulo}"? Ele sai da Central de ajuda.`}
                             aria-label={`Remover ${t.titulo}`}
-                            className="rounded-md p-1.5 text-ink-muted hover:bg-background hover:text-rose-600"
+                            title="Remover"
+                            className="flex h-11 w-11 items-center justify-center rounded-md text-ink-muted hover:bg-background hover:text-rose-600"
                           >
                             🗑
-                          </BotaoEnviar>
+                          </BotaoComConfirmacao>
                         </form>
                       </div>
                     </div>

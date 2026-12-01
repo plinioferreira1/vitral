@@ -11,8 +11,8 @@ Fora do escopo (frente ChatGPT): Financeiro/conciliação, comissões, RLS/segur
 | Etapa | Situação |
 |---|---|
 | 1 — Negociações | Concluída |
-| 2 — Onboarding e Ajuda | Próxima |
-| 3 — UX/UI e navegação | Pendente |
+| 2 — Onboarding e Ajuda | Concluída |
+| 3 — UX/UI e navegação | Próxima |
 | Entrega (PR) | Pendente |
 
 ## Atividades concluídas
@@ -27,13 +27,22 @@ Fora do escopo (frente ChatGPT): Financeiro/conciliação, comissões, RLS/segur
 - Navegação de Vendas unificada (`NAVEGACAO_VENDAS`: Processos de venda, Negociações, Certidões) em Vendas, Negociações e Certidões.
 - Critérios de venda assinada, VGV, comissões e conversão **não foram alterados**.
 
+### Etapa 2 — Onboarding e Ajuda (`/corretor`, `/tutoriais`)
+- Auditoria: a central já havia sido unificada (PR #59) — não foi criada outra. Pontos encontrados: tópicos sem agrupamento visual, sem contagem por assunto, tutoriais do banco podiam repetir guias fixos, trilha por nível fixo (supervisor/gerente via genérica, com links que a pessoa podia não ter), nenhuma indicação do próximo passo, botão "Refazer" ambíguo, marcar etapa sem retorno visual, ajuda contextual (`LinkAjuda`) usada só em Documentos da Locação, gestão de tutoriais com botões de 28 px sem rótulo e exclusão sem confirmação.
+- Biblioteca agrupada por assunto (com "Ver só …"), contagem por assunto nos filtros, pesquisa pode vir no endereço (`/corretor?q=…`).
+- `semDuplicados`: título repetido aparece uma só vez (o guia fixo prevalece, para não quebrar links `#slug` já enviados); `/tutoriais` aponta quais tutoriais estão ocultos por repetição.
+- Trilha montada pelas permissões reais (`montarTrilha`, `src/lib/ajuda/trilhas.ts`, com teste) — só mostra telas que a pessoa pode abrir.
+- Onboarding: "Próximo passo" destacado, "Desmarcar" no lugar de "Refazer", aviso de sucesso ao marcar, e quando tudo está concluído a seção fica recolhida e a biblioteca sobe para o topo.
+- Novo guia "Negociações: do primeiro contato ao processo de venda" (slug `como-usar-negociacoes`).
+- Link "Como usar" nas telas comerciais: Negociações, Certidões (Lista de CND), Autorizações e Propostas (validade do link), Termos de visita (regras da ficha), Seleção de imóveis.
+- `/tutoriais`: rótulos acessíveis, botões de 44 px, edição que cabe no celular, confirmação antes de remover, atalho para ver a Central.
+
 ## Em andamento
 - (nada)
 
 ## Próximas tarefas
-1. Etapa 2 — auditar `/corretor` (Central de ajuda), `/onboarding`, `/tutoriais`, `link-ajuda.tsx`, `src/lib/ajuda/*`.
-2. Etapa 3 — telas comerciais: `/vendas`, `/propostas`, `/autorizacoes`, `/termos-visita`, `/certidoes`, `/minhas-vendas` (somente UI).
-3. Verificação final, PR para `main`.
+1. Etapa 3 — telas comerciais: `/vendas`, `/propostas`, `/autorizacoes`, `/termos-visita`, `/certidoes`, `/minhas-vendas` (somente UI).
+2. Verificação final, PR para `main`.
 
 ## Arquivos alterados
 - `src/lib/negociacoes/regras.ts` (pesquisa, ordenação, datas, duplicidade, pendências, WhatsApp)
@@ -42,6 +51,7 @@ Fora do escopo (frente ChatGPT): Financeiro/conciliação, comissões, RLS/segur
 - `src/components/ui/selecao-pesquisavel.tsx` (novo, componente genérico)
 - `src/lib/vendas/navegacao.ts` (novo); `src/app/(app)/vendas/page.tsx`, `src/app/(app)/certidoes/page.tsx` (só a faixa de navegação)
 - `docs/negociacoes-vendas.md`, `docs/execucao-ux-comercial.md`
+- Etapa 2: `src/lib/ajuda/topicos.ts` (+teste), `src/lib/ajuda/trilhas.ts` (novo, +teste), `src/lib/ajuda/guias.ts` (novo guia), `src/components/central-ajuda.tsx`, `src/app/(app)/corretor/page.tsx`, `src/app/(app)/aprendizagem/actions.ts` (só o aviso de sucesso), `src/app/(app)/tutoriais/page.tsx`, cabeçalhos de `propostas`, `autorizacoes`, `termos-visita`, `selecao-imoveis`, `certidoes`, `vendas/negociacoes`
 
 ## Commits
 (ver `git log` — atualizado a cada etapa)
@@ -50,6 +60,7 @@ Fora do escopo (frente ChatGPT): Financeiro/conciliação, comissões, RLS/segur
 - Base (antes de alterar): `typecheck` ok; `npm test` 83 arquivos / 644 testes ok; `lint` 0 erros, 12 avisos já existentes.
 - Etapa 1: `typecheck` ok; `npm test` 84 arquivos / 664 testes ok (+17 regras puras, +3 da ação rápida); `eslint` nos arquivos tocados sem avisos novos.
 - Revisão visual com dados fictícios (rota temporária local, não versionada) em 1366 px e iPhone 13: sem rolagem horizontal no celular. Teste de teclado do seletor pesquisável (digitar + Enter escolhe o 1º resultado; sair sem escolher mantém o anterior) — corrigido um defeito encontrado nesse teste.
+- Etapa 2: `typecheck` ok; `npm test` 85 arquivos / 671 testes ok; `eslint` sem avisos novos. Revisão visual da Central (dados reais dos guias fixos) em 1366 px e iPhone 13, sem rolagem horizontal.
 - Não foi possível testar contra o banco real (sem credenciais do Supabase nesta sessão, por decisão do briefing).
 
 ## Problemas encontrados

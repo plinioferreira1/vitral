@@ -350,6 +350,26 @@ export const GUIAS_FIXOS: Topico[] = [
     },
   },
   {
+    slug: "como-usar-negociacoes",
+    assunto: "Vendas",
+    tipo: "passo-a-passo",
+    titulo: "Negociações: do primeiro contato ao processo de venda",
+    descricao: "Cadastrar, acompanhar propostas e fechar a venda em Vendas → Negociações.",
+    corpo: {
+      tipo: "lista",
+      ordenada: true,
+      itens: [
+        "Abra Vendas → Negociações. No topo aparecem os contatos atrasados, os de hoje e as negociações sem próximo contato: comece por eles.",
+        "Para cadastrar, clique em \"Nova negociação\". Só cliente, imóvel, responsável e data de abertura são obrigatórios; o resto pode ser completado depois. Se aparecer o aviso de negociação parecida, abra a existente antes de salvar para não duplicar.",
+        "A cada proposta ou contraproposta, atualize o valor em \"Editar dados\". O histórico mostra a evolução do valor e o que mudou em cada gravação.",
+        "Depois de cada contato, use \"Registrar próximo passo\" (ou os botões Amanhã, +3 dias e +7 dias da lista) para anotar o que fazer e quando.",
+        "Use a pesquisa para achar por cliente, imóvel, código SAN, telefone, vendedor ou corretor, e os filtros de situação, responsável e corretor.",
+        "Para fechar a venda, preencha o vendedor e um valor maior que zero, salve, escolha o modelo de venda e clique em \"Fechar venda e criar processo\". O processo é criado com os dados da negociação.",
+        "Se o negócio não acontecer, registre a perda com o motivo. A negociação continua no histórico e nos resultados do mês.",
+      ],
+    },
+  },
+  {
     slug: "gerenciar-link-de-assinatura",
     assunto: "Vendas",
     tipo: "passo-a-passo",

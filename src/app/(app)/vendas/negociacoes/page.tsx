@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LinkAjuda } from "@/components/link-ajuda";
 import { randomUUID } from "node:crypto";
 import { Plus, Search } from "lucide-react";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
@@ -153,11 +154,14 @@ export default async function NegociacoesPage({
         titulo="Negociações de venda"
         descricao="Acompanhe cada proposta até o fechamento. Comece pelos contatos atrasados e de hoje."
         acao={
-          s.podeEditar ? (
-            <Link href={href({ nova: "1" }) + "#cadastro"} className={PRIMARY_BUTTON_CLASS}>
-              <Plus size={16} aria-hidden /> Nova negociação
-            </Link>
-          ) : undefined
+          <>
+            <LinkAjuda slug="como-usar-negociacoes" />
+            {s.podeEditar && (
+              <Link href={href({ nova: "1" }) + "#cadastro"} className={PRIMARY_BUTTON_CLASS}>
+                <Plus size={16} aria-hidden /> Nova negociação
+              </Link>
+            )}
+          </>
         }
       />
       <NavegacaoContexto nome="Vendas" links={NAVEGACAO_VENDAS} />

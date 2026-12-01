@@ -1,5 +1,8 @@
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
+import { LinkAjuda } from "@/components/link-ajuda";
 import Link from "next/link";
+import { Plus } from "lucide-react";
+import { PRIMARY_BUTTON_CLASS } from "@/components/ui/styles";
 import { createClient } from "@/lib/supabase/server";
 import { BotaoComConfirmacao } from "@/components/botao-com-confirmacao";
 import { apagarCartasPropostaSelecionadas } from "./bulk-actions";
@@ -42,15 +45,18 @@ export default async function PropostasPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <CabecalhoPagina titulo="Propostas de compra" descricao="Proposta de compra — envie um link ou assine na hora, durante a visita." />
-        <Link
-          href="/propostas/nova"
-          className="inline-flex min-h-11 items-center justify-center rounded-md bg-brand px-4 py-2 text-sm font-medium text-white hover:opacity-90"
-        >
-          + Nova proposta
-        </Link>
-      </div>
+      <CabecalhoPagina
+        titulo="Propostas de compra"
+        descricao="Proposta de compra — envie um link ou assine na hora, durante a visita."
+        acao={
+          <>
+            <LinkAjuda slug="gerenciar-link-de-assinatura" rotulo="Validade do link" />
+            <Link href="/propostas/nova" className={PRIMARY_BUTTON_CLASS}>
+              <Plus size={17} aria-hidden /> Nova proposta
+            </Link>
+          </>
+        }
+      />
 
       <form action={apagarCartasPropostaSelecionadas} className="space-y-3">
         {rows.length > 0 && (

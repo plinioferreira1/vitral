@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BookOpen, ChevronDown, FileDown, Link2, ListOrdered, MessageSquareText, PlayCircle, Search, X, type LucideIcon } from "lucide-react";
 import { BotaoCopiarLink } from "@/components/botao-copiar-link";
 import { INPUT_CLASS } from "@/components/ui/styles";
-import { assuntosComTopicos, buscarTopicos, type Assunto, type Topico, type TipoTopico } from "@/lib/ajuda/topicos";
+import { agruparPorAssunto, assuntosComTopicos, buscarTopicos, contarPorAssunto, type Assunto, type Topico, type TipoTopico } from "@/lib/ajuda/topicos";
 
 const TIPOS: Record<TipoTopico, { rotulo: string; icone: LucideIcon }> = {
   video: { rotulo: "Vídeo", icone: PlayCircle },
@@ -160,12 +160,21 @@ function CartaoTopico({ t, aberto, alternar }: { t: Topico; aberto: boolean; alt
   );
 }
 
-export function CentralAjuda({ topicos, assuntoInicial = null }: { topicos: Topico[]; assuntoInicial?: Assunto | null }) {
-  const [busca, setBusca] = useState("");
+export function CentralAjuda({
+  topicos,
+  assuntoInicial = null,
+  buscaInicial = "",
+}: {
+  topicos: Topico[];
+  assuntoInicial?: Assunto | null;
+  buscaInicial?: string;
+}) {
+  const [busca, setBusca] = useState(buscaInicial);
   const [assunto, setAssunto] = useState<Assunto | null>(assuntoInicial);
   const [aberto, setAberto] = useState<string | null>(null);
 
   const assuntos = useMemo(() => assuntosComTopicos(topicos), [topicos]);
+  const contagem = useMemo(() => contarPorAssunto(topicos), [topicos]);
   const resultado = useMemo(() => buscarTopicos(topicos, busca, assunto), [topicos, busca, assunto]);
 
   // Link direto (#slug): abre o tópico e rola até ele.
@@ -223,11 +232,11 @@ export function CentralAjuda({ topicos, assuntoInicial = null }: { topicos: Topi
 
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Assuntos">
         <button type="button" aria-pressed={assunto === null} onClick={() => setAssunto(null)} className={chip(assunto === null)}>
-          Todos
+          Todos <span className="tabular-nums opacity-75">({topicos.length})</span>
         </button>
         {assuntos.map((a) => (
           <button key={a} type="button" aria-pressed={assunto === a} onClick={() => setAssunto(a)} className={chip(assunto === a)}>
-            {a}
+            {a} <span className="tabular-nums opacity-75">({contagem.get(a) ?? 0})</span>
           </button>
         ))}
       </div>
@@ -251,6 +260,25 @@ export function CentralAjuda({ topicos, assuntoInicial = null }: { topicos: Topi
           >
             Limpar busca
           </button>
+        </div>
+      ) : !busca.trim() && !assunto ? (
+        // Sem busca nem filtro: organizado por assunto, cada um com seu título.
+        <div className="space-y-6">
+          {agruparPorAssunto(resultado).map((g) => (
+            <section key={g.assunto} aria-labelledby={`assunto-${g.assunto}`} className="space-y-2">
+              <h3 id={`assunto-${g.assunto}`} className="flex items-baseline justify-between gap-3 text-sm font-semibold text-ink">
+                <span>{g.assunto}</span>
+                <button type="button" onClick={() => setAssunto(g.assunto)} className="min-h-11 text-xs font-medium text-brand hover:underline sm:min-h-0">
+                  Ver só {g.assunto.toLocaleLowerCase("pt-BR")}
+                </button>
+              </h3>
+              <ul className="space-y-2">
+                {g.topicos.map((t) => (
+                  <CartaoTopico key={t.slug} t={t} aberto={aberto === t.slug} alternar={() => alternar(t.slug)} />
+                ))}
+              </ul>
+            </section>
+          ))}
         </div>
       ) : (
         <ul className="space-y-2">

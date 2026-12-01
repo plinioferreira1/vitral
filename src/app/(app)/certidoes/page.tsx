@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LinkAjuda } from "@/components/link-ajuda";
 import { redirect } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
@@ -88,6 +89,7 @@ export default async function CertidoesPage({ searchParams }: { searchParams: Pr
       <CabecalhoPagina
         titulo="Certidões"
         descricao="Emita as certidões de nada consta nos sites oficiais e anexe no processo de venda. Aqui você acompanha o que falta, o que vence e o que consta algo."
+        acao={<LinkAjuda slug="lista-de-cnd-na-venda" rotulo="Lista de CND" />}
       />
       <NavegacaoContexto nome="Vendas" links={NAVEGACAO_VENDAS} />
 

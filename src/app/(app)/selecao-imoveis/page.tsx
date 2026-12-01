@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { LinkAjuda } from "@/components/link-ajuda";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
 import { getUsuarioAtual } from "@/lib/usuario-atual";
 import { SelecaoImoveis } from "./selecao";
@@ -14,6 +15,7 @@ export default async function SelecaoImoveisPage() {
       <CabecalhoPagina
         titulo="Seleção de imóveis para o cliente"
         descricao="Monte o perfil, pesquise nos portais, cole os anúncios escolhidos e gere uma apresentação em PDF no papel da Sacra."
+        acao={<LinkAjuda slug="selecao-de-imoveis-para-cliente" />}
       />
       <SelecaoImoveis />
     </div>
