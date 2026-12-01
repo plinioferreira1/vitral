@@ -17,7 +17,9 @@ export const maxDuration = 60;
  */
 export async function GET(request: Request) {
   const authHeader = request.headers.get("authorization");
-  if (process.env.CRON_SECRET && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  const segredo = process.env.CRON_SECRET;
+  if (!segredo) return NextResponse.json({ erro: "CRON_SECRET não configurado" }, { status: 503 });
+  if (authHeader !== `Bearer ${segredo}`) {
     return NextResponse.json({ erro: "Não autorizado" }, { status: 401 });
   }
   const admin = createAdminClient();
