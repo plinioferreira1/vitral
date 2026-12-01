@@ -1,13 +1,33 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { proximoDiaUtilFinanceiro } from "@/lib/calendario-financeiro";
 
 const hojeBrasilia=()=>{
  const partes=new Intl.DateTimeFormat("en-US",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
  const n=(t:string)=>Number(partes.find(p=>p.type===t)?.value??0);
  return new Date(Date.UTC(n("year"),n("month")-1,n("day"))).toISOString().slice(0,10);
 };
+/** Primeiro dia útil do mês, seguindo o calendário financeiro do DF. */
+export function primeiroDiaUtilDoMes(mes:string):string{
+ if(!/^\\d{4}-(0[1-9]|1[0-2])$/.test(mes)) throw new Error("Mês inválido");
+ return proximoDiaUtilFinanceiro(mes+"-01");
+}
+
+/** Personaliza a competência a conciliar sem alterar o modelo da recorrência. */
+export function tituloDaRecorrencia(titulo:string,data:string):string{
+ if(!titulo.includes("{{mes_anterior}}")) return titulo;
+ const [ano,mes]=data.split("-").map(Number);
+ if(!ano||!mes)throw new Error("Data inválida");
+ const anterior=new Date(Date.UTC(ano,mes-2,1));
+ const rotulo=new Intl.DateTimeFormat("pt-BR",{timeZone:"UTC",month:"long",year:"numeric"}).format(anterior);
+ return titulo.replace(/{{mes_anterior}}/g,rotulo);
+}
 export function proximoVencimento(data:string,periodicidade:string,diaBase?:number):string{
  const [ano,mes,dia]=data.split("-").map(Number);
  if(!ano||!mes||!dia)throw new Error("Data inválida");
+ if(periodicidade==="mensal_primeiro_dia_util"){
+   const proximo=new Date(Date.UTC(ano,mes,1)).toISOString().slice(0,7);
+   return primeiroDiaUtilDoMes(proximo);
+ }
  const p=periodicidade==="diaria"?1:periodicidade==="semanal"?7:0;
  if(p)return new Date(Date.UTC(ano,mes-1,dia+p)).toISOString().slice(0,10);
  if(periodicidade!=="mensal")throw new Error("Periodicidade inválida");
@@ -30,7 +50,7 @@ export async function gerarDemandasRecorrentes():Promise<{geradas:number;falhas:
    for(let i=0;i<14&&data<=hoje;i++){
     const {error:insertError}=await db.from("demandas").insert({
       tenant_id:rotina.tenant_id,solicitante_id:rotina.solicitante_id,
-      responsavel_id:rotina.responsavel_id,titulo:rotina.titulo,descricao:rotina.descricao,
+      responsavel_id:rotina.responsavel_id,titulo:tituloDaRecorrencia(rotina.titulo,data),descricao:rotina.descricao,
       prioridade:rotina.prioridade,prazo:data,recorrencia_id:rotina.id,recorrencia_data:data,categoria_id:rotina.categoria_id,
     });
     if(insertError&&insertError.code!=="23505")throw new Error("Não foi possível gerar recorrência");
