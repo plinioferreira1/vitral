@@ -18,7 +18,7 @@ import { getUsuarioAtual } from "@/lib/usuario-atual";
 
 export const metadata = { title: "Documentos da Locação | Vitral" };
 
-const BOTAO = "inline-flex min-h-11 items-center rounded-md border border-border px-3 text-xs font-medium text-ink hover:bg-background sm:min-h-8";
+const BOTAO = "inline-flex min-h-11 items-center justify-center rounded-md border border-border px-3 text-xs font-semibold text-ink hover:bg-background";
 
 function dataBR(iso: string | null): string {
   if (!iso) return "";
@@ -97,7 +97,7 @@ export default async function DocumentosLocacaoPage({ searchParams }: { searchPa
           Buscar
           <input name="q" defaultValue={q} placeholder="Endereço, condomínio, unidade, locatário ou nº do contrato" className={`${INPUT_CLASS} mt-1 min-h-11`} />
         </label>
-        <label className="basis-44 text-xs font-medium text-ink-muted">
+        <label className="w-full min-w-0 basis-full text-xs font-medium text-ink-muted sm:w-auto sm:basis-44">
           Tipo
           <select name="tipo" defaultValue={tipo ?? ""} className={`${INPUT_CLASS} mt-1 min-h-11`}>
             <option value="">Todos</option>
@@ -106,7 +106,7 @@ export default async function DocumentosLocacaoPage({ searchParams }: { searchPa
             ))}
           </select>
         </label>
-        <button type="submit" className={`${PRIMARY_BUTTON_CLASS} min-h-11`}>Filtrar</button>
+        <button type="submit" className={`${PRIMARY_BUTTON_CLASS} min-h-11 w-full sm:w-auto`}>Filtrar</button>
         {filtrando && <Link href="/locacao/documentos" className="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline">Limpar</Link>}
       </form>
 
@@ -125,11 +125,11 @@ export default async function DocumentosLocacaoPage({ searchParams }: { searchPa
                 <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                   <div className="min-w-0 flex-1 basis-72">
                     <p className="break-words text-sm font-medium text-ink">{d.nome}</p>
-                    <p className="text-[11px] text-ink-muted">
+                    <p className="break-words text-xs leading-5 text-ink-muted">
                       {[ROTULO_TIPO[d.tipo], d.contrato.unidade, d.contrato.locatario && `Locatário: ${d.contrato.locatario}`, d.data_documento && dataBR(d.data_documento)].filter(Boolean).join(" · ")}
                     </p>
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto sm:flex-wrap">
                     <a href={`/locacao/${d.contrato.id}/documentos/${d.id}`} target="_blank" rel="noopener noreferrer" className={BOTAO}>Abrir</a>
                     <a href={`/locacao/${d.contrato.id}/documentos/${d.id}?baixar=1`} className={BOTAO}>Baixar</a>
                     <Link href={`/locacao/${d.contrato.id}#documentos-contrato`} className={BOTAO}>Contrato</Link>

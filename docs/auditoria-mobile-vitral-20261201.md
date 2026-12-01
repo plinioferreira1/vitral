@@ -54,3 +54,22 @@ Nenhum ajuste desta branch modifica RLS, banco, cálculos, ações comerciais, c
 ## Regra de colaboração
 
 Frente Claude mantém `src/app/(app)/vendas/negociacoes/*`, `src/lib/negociacoes/*`, `src/lib/ajuda/*`, `src/components/central-ajuda.tsx`, `src/components/lista-documentos-assinatura.tsx` e `src/components/ui/selecao-pesquisavel.tsx`. Este PR não altera esses arquivos. Novos ajustes mobile devem se limitar ao mínimo necessário e ser revisados em PRs pequenos.
+
+
+## Segunda rodada — Processos, Locação, Avisos e Departamento Pessoal
+
+A revisão de código do primeiro ciclo foi seguida por mudanças conservadoras em componentes compartilhados (PR complementar).
+
+| Área | Ajuste | Resultado esperado no celular |
+|---|---|---|
+| Processo / editar dados | `ModalEdicaoProcesso` aberto como contêiner flexível de altura `dvh`, cabeçalho fixo no modal e área de formulário rolável com `safe-area-inset-bottom`; ações de editar/excluir e salvar com no mínimo 44px | O formulário e o botão de salvar permanecem acessíveis em celular com teclado virtual e telas menores |
+| Notificações / sino | Busca em 16px no celular; painel com limites de `dvh` e área segura; contexto e títulos deixam de ser truncados; links e ação limpar com alvo amplo e foco visível | Ler os avisos completos sem zoom automático nem perda do botão de fechamento |
+| Resumo inicial | Diálogo adaptado às áreas seguras, título e demanda sem truncamento horizontal; ações empilhadas no celular; rolagem interna com contenção | Melhor leitura do pop-up inicial sem perder as ações quando houver muitos avisos |
+| Documentos da Locação | Filtros com largura total no celular, botões Abrir/Baixar/Contrato em grade, metadados legíveis e botões de remoção do contrato maiores | Consultar, abrir e baixar documentos com o polegar, sem depender de zoom |
+| Envio de documento | `try/catch/finally` para erros de rede, restauração de estado de envio, progresso em região `aria-live` | Quando falha a rede móvel, o formulário informa o erro e permite repetir |
+| Contas do contrato de locação | Navegação entre anos e células do quadro anual com alvos de toque de 44px; a tabela continua horizontalmente rolável dentro do quadro | Reduzir toques acidentais sem perder a visão mensal comparativa |
+| DP / ponto | Botões de mês com 44px; formulários de aprovação/recusa empilhados no celular, com motivo e ações sem largura mínima rígida | Aprovar ou recusar correções mesmo com teclado aberto em telas pequenas |
+
+**Não foram alterados** ações financeiras, RPCs, banco, RLS, cron, permissões, política de documentos, cálculos de comissões, fluxo de Negociações da frente Claude ou identidade visual.
+
+**Verificação ainda necessária:** prova visual e interação autenticada em Safari iPhone e Chrome Android; testar modal com teclado ativo, anexar PDF/imagem via arquivos/câmera, painel de notificações longo, ações de ponto, rolagem de 12 meses e leitores de tela. As alterações de UX se baseiam em inspeção de código, não em alegação de testes físicos realizados.

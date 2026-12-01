@@ -17,7 +17,7 @@ function tamanho(bytes: number): string {
   return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-const BOTAO = "inline-flex min-h-11 items-center rounded-md border border-border px-3 text-xs font-medium text-ink hover:bg-background sm:min-h-8";
+const BOTAO = "inline-flex min-h-11 items-center justify-center rounded-md border border-border px-3 text-xs font-semibold text-ink hover:bg-background";
 
 /** Seção "Documentos" do contrato: lista por tipo, abrir/baixar e, para quem edita, anexar e remover. */
 export async function DocumentosContrato({ contratoId }: { contratoId: string }) {
@@ -58,11 +58,11 @@ export async function DocumentosContrato({ contratoId }: { contratoId: string })
                             <FileText size={14} className="mt-0.5 shrink-0 text-ink-muted" aria-hidden="true" />
                             {d.nome}
                           </p>
-                          <p className="text-[11px] text-ink-muted">
+                          <p className="break-words text-xs leading-5 text-ink-muted">
                             {[d.data_documento ? `Documento de ${dataBR(d.data_documento)}` : `Anexado em ${dataBR(d.criado_em)}`, tamanho(d.tamanho), d.observacao].filter(Boolean).join(" · ")}
                           </p>
                         </div>
-                        <div className="flex flex-wrap gap-2">
+                        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
                           <a href={`/locacao/${contratoId}/documentos/${d.id}`} target="_blank" rel="noopener noreferrer" className={BOTAO}>
                             Abrir
                           </a>
@@ -76,7 +76,7 @@ export async function DocumentosContrato({ contratoId }: { contratoId: string })
                               <BotaoComConfirmacao
                                 mensagem={`Remover "${d.nome}"? O arquivo será apagado e não poderá ser recuperado.`}
                                 textoEnviando="Removendo…"
-                                className="inline-flex min-h-11 items-center rounded-md border border-rose-200 px-3 text-xs font-medium text-rose-700 hover:bg-rose-50 sm:min-h-8"
+                                className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-rose-200 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50"
                               >
                                 Remover
                               </BotaoComConfirmacao>

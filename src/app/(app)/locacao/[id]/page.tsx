@@ -301,13 +301,13 @@ export default async function ContratoLocacaoPage({
             <div className="flex gap-1 text-xs">
               <a
                 href={`/locacao/${id}?ano=${ano - 1}`}
-                className="rounded-md border border-border px-2 py-1 text-ink-muted hover:bg-background"
+                className="inline-flex min-h-11 items-center rounded-md border border-border px-3 py-1 text-ink-muted hover:bg-background"
               >
                 ← {ano - 1}
               </a>
               <a
                 href={`/locacao/${id}?ano=${ano + 1}`}
-                className="rounded-md border border-border px-2 py-1 text-ink-muted hover:bg-background"
+                className="inline-flex min-h-11 items-center rounded-md border border-border px-3 py-1 text-ink-muted hover:bg-background"
               >
                 {ano + 1} →
               </a>
@@ -367,7 +367,7 @@ export default async function ContratoLocacaoPage({
                               title={`${TIPO_CONTA_LABEL[tipo]} — ${MESES[mesIdx]}/${ano}${
                                 estado === "em_dia" ? " (em dia)" : estado === "vencido" ? " (vencido)" : ""
                               }`}
-                              className="flex h-10 w-full items-center justify-center rounded-md transition hover:bg-background active:scale-95"
+                              className="flex min-h-11 w-full items-center justify-center rounded-md transition hover:bg-background active:scale-95"
                             >
                               <span
                                 className={`flex h-5 w-5 items-center justify-center rounded-[5px] transition-colors ${ESTADO_CHECKBOX[estado]}`}
