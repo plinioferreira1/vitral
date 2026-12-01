@@ -20,7 +20,10 @@ export function descricaoComReferencia(descricao: string, competenciaBase: strin
   const ref = numero + "/" + ano;
   const padraoFinal = /(?:\s*[-–—]\s*)?(?:ref(?:er[eê]ncia)?\.?\s*)?\d{2}\/\d{4}\s*$/i;
   if (padraoFinal.test(descricao)) {
-    return descricao.replace(padraoFinal, "").trimEnd() + " - Ref. " + ref;
+    const base = descricao.replace(padraoFinal, "").trimEnd();
+    return base.toLowerCase() === "referência" || base.toLowerCase() === "referencia"
+      ? base + " - " + ref
+      : base + " - Ref. " + ref;
   }
   return descricao.trim() + " - Ref. " + ref;
 }
