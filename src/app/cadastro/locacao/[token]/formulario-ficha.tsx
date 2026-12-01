@@ -91,25 +91,44 @@ export function FormularioFicha({ token, tipo, proposta, iniciais, documentosIni
     });
   }
 
-  async function enviarArquivo(file: File, tipoAnexo: string) {
-    setMensagem(""); setEnviandoArquivo(true);
+  async function enviarArquivo(file: File, tipoAnexo: string): Promise<string | null> {
     try {
       const p = await prepararUpload(token, file.name, file.type, file.size);
-      if (!p.ok || !p.caminho || !p.uploadToken) throw new Error(p.erro);
-      const { error } = await createClient().storage.from("fichas-locacao").uploadToSignedUrl(p.caminho, p.uploadToken, file, { contentType: file.type });
+      if (!p.ok || !p.caminho || !p.uploadToken) throw new Error(p.erro ?? "Não foi possível preparar o arquivo.");
+      const { error } = await createClient().storage.from("fichas-locacao")
+        .uploadToSignedUrl(p.caminho, p.uploadToken, file, { contentType: file.type });
       if (error) throw error;
       const c = await confirmarUpload(token, { caminho: p.caminho, nome: file.name, mime: file.type, tamanho: file.size, tipo: tipoAnexo });
-      if (!c.ok || !c.id) throw new Error(c.erro);
+      if (!c.ok || !c.id) throw new Error(c.erro ?? "Não foi possível registrar o documento.");
       setDocumentos((a) => [...a, { id: c.id!, nome_arquivo: file.name, tipo: tipoAnexo }]);
-    } catch (e) { setMensagem(e instanceof Error ? e.message : "Não foi possível enviar o arquivo."); } finally { setEnviandoArquivo(false); }
+      return null;
+    } catch (e) {
+      return `${file.name}: ${e instanceof Error ? e.message : "não foi possível enviar."}`;
+    }
   }
+
   async function enviarArquivos(files: FileList | null, tipoAnexo: string) {
-    if (!files) return;
+    if (!files || enviandoArquivo) return;
     const vagas = LIMITE_ARQUIVOS - documentos.length;
     if (vagas <= 0) { setMensagem(`O limite de ${LIMITE_ARQUIVOS} arquivos já foi atingido.`); return; }
     const selecionados = Array.from(files);
-    if (selecionados.length > vagas) setMensagem(`Você pode enviar somente mais ${vagas} arquivo${vagas === 1 ? "" : "s"}.`);
-    for (const file of selecionados.slice(0, vagas)) await enviarArquivo(file, tipoAnexo);
+    const avisoLimite = selecionados.length > vagas
+      ? `Você pode enviar somente mais ${vagas} arquivo${vagas === 1 ? "" : "s"}.`
+      : "";
+    const falhas: string[] = [];
+    setMensagem(avisoLimite);
+    setEnviandoArquivo(true);
+    try {
+      for (const file of selecionados.slice(0, vagas)) {
+        const erro = await enviarArquivo(file, tipoAnexo);
+        if (erro) falhas.push(erro);
+      }
+    } finally {
+      setEnviandoArquivo(false);
+    }
+    // Mantém erros dos arquivos anteriores; uma foto posterior bem-sucedida
+    // não deve apagar o motivo da falha do primeiro upload.
+    if (falhas.length) setMensagem([avisoLimite, ...falhas].filter(Boolean).join(" "));
   }
 
   function abrirDocumento(id: string) {
