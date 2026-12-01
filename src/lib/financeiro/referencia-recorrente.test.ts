@@ -18,7 +18,7 @@ describe("referências mensais de despesas recorrentes", () => {
   });
   it("categoria detecta vale-transporte mesmo em descrição genérica", () => {
     expect(regraReferenciaDespesa("Referência - 12/2026", "Vale-Transporte")).toBe("mes_atual");
-    expect(descricaoComReferencia("Referência - 12/2026", "2027-01-01", "mes_atual")).toBe("Referência - Ref. 01/2027");
+    expect(descricaoComReferencia("Referência - 12/2026", "2027-01-01", "mes_atual")).toBe("Referência - 01/2027");
   });
   it("não altera outras despesas", () => {
     expect(regraReferenciaDespesa("Aluguel comercial", "Aluguel")).toBeNull();
