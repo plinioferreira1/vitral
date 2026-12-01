@@ -44,6 +44,7 @@ import { ETAPAS_OPCIONAIS, ehEtapaIntermediaria, mesmaEtapa } from "@/lib/vendas
 import { ModalEdicaoProcesso } from "@/components/modal-edicao-processo";
 import { CertidoesProcesso } from "./certidoes";
 import { ChecklistProcesso } from "./checklist-processo";
+import { opcoesBancos } from "@/lib/processos/bancos";
 import { ComissoesVenda, type RegistroComissao } from "./comissoes-venda";
 
 export default async function ProcessoDetalhePage({
@@ -257,7 +258,20 @@ export default async function ProcessoDetalhePage({
               <CampoTexto label="Imóvel" name="imovel_endereco" defaultValue={p.imoveis?.endereco} />
 
               <div className="grid gap-3 sm:grid-cols-2">
-                <CampoTexto label="Banco" name="banco_nome" defaultValue={p.bancos?.nome} listaId="lista-bancos" />
+                <div>
+                  <label htmlFor="editar-banco" className="mb-1 block text-xs font-medium text-ink-muted">Banco</label>
+                  <select
+                    id="editar-banco"
+                    name="banco_nome"
+                    defaultValue={p.bancos?.nome ?? ""}
+                    className="min-h-11 w-full rounded-md border border-border bg-surface px-2 py-1.5 text-sm text-ink outline-none focus:border-brand"
+                  >
+                    <option value="">Não informado</option>
+                    {opcoesBancos((bancosLista ?? []).map((b) => b.nome), p.bancos?.nome).map((nome) => (
+                      <option key={nome} value={nome}>{nome}</option>
+                    ))}
+                  </select>
+                </div>
                 <SeletorCorretor nome="corretor_id" rotulo={p.categoria === "venda" ? "Corretor vendedor" : "Corretor"} corretores={corretoresLista ?? []} atual={p.corretor_id ?? participacaoHistorica?.[(participacaoHistorica?.length ?? 1) - 1]} />
               </div>
 
@@ -353,11 +367,6 @@ export default async function ProcessoDetalhePage({
                 </div>
               </div>
 
-              <datalist id="lista-bancos">
-                {(bancosLista ?? []).map((b) => (
-                  <option key={b.id} value={b.nome} />
-                ))}
-              </datalist>
               <datalist id="lista-corretores">
                 {(corretoresLista ?? []).map((c) => (
                   <option key={c.id} value={c.nome} />

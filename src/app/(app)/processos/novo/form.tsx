@@ -32,6 +32,9 @@ interface Props {
   imoveis: { id: string; endereco: string }[];
   corretores: { id: string; nome: string; usuario_id?: string | null }[];
   fontes: FonteAgrupada[];
+  bancos: string[];
+  usuarios: { id: string; nome: string }[];
+  usuarioAtualId: string;
 }
 
 export function NovoProcessoForm({
@@ -41,6 +44,9 @@ export function NovoProcessoForm({
   imoveis,
   corretores,
   fontes,
+  bancos,
+  usuarios,
+  usuarioAtualId,
 }: Props) {
   const [modeloId, setModeloId] = useState(modelos[0]?.id ?? "");
   const [dataBase, setDataBase] = useState(() => new Date().toISOString().slice(0, 10));
@@ -136,13 +142,10 @@ export function NovoProcessoForm({
             defaultValue=""
             className={INPUT_CLASS}
           >
-            <option value="">—</option>
-            <option value="ITAÚ">ITAÚ</option>
-            <option value="BRB">BRB</option>
-            <option value="CAIXA">CAIXA</option>
-            <option value="SANTANDER">SANTANDER</option>
-            <option value="INTER">INTER</option>
-            <option value="BANCO DO BRASIL">BANCO DO BRASIL</option>
+            <option value="">Não informado</option>
+            {bancos.map((nome) => (
+              <option key={nome} value={nome}>{nome}</option>
+            ))}
           </select>
         </div>
         {ehFinanciamento ? <CampoTexto label="Indicação" name="corretor_nome" listId="lista-corretores" placeholder="Quem indicou o cliente" /> : <SeletorCorretor nome="corretor_id" rotulo="Corretor vendedor" corretores={corretores} />}
@@ -151,14 +154,14 @@ export function NovoProcessoForm({
           <label htmlFor="novo-responsavel" className="mb-1 block text-xs font-medium text-ink-muted">Responsável</label>
           <select
             id="novo-responsavel"
-            name="responsavel_nome"
-            defaultValue=""
+            name="responsavel_id"
+            defaultValue={usuarios.some((u) => u.id === usuarioAtualId) ? usuarioAtualId : ""}
             className={INPUT_CLASS}
           >
-            <option value="">—</option>
-            <option value="Ricardo">Ricardo</option>
-            <option value="Jefté">Jefté</option>
-            <option value="Plínio">Plínio</option>
+            <option value="">Eu (quem está criando)</option>
+            {usuarios.map((u) => (
+              <option key={u.id} value={u.id}>{u.nome}</option>
+            ))}
           </select>
         </div>
         <div>
