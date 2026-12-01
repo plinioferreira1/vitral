@@ -115,9 +115,9 @@ export function ListaExtrato({
       )}
       {pendentes && (
         <form action={async fd=>{await criarEmLote(fd);setMarcadas(new Set());setConfirmouLote(false);}}
-          className={CARD_CLASS + " grid gap-3 p-4 sm:grid-cols-[auto_1fr_1fr_auto] sm:items-end"}>
+          className={CARD_CLASS + " grid gap-3 p-4 md:grid-cols-2 md:items-end xl:grid-cols-4"}>
           {marcadasValidas.map(id=><input key={id} type="hidden" name="linha_id" value={id}/>)}
-          <div className="text-sm text-ink">
+          <div className="flex min-h-11 flex-wrap items-center text-sm text-ink">
             <span className="num font-semibold">{marcadasValidas.length}</span> marcada(s)
             <button type="button" disabled={!podemMarcar.length}
               onClick={()=>{setMarcadas(marcadasValidas.length===podemMarcar.length?new Set():new Set(podemMarcar.map(l=>l.id)));setConfirmouLote(false);}}
@@ -136,7 +136,7 @@ export function ListaExtrato({
           <BuscaOpcaoFinanceira name="categoria_receita_id" label="Categoria das receitas"
             options={categorias.filter(c=>c.tipo==="receita")}
             placeholder="Pesquisar categoria..." emptyLabel="Sem categoria" />
-          <div className="rounded-lg border border-border/70 bg-background/50 p-3 sm:col-span-4">
+          <div className="rounded-lg border border-border/70 bg-background/50 p-3 md:col-span-2 xl:col-span-4">
             <p className="text-sm font-semibold text-ink">Resumo da seleção</p>
             <div className="mt-1 flex flex-wrap gap-x-6 gap-y-1 text-xs text-ink-muted">
               <span>Receitas: <strong className="num text-emerald-700">{brl(totalReceitas)}</strong></span>
@@ -144,16 +144,16 @@ export function ListaExtrato({
               <span>Saldo líquido: <strong className={"num "+(totalReceitas>totalDespesas?"text-emerald-700":totalDespesas>totalReceitas?"text-rose-700":"text-ink")}>{brl(totalReceitas-totalDespesas)}</strong></span>
             </div>
           </div>
-          <label className="flex items-start gap-2 text-xs text-ink-muted sm:col-span-3">
+          <label className="flex items-start gap-2 text-xs text-ink-muted md:col-span-2 xl:col-span-3">
             <input type="checkbox" name="confirmar_lote" value="sim" checked={confirmouLote}
               onChange={e=>setConfirmouLote(e.target.checked)}
               className="mt-0.5 size-4 shrink-0"/>
             Conferi as movimentações selecionadas e confirmo que ainda não existem lançamentos correspondentes.
           </label>
-          <BotaoEnviar disabled={!marcadasValidas.length||!confirmouLote} className={PRIMARY_BUTTON_CLASS}>
+          <BotaoEnviar disabled={!marcadasValidas.length||!confirmouLote} className={PRIMARY_BUTTON_CLASS + " w-full md:col-span-2 xl:col-span-1"}>
             Criar {marcadasValidas.length} lançamento(s)
           </BotaoEnviar>
-          <p className="text-xs leading-relaxed text-ink-muted sm:col-span-4">
+          <p className="text-xs leading-relaxed text-ink-muted md:col-span-2 xl:col-span-4">
             O lote inclui somente linhas sem correspondência evidente.
             Possíveis lançamentos existentes, investimentos e transferências exigem revisão individual.
             Cada linha aprovada cria um lançamento já pago; nenhuma linha é conciliada automaticamente.
