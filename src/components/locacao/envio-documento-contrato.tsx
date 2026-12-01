@@ -26,18 +26,27 @@ export function EnvioDocumentoContrato({ contratoId }: { contratoId: string }) {
     const invalido = erroArquivoDocumento(arquivo);
     if (invalido) return setErro(invalido);
     setEnviando(true);
-    const preparo = await prepararEnvioDocumento(contratoId, arquivo.name, arquivo.size);
-    if (!preparo.ok || !preparo.caminho || !preparo.token) {
+    try {
+      const preparo = await prepararEnvioDocumento(contratoId, arquivo.name, arquivo.size);
+      if (!preparo.ok || !preparo.caminho || !preparo.token) {
+        setErro(preparo.erro ?? "Não foi possível enviar.");
+        return;
+      }
+      const { error } = await createClient()
+        .storage.from(BUCKET_DOCUMENTOS_LOCACAO)
+        .uploadToSignedUrl(preparo.caminho, preparo.token, arquivo, { contentType: arquivo.type || undefined });
+      if (error) {
+        setErro("Não foi possível enviar o arquivo. Tente de novo.");
+        return;
+      }
+      setCaminho(preparo.caminho);
+      setArquivoNome(arquivo.name);
+    } catch {
+      setErro("Falha de conexão no envio. Confira sua internet e tente novamente.");
+    } finally {
+      // Nunca deixar o botão travado em "Enviando" após perda de rede no celular.
       setEnviando(false);
-      return setErro(preparo.erro ?? "Não foi possível enviar.");
     }
-    const { error } = await createClient()
-      .storage.from(BUCKET_DOCUMENTOS_LOCACAO)
-      .uploadToSignedUrl(preparo.caminho, preparo.token, arquivo, { contentType: arquivo.type || undefined });
-    setEnviando(false);
-    if (error) return setErro("Não foi possível enviar o arquivo. Tente de novo.");
-    setCaminho(preparo.caminho);
-    setArquivoNome(arquivo.name);
   }
 
   return (
@@ -90,6 +99,9 @@ export function EnvioDocumentoContrato({ contratoId }: { contratoId: string }) {
           />
         </label>
       </div>
+      <p role="status" aria-live="polite" className="text-xs text-ink-muted sm:col-span-2 lg:col-span-4">
+        {enviando ? "Enviando arquivo…" : caminho ? "Arquivo enviado. Agora salve o documento." : "Escolha um PDF ou imagem para anexar."}
+      </p>
       {erro && <p role="alert" className="text-xs text-rose-700 sm:col-span-2 lg:col-span-4">{erro}</p>}
       <div className="sm:col-span-2 lg:col-span-4">
         <BotaoEnviar disabled={!caminho || enviando} className={`${PRIMARY_BUTTON_CLASS} min-h-11 disabled:opacity-50`}>
