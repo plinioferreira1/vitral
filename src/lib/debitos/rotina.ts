@@ -19,6 +19,7 @@ import {
   montarMensagem,
   planejarGeracao,
   rotuloCompetencia,
+  rodadaCondominioDia,
   textoParaHtml,
   type MetodoConsulta,
   type UnidadeSolicitacao,
@@ -431,7 +432,8 @@ export async function rotinaDiariaDebitos(supabaseAdmin: Supabase, hojeIso: stri
       }
       // Apenas nos dias 15 e 25. No dia 25, reenviar exclusivamente
       // conferências ainda sem resposta, jamais solicitações respondidas.
-      if (config.envio_automatico && dia === 15) {
+      const rodada = rodadaCondominioDia(dia, config.envio_automatico);
+      if (rodada === 15) {
         const envio = await enviarSolicitacoes(supabaseAdmin, config.tenant_id, competencia, {
           autor: null, origem: "automatica", somenteNaoSolicitadas: true,
           somenteMetodoEmail: true, rodada: 15, config,
@@ -439,7 +441,7 @@ export async function rotinaDiariaDebitos(supabaseAdmin: Supabase, hojeIso: stri
         enviadas += envio.enviadas.length;
         falhas += envio.falhas.length;
       }
-      if (config.envio_automatico && dia === 25) {
+      if (rodada === 25) {
         const {data:aguardando,error:erroAguardando}=await supabaseAdmin
           .from("debitos_verificacoes").select("id,solicitacao_id,administradora_id")
           .eq("tenant_id",config.tenant_id).eq("competencia",competencia)
