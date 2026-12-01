@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  rodadaCondominioDia,
   resolverAdministradora,
   rotuloAdministradora,
   acaoNecessaria,
@@ -26,6 +27,16 @@ import {
 } from "./regras";
 import { permissoesDebitos } from "./permissoes";
 import { inscricaoParaCopiar, obterProvedorTributos, URL_CONSULTA_IPTU_DF } from "./tributos";
+
+describe("disparo de condomínio", () => {
+  it("somente dispara nos dias 15 e 25 quando a automação está habilitada", () => {
+    expect(rodadaCondominioDia(15,true)).toBe(15);
+    expect(rodadaCondominioDia(25,true)).toBe(25);
+    expect(rodadaCondominioDia(15,false)).toBeNull();
+    expect(rodadaCondominioDia(25,false)).toBeNull();
+    for (const dia of [1,5,14,16,24,26,30,31]) expect(rodadaCondominioDia(dia,true)).toBeNull();
+  });
+});
 
 describe("competência", () => {
   it("é sempre o dia 1º do mês", () => {
