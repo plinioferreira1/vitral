@@ -171,6 +171,7 @@ export function ListaExtrato({
         </form>
       )}
 
+      {!visiveis.length&&<p className={CARD_CLASS+" p-8 text-center text-sm text-ink-muted"}>Nenhum movimento encontrado. Altere a busca ou o filtro.</p>}
       {porDia.map((g) => (
         <section key={g.data} className={CARD_CLASS}>
           <h3 className="border-b border-border/70 px-4 py-2 text-xs font-semibold capitalize text-ink-muted">{dataLonga(g.data)}</h3>
@@ -183,8 +184,10 @@ export function ListaExtrato({
                       type="checkbox"
                       aria-label="Marcar linha"
                       checked={marcadas.has(l.id)}
-                      onChange={() => alternar(l.id)}
-                      className="mt-1 size-5 shrink-0 accent-[var(--color-brand,#7c3aed)]"
+                      disabled={triagens.get(l.id)?.situacao!=="sem_correspondencia"}
+                      title={triagens.get(l.id)?.situacao==="sem_correspondencia"?"Selecionar para criação em lote":"Abrir a linha para revisar antes de criar"}
+                      onChange={() => {alternar(l.id);setConfirmouLote(false);}}
+                      className="mt-1 size-5 shrink-0 accent-[var(--color-brand,#7c3aed)] disabled:cursor-not-allowed disabled:opacity-30"
                     />
                   )}
                   <button
@@ -200,6 +203,11 @@ export function ListaExtrato({
                         {l.vinculos.length > 0 && <> · {l.vinculos.join(", ")}</>}
                         {l.nota && <> · {l.nota}</>}
                       </span>
+                      {pendentes&&triagens.get(l.id)?.situacao!=="sem_correspondencia"&&(
+                        <span className="mt-1 inline-block rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+                          {triagens.get(l.id)?.motivo}
+                        </span>
+                      )}
                     </span>
                     <span className={`num shrink-0 text-sm font-semibold ${l.valorCentavos > 0 ? "text-emerald-700" : "text-ink"}`}>
                       {brl(l.valorCentavos)}
@@ -258,7 +266,9 @@ function Tratar({
 }) {
   const tipo = linha.valorCentavos > 0 ? "receita" : "despesa";
   const sugeridos = useMemo(() => sugestoes(linha, abertos), [linha, abertos]);
-  const [modo, setModo] = useState<Modo>(sugeridos.length ? "conciliar" : "criar");
+  const triagem = useMemo(() => triagemConciliacao(linha, abertos), [linha, abertos]);
+  const [modo, setModo] = useState<Modo>(sugeridos.length ? "conciliar" : triagem.situacao==="revisar"&&outrasContas.length ? "transferir" : "criar");
+  const [confirmouCriacao, setConfirmouCriacao] = useState(false);
   const [escolhidos, setEscolhidos] = useState<Set<string>>(new Set(sugeridos[0]?.exato ? [sugeridos[0].lancamento.id] : []));
   const [busca, setBusca] = useState("");
 
@@ -352,6 +362,12 @@ function Tratar({
 
       {modo === "criar" && (
         <form action={async (fd) => { await criarDaLinha(fd); aoConcluir(); }} className="grid gap-3 lg:grid-cols-[2fr_1fr_1fr_auto] lg:items-end">
+          {triagem.situacao!=="sem_correspondencia"&&(
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 lg:col-span-4">
+              <strong>Confira antes de criar:</strong> {triagem.motivo}. Isso pode duplicar um lançamento
+              já existente ou contabilizar uma transferência como receita/despesa.
+            </div>
+          )}
           <input type="hidden" name="linha_id" value={linha.id} />
           <label className="block">
             <span className="mb-1 block text-xs font-medium text-ink-muted">Descrição *</span>
@@ -371,7 +387,15 @@ function Tratar({
               {categorias.filter((c) => c.tipo === tipo).map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
             </select>
           </label>
-          <BotaoEnviar className={PRIMARY_BUTTON_CLASS}>Criar {tipo === "receita" ? "receita" : "despesa"} paga</BotaoEnviar>
+          {triagem.situacao!=="sem_correspondencia"&&(
+            <label className="flex items-start gap-2 text-xs text-ink-muted lg:col-span-4">
+              <input type="checkbox" name="confirmar_criacao" value="sim" checked={confirmouCriacao}
+                onChange={e=>setConfirmouCriacao(e.target.checked)} className="mt-0.5 size-4 shrink-0"/>
+              Verifiquei o lançamento existente ou a natureza da movimentação e confirmo a criação de um novo.
+            </label>
+          )}
+          <BotaoEnviar disabled={triagem.situacao!=="sem_correspondencia"&&!confirmouCriacao}
+            className={PRIMARY_BUTTON_CLASS}>Criar {tipo === "receita" ? "receita" : "despesa"} paga</BotaoEnviar>
         </form>
       )}
 
