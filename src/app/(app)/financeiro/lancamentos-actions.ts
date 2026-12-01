@@ -587,7 +587,11 @@ export async function editarLancamento(formData: FormData) {
             vencimento: novasDatas[index]?.vencimento ?? vencimento,
             competencia:
               competenciaComReferencia(
-                (index === 0 ? competenciaInformada : null) ?? novasDatas[index]?.competencia ?? vencimentoInformado,
+                // Quando a regra é automática, a base é sempre o mês de vencimento
+                // calculado, nunca a competência previamente ajustada da tela.
+                regraEdicao
+                  ? novasDatas[index]?.competencia ?? vencimentoInformado
+                  : (index === 0 ? competenciaInformada : null) ?? novasDatas[index]?.competencia ?? vencimentoInformado,
                 regraEdicao
               ),
           })
