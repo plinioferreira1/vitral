@@ -93,9 +93,6 @@ export async function gerarCompetencia(
   opcoes: { autor: Autor; ignorarPeriodicidade?: boolean; config?: ConfigDebitos }
 ): Promise<{ criadas: number; erro?: string }> {
   const config = opcoes.config ?? (await obterConfigDebitos(supabase, tenantId));
-  if (opcoes.origem === "automatica" && !opcoes.rodada) {
-    return { ...resultado, falhas: [{administradora:"—",destinatario:"—",erro:"Rodada automática ausente; disparo bloqueado"}] };
-  }
   const [{ data: contratos, error: erroContratos }, { data: existentes, error: erroExistentes }] = await Promise.all([
     supabase.from("contratos_locacao").select("id, imovel_id, possui_condominio, administradora_id").eq("tenant_id", tenantId).eq("ativo", true),
     supabase.from("debitos_verificacoes").select("contrato_id, tipo").eq("tenant_id", tenantId).eq("competencia", competencia),
@@ -205,6 +202,9 @@ export async function enviarSolicitacoes(
 ): Promise<ResultadoEnvio> {
   const resultado: ResultadoEnvio = { enviadas: [], falhas: [], semEnvio: [] };
   const config = opcoes.config ?? (await obterConfigDebitos(supabase, tenantId));
+  if (opcoes.origem === "automatica" && !opcoes.rodada) {
+    return { ...resultado, falhas: [{administradora:"—",destinatario:"—",erro:"Rodada automática ausente; disparo bloqueado"}] };
+  }
 
   let consulta = supabase
     .from("debitos_verificacoes")
