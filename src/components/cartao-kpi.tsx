@@ -34,7 +34,7 @@ export function CartaoKpi({
   const cores = TONS[tom];
 
   const conteudo = (
-    <div className="rounded-xl border border-border/60 bg-surface p-4 shadow-sm transition hover:shadow-md">
+    <div className="flex h-full min-h-[112px] flex-col justify-between rounded-xl border border-border/60 bg-surface p-4 shadow-sm transition hover:shadow-md">
       <div className="flex items-center gap-3">
         <div
           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${cores.iconBg} ${cores.iconText}`}
@@ -47,12 +47,12 @@ export function CartaoKpi({
         </div>
         {href && <ChevronRight size={16} className="shrink-0 text-ink-muted" />}
       </div>
-      {rodape}
+      <div className="mt-2 min-h-[18px]">{rodape}</div>
     </div>
   );
 
   if (href) {
-    return <Link href={href}>{conteudo}</Link>;
+    return <Link className="block h-full min-w-0" href={href}>{conteudo}</Link>;
   }
   return conteudo;
 }
