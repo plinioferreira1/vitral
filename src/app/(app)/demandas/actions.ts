@@ -209,6 +209,44 @@ export async function atualizarStatusDemanda(formData: FormData) {
   await avisar("sucesso","Andamento atualizado e registrado no histórico.");
 }
 
+/** Conclusão rápida no Kanban, mantendo permissões e trilha de auditoria do status. */
+export async function concluirDemandaKanban(formData: FormData) {
+  const sessao = await exigirUsuario();
+  if (!sessao) return;
+  const id = String(formData.get("demanda_id") ?? "");
+  if (!uuidValido(id)) return;
+  const supabase = await createClient();
+  const { data: demanda, error: erroConsulta } = await supabase.from("demandas")
+    .select("id,responsavel_id,solicitante_id,status")
+    .eq("id",id).eq("tenant_id",sessao.tenantId)
+    .is("excluida_em",null).maybeSingle();
+  if (erroConsulta || !demanda) {
+    await avisar("erro","Demanda indisponível ou sem permissão."); return;
+  }
+  const gestor = ["diretor","gerente"].includes(sessao.usuario.nivel_acesso);
+  if (!gestor && demanda.responsavel_id !== sessao.userId) {
+    await avisar("erro","Somente o responsável ou a gestão pode concluir esta demanda."); return;
+  }
+  if (demanda.status === "concluida") {
+    revalidatePath("/demandas");
+    return;
+  }
+  const { data, error } = await supabase.from("demandas")
+    .update({status:"concluida"})
+    .eq("id",id).eq("tenant_id",sessao.tenantId)
+    .is("excluida_em",null).neq("status","concluida")
+    .select("id").maybeSingle();
+  if (error || !data) {
+    await avisar("erro","Não foi possível concluir a demanda."); return;
+  }
+  if (demanda.solicitante_id !== sessao.userId)
+    after(()=>notificarPush(sessao.tenantId,demanda.solicitante_id,id,"Demanda concluída"));
+  revalidatePath("/demandas");
+  revalidatePath("/demandas/" + id);
+  revalidatePath("/demandas/resumo");
+  await avisar("sucesso","Demanda concluída. Consulte em Ver concluídas.");
+}
+
 export async function comentarDemanda(formData: FormData) {
   const sessao = await exigirUsuario();
   if (!sessao) return;

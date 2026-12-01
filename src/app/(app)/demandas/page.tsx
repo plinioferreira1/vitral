@@ -5,8 +5,9 @@ import { CabecalhoPagina } from "@/components/cabecalho-pagina";
 import { CARD_CLASS, INPUT_CLASS, PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/ui/styles";
 import { createClient } from "@/lib/supabase/server";
 import { getUsuarioAtual } from "@/lib/usuario-atual";
-import { criarDemanda, criarRecorrenciaDemanda, alternarRecorrenciaDemanda, marcarNotificacaoDemandaLida, criarCategoriaDemanda, alternarCategoriaDemanda } from "./actions";
+import { criarDemanda, criarRecorrenciaDemanda, alternarRecorrenciaDemanda, marcarNotificacaoDemandaLida, criarCategoriaDemanda, alternarCategoriaDemanda, concluirDemandaKanban } from "./actions";
 import { DitadoDemandas } from "./ditado-demandas";
+import { BotaoEnviar } from "@/components/botao-enviar";
 import { NotificacoesPush } from "./notificacoes-push";
 
 type Situacao = "pendente"|"em_andamento"|"aguardando"|"bloqueada"|"concluida";
@@ -66,7 +67,7 @@ export default async function DemandasPage({searchParams}:{
   const nomes=new Map(equipe.map(u=>[u.id,u.nome]));
   const agora=hojeSP();
   const buscar=(sp.q??"").trim().toLocaleLowerCase("pt-BR");
-  const statusValido=Object.prototype.hasOwnProperty.call(LABEL,sp.status??"") ? sp.status! : "";
+  const statusValido=sp.status==="todas"?"todas":Object.prototype.hasOwnProperty.call(LABEL,sp.status??"") ? sp.status! : "";
   const escopo=sp.escopo==="minhas"||!gestor?"minhas":"todas";
   const prazoFiltro=["atrasadas","hoje","futuras","sem_prazo"].includes(sp.prazo??"")?sp.prazo??"":"";
   const universo=tarefas.filter(d=>escopo!=="minhas"||d.responsavel_id===user.id);
@@ -78,7 +79,7 @@ export default async function DemandasPage({searchParams}:{
   };
   const prioridadePeso:Record<string,number>={urgente:0,alta:1,normal:2,baixa:3};
   const filtradas=universo
-    .filter(d=>!statusValido||d.status===statusValido)
+    .filter(d=>statusValido==="todas"||(statusValido?d.status===statusValido:d.status!=="concluida"))
     .filter(d=>!categoriaFiltro||d.categoria_id===categoriaFiltro)
     .filter(d=>!prazoFiltro||(d.status!=="concluida"&&(
       prazoFiltro==="atrasadas"?!!d.prazo&&d.prazo<agora:
@@ -119,29 +120,41 @@ export default async function DemandasPage({searchParams}:{
     const status=d.status as Situacao;
     const atrasada=!!d.prazo&&d.prazo<agora&&status!=="concluida";
     const venceHoje=d.prazo===agora&&status!=="concluida";
-    return <Link key={d.id} href={"/demandas/"+d.id}
-      aria-label={"Abrir demanda "+d.titulo+" de "+(nomes.get(d.responsavel_id)??"colaborador")}
-      className={CARD_CLASS+" block space-y-3 transition hover:border-brand/40 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-brand "+(compacto?"p-3":"p-4")+(atrasada?" border-rose-200":"")}>
+    const href="/demandas/"+d.id;
+    const podeConcluir=compacto && status!=="concluida" && (gestor || d.responsavel_id===user.id);
+    return <div key={d.id}
+      className={CARD_CLASS+" space-y-3 transition hover:border-brand/40 hover:shadow-sm "+(compacto?"p-3":"p-4")+(atrasada?" border-rose-200":"")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className={"rounded-md px-2 py-1 text-xs font-semibold "+(estiloStatus[status]??"bg-background text-ink")}>{LABEL[status]??d.status}</span>
         <span className={"text-xs font-semibold "+(atrasada?"text-rose-700":venceHoje?"text-amber-700":"text-ink-muted")}>
           {atrasada?"Vencida · ":venceHoje?"Vence hoje · ":"Prazo: "}{fmt(d.prazo)}
         </span>
       </div>
-      <h3 className="text-sm font-semibold leading-6 text-ink">{d.titulo}</h3>
+      <h3 className="text-sm font-semibold leading-6 text-ink">
+        <Link href={href} className="rounded-sm hover:text-brand hover:underline focus-visible:outline-2 focus-visible:outline-brand">{d.titulo}</Link>
+      </h3>
       <span className="inline-flex rounded-md border border-border bg-background px-2 py-1 text-xs font-medium text-ink-muted">
         {nomesCategoria.get(d.categoria_id??"")??"Sem categoria"}
       </span>
       {d.descricao&&<p className="line-clamp-2 text-xs leading-5 text-ink-muted">{d.descricao}</p>}
-      <div className="flex items-center justify-between gap-2 border-t border-border/70 pt-3 text-xs text-ink-muted">
-        {compacto
-          ?<span className="text-xs text-ink-muted">Abrir demanda</span>
-          :<span>Responsável: <strong className="text-ink">{nomes.get(d.responsavel_id)??"Colaborador"}</strong></span>}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3 text-xs text-ink-muted">
+        <span>{!compacto&&<>Responsável: <strong className="text-ink">{nomes.get(d.responsavel_id)??"Colaborador"}</strong></>}</span>
         <span className={"rounded-lg px-2 py-1 text-xs font-semibold "+(coresPrioridade[d.prioridade]??coresPrioridade.normal)}>
           {PRIORIDADE[d.prioridade]??d.prioridade}
         </span>
       </div>
-    </Link>;
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link href={href} className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-semibold text-brand hover:underline">
+          Abrir demanda
+        </Link>
+        {podeConcluir && <form action={concluirDemandaKanban} className="ml-auto">
+          <input type="hidden" name="demanda_id" value={d.id}/>
+          <BotaoEnviar className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 text-xs font-semibold text-emerald-800 hover:bg-emerald-100" textoEnviando="Concluindo…">
+            <CheckCircle2 size={16}/> Concluir
+          </BotaoEnviar>
+        </form>}
+      </div>
+    </div>;
   };
   return <main className="w-full min-w-0 space-y-5">
     <CabecalhoPagina titulo="Central de Demandas"
@@ -316,6 +329,7 @@ export default async function DemandasPage({searchParams}:{
         <h2 className="text-lg font-semibold text-ink">Acompanhamento</h2>
         <div className="flex flex-wrap items-center gap-2">
           <span className="mr-1 text-xs text-ink-muted">{filtradas.length} exibidas · até 250 registros recentes</span>
+          <Link href={"/demandas?" + new URLSearchParams({status:"concluida",modo, ...(gestor&&escopo==="minhas"?{escopo:"minhas"}:{})}).toString()} className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-brand hover:bg-background hover:underline">Ver concluídas ({contagens.concluidas})</Link>
           <div className="flex items-center rounded-lg border border-border bg-surface p-1" role="group" aria-label="Modo de visualização">
             <Link href={modoLink("kanban")} aria-current={modo==="kanban"?"page":undefined}
               className={"inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-xs font-semibold "+(modo==="kanban"?"bg-brand text-white":"text-ink-muted hover:bg-background")}>
@@ -347,7 +361,8 @@ export default async function DemandasPage({searchParams}:{
         </label>
         <label className="text-xs font-medium text-ink-muted">Situação
           <select name="status" defaultValue={statusValido} className={`${INPUT_CLASS} mt-1`}>
-            <option value="">Todas</option>
+            <option value="">Em aberto (padrão)</option>
+            <option value="todas">Todas, inclusive concluídas</option>
             {Object.entries(LABEL).map(([value,label])=><option key={value} value={value}>{label}</option>)}
           </select>
         </label>
