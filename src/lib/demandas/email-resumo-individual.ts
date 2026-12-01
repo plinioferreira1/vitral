@@ -4,7 +4,7 @@ import { montarHtmlResumoMatutino } from "@/lib/resumo-matutino";
 import { enviarEmail } from "@/lib/email";
 import { layoutEmailSacra, botaoEmailSacra, escaparHtmlEmail, EMAIL_SACRA } from "@/lib/email-layout-sacra";
 
-const SITE = "https://usevitral.site";
+const SITE = "https://vitral.sacraimoveis.com.br";
 const diaBrasil = () => {
   const partes = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit",
