@@ -13,7 +13,7 @@ Fora do escopo (frente ChatGPT): Financeiro/conciliação, comissões, RLS/segur
 | 1 — Negociações | Concluída |
 | 2 — Onboarding e Ajuda | Concluída |
 | 3 — UX/UI e navegação | Concluída |
-| Entrega (PR) | Aberta (ver final) |
+| Entrega (PR) | Aberto: https://github.com/plinioferreira1/vitral/pull/102 (sem merge, sem deploy) |
 
 ## Atividades concluídas
 
