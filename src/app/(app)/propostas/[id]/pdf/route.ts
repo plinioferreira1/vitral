@@ -44,9 +44,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     segundo_proponente: { nome: string; cpf_cnpj: string | null } | null;
   };
 
-  if (p.status !== "assinado") {
-    return new Response("Essa proposta ainda não foi assinada.", { status: 400 });
+  if (p.status === "cancelado") {
+    return new Response("Esta proposta está cancelada.", { status: 400 });
   }
+  const assinada = p.status === "assinado";
 
   const { data: condicoes } = await supabase
     .from("carta_proposta_condicoes")
@@ -169,10 +170,16 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     escreverParagrafo(`Observações: ${p.observacoes}`, { espacoDepois: 10 });
   }
 
-  escreverParagrafo(
-    "A presente proposta, sendo assinada eletronicamente pelas partes por meio de assinatura eletrônica simples (identificação por nome declarado, assinatura manuscrita digitalizada, data, hora e endereço IP de acesso registrados no momento da assinatura), possui validade jurídica nos termos do art. 10, §2º, da MP 2.200-2/2001, que reconhece a validade de assinaturas eletrônicas entre partes que consintam em utilizá-las como meio de prova.",
-    { tamanho: 9, espacoDepois: 16 }
-  );
+  if (assinada) {
+    escreverParagrafo(
+      "A presente proposta, sendo assinada eletronicamente pelas partes por meio de assinatura eletrônica simples (identificação por nome declarado, assinatura manuscrita digitalizada, data, hora e endereço IP de acesso registrados no momento da assinatura), possui validade jurídica nos termos do art. 10, §2º, da MP 2.200-2/2001, que reconhece a validade de assinaturas eletrônicas entre partes que consintam em utilizá-las como meio de prova.",
+      { tamanho: 9, espacoDepois: 16 }
+    );
+  } else {
+    escreverParagrafo("PROPOSTA NÃO ASSINADA — via para apresentação ao cliente.", {
+      tamanho: 9, negrito: true, espacoDepois: 16,
+    });
+  }
 
   escreverParagrafo(`Brasília, ${dataExtenso(p.criado_em)}.`, { espacoDepois: 24 });
 
@@ -180,7 +187,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   for (const s of signatarios ?? []) {
     novaPaginaSeNecessario(120);
 
-    if (s.assinatura_imagem) {
+    if (assinada && s.assinatura_imagem) {
       try {
         const base64 = s.assinatura_imagem.split(",")[1] ?? s.assinatura_imagem;
         const bytes = Uint8Array.from(Buffer.from(base64, "base64"));
@@ -202,9 +209,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     });
     y -= 14;
 
-    escreverParagrafo((s.nome_digitado ?? "—").toUpperCase(), { tamanho: 9.5, negrito: true, espacoDepois: 2 });
+    escreverParagrafo((assinada ? (s.nome_digitado ?? "—") : (s.ordem === 2 ? (p.segundo_proponente?.nome ?? s.nome_esperado) : nomeProponente)).toUpperCase(), { tamanho: 9.5, negrito: true, espacoDepois: 2 });
     escreverParagrafo(s.nome_esperado, { tamanho: 8.5, espacoDepois: 2 });
-    if (s.assinado_em) {
+    if (assinada && s.assinado_em) {
       escreverParagrafo(
         `Assinado eletronicamente em ${new Date(s.assinado_em).toLocaleString("pt-BR", {
           timeZone: "America/Sao_Paulo",
@@ -221,7 +228,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   return new Response(new Uint8Array(pdfBytes), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename="carta-proposta-${id}.pdf"`,
+      "Content-Disposition": `inline; filename="carta-proposta-${id}${assinada ? "-assinada" : "-nao-assinada"}.pdf"`,
     },
   });
 }
