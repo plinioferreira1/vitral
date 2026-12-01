@@ -8,7 +8,7 @@ const hojeBrasilia=()=>{
 };
 /** Primeiro dia útil do mês, seguindo o calendário financeiro do DF. */
 export function primeiroDiaUtilDoMes(mes:string):string{
- if(!/^\\d{4}-(0[1-9]|1[0-2])$/.test(mes)) throw new Error("Mês inválido");
+ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) throw new Error("Mês inválido");
  return proximoDiaUtilFinanceiro(mes+"-01");
 }
 
