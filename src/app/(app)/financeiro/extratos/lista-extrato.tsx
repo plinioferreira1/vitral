@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { BotaoEnviar } from "@/components/botao-enviar";
 import { BuscaOpcaoFinanceira } from "@/components/financeiro/busca-opcao";
+import { SelecaoPesquisavel } from "@/components/ui/selecao-pesquisavel";
 import { BotaoComConfirmacao } from "@/components/botao-com-confirmacao";
 import { CARD_CLASS, INPUT_CLASS, PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/ui/styles";
 import { descricaoSugerida, sugestoes, triagemConciliacao, type LancamentoAberto } from "@/lib/financeiro/extrato";
@@ -63,15 +64,13 @@ export function ListaExtrato({
   const podemMarcar = visiveis.filter(l=>elegiveis.some(e=>e.id===l.id));
   const revisarTotal = linhas.filter(l=>l.status==="pendente" && triagens.get(l.id)?.situacao!=="sem_correspondencia").length;
 
-  const porDia = useMemo(() => {
-    const grupos: { data: string; itens: LinhaTela[] }[] = [];
-    for (const l of visiveis) {
-      const ultimo = grupos.at(-1);
-      if (ultimo?.data === l.data) ultimo.itens.push(l);
-      else grupos.push({ data: l.data, itens: [l] });
-    }
-    return grupos;
-  }, [visiveis]);
+  // Agrupamento barato, sem memoização sobre "visiveis" recriado no render.
+  const porDia: { data: string; itens: LinhaTela[] }[] = [];
+  for (const l of visiveis) {
+    const ultimo = porDia.at(-1);
+    if (ultimo?.data === l.data) ultimo.itens.push(l);
+    else porDia.push({ data: l.data, itens: [l] });
+  }
 
   if (!linhas.some(l=>l.status===status)) {
     return (
@@ -126,8 +125,11 @@ export function ListaExtrato({
               {marcadasValidas.length===podemMarcar.length&&podemMarcar.length>0?"desmarcar":"marcar elegíveis"}
             </button>
           </div>
-          <BuscaOpcaoFinanceira name="unidade_id" label="Empresa *" options={unidades}
-            placeholder="Pesquisar empresa..." emptyLabel="Escolha uma empresa" />
+          <div className="min-w-0">
+            <label htmlFor="extrato-lote-empresa" className="mb-1 block text-xs font-medium text-ink-muted">Empresa *</label>
+            <SelecaoPesquisavel id="extrato-lote-empresa" name="unidade_id" label="Empresa"
+              opcoes={unidades} obrigatorio vazio="Escolha uma empresa" placeholder="Pesquisar empresa..." />
+          </div>
           <BuscaOpcaoFinanceira name="categoria_despesa_id" label="Categoria das despesas"
             options={categorias.filter(c=>c.tipo==="despesa")}
             placeholder="Pesquisar categoria..." emptyLabel="Sem categoria" />
@@ -331,7 +333,7 @@ function Tratar({
                           {s?.nome && " · nome parecido"}
                         </span>
                       </span>
-                      <span className="num shrink-0 text-sm font-semibold text-ink">{brl(a.saldoCentavos)}</span>
+                      <span className={"num shrink-0 text-sm font-semibold "+(a.tipo==="despesa"?"text-rose-700":"text-emerald-700")}>{brl(a.saldoCentavos)}</span>
                     </label>
                   </li>
                 );
@@ -340,7 +342,7 @@ function Tratar({
           )}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className={`text-sm ${escolhidos.size && !fecha ? "text-amber-700" : "text-ink-muted"}`}>
-              Escolhido: <span className="num font-semibold">{brl(soma)}</span> de <span className="num">{brl(Math.abs(linha.valorCentavos))}</span>
+              Escolhido: <span className={"num font-semibold "+(tipo==="despesa"?"text-rose-700":"text-emerald-700")}>{brl(soma)}</span> de <span className={"num "+(tipo==="despesa"?"text-rose-700":"text-emerald-700")}>{brl(Math.abs(linha.valorCentavos))}</span>
               {escolhidos.size > 0 && !fecha && " · a soma precisa bater exatamente"}
             </p>
             <BotaoEnviar disabled={!fecha} className={PRIMARY_BUTTON_CLASS}>Conciliar</BotaoEnviar>
@@ -361,8 +363,11 @@ function Tratar({
             <span className="mb-1 block text-xs font-medium text-ink-muted">Descrição *</span>
             <input name="descricao" required defaultValue={descricaoSugerida(linha.descricao)} className={INPUT_CLASS} />
           </label>
-          <BuscaOpcaoFinanceira name="unidade_id" label="Empresa *" options={unidades}
-            placeholder="Pesquisar empresa..." emptyLabel="Escolha uma empresa" />
+          <div className="min-w-0">
+            <label htmlFor={"extrato-empresa-"+linha.id} className="mb-1 block text-xs font-medium text-ink-muted">Empresa *</label>
+            <SelecaoPesquisavel id={"extrato-empresa-"+linha.id} name="unidade_id" label="Empresa"
+              opcoes={unidades} obrigatorio vazio="Escolha uma empresa" placeholder="Pesquisar empresa..." />
+          </div>
           <BuscaOpcaoFinanceira name="categoria_id" label="Categoria"
             options={categorias.filter(c=>c.tipo===tipo)}
             placeholder="Pesquisar categoria..." emptyLabel="Sem categoria" />
