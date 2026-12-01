@@ -1,12 +1,14 @@
 name: Verificação do código
 
-# Roda a cada envio e a cada pull request. Se algum passo falhar, o
-# GitHub marca o commit com um X vermelho — sinal para corrigir antes
-# que o problema chegue às pessoas que usam o Vitral.
+# Roda em alterações da main e em PRs para main. Evita executar duas
+# verificações idênticas a cada commit de uma branch com PR aberto, o que
+# gerava notificações redundantes para a equipe. Para testar uma branch
+# sem PR, use workflow_dispatch.
 on:
   push:
-    branches: ["**"]
+    branches: [main]
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
