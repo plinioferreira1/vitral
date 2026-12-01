@@ -200,6 +200,7 @@ export default async function DemandasPage({searchParams}:{
             <option value="diaria">Todos os dias</option>
             <option value="semanal">Toda semana</option>
             <option value="mensal">Todo mês</option>
+             <option value="mensal_primeiro_dia_util">Primeiro dia útil de cada mês</option>
           </select>
         </label>
         <label className="text-xs font-medium text-ink-muted">Primeira ocorrência *
@@ -217,8 +218,8 @@ export default async function DemandasPage({searchParams}:{
       <div className="mt-4 space-y-2">
         {(rRotinas.data??[]).map(rotina=><div key={rotina.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-3">
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-ink">{rotina.titulo}</p>
-            <p className="mt-1 text-xs text-ink-muted">{nomes.get(rotina.responsavel_id)??"Colaborador"} · {nomesCategoria.get(rotina.categoria_id??"")??"Sem categoria"} · {rotina.periodicidade} · Próxima: {fmt(rotina.proxima_data)}</p>
+            <p className="text-sm font-semibold text-ink">{rotina.titulo.replaceAll("{{mes_anterior}}","mês anterior")}</p>
+            <p className="mt-1 text-xs text-ink-muted">{nomes.get(rotina.responsavel_id)??"Colaborador"} · {nomesCategoria.get(rotina.categoria_id??"")??"Sem categoria"} · {rotina.periodicidade==="mensal_primeiro_dia_util"?"Primeiro dia útil mensal":rotina.periodicidade} · Próxima: {fmt(rotina.proxima_data)}</p>
           </div>
           <form action={alternarRecorrenciaDemanda}>
             <input type="hidden" name="recorrencia_id" value={rotina.id}/>

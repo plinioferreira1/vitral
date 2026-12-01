@@ -3,7 +3,7 @@
 import { avisar } from "@/lib/aviso";
 import type { TablesInsert } from "@/lib/database.types";
 import { saldoEmAberto } from "@/lib/financeiro/baixa";
-import { conferirConciliacao, descricaoSugerida, ErroExtrato, lerOFX } from "@/lib/financeiro/extrato";
+import { conferirConciliacao, descricaoSugerida, ErroExtrato, lerOFX, triagemConciliacao, type LancamentoAberto } from "@/lib/financeiro/extrato";
 import { createClient } from "@/lib/supabase/server";
 import { exigirUsuario, GESTORES } from "@/lib/usuario-atual";
 import { revalidatePath } from "next/cache";
@@ -165,6 +165,30 @@ async function criarLancamentoDaLinha(
   return true;
 }
 
+/** Consulta as opções antes de criar títulos, sem tocar nos recebimentos. */
+async function lancamentosParaTriagem(supabase: Supabase, tenantId: string): Promise<LancamentoAberto[] | null> {
+  const { data, error } = await supabase
+    .from("financeiro_lancamentos")
+    .select("id,tipo,descricao,valor,vencimento,financeiro_pessoas(nome),financeiro_baixas(valor)")
+    .eq("tenant_id",tenantId)
+    .in("status",["pendente","pago_parcial"])
+    .order("vencimento",{ascending:false}).limit(3000);
+  if (error) return null;
+  return (data ?? []).map(l => ({
+    id:l.id, tipo:l.tipo, descricao:l.descricao,
+    pessoa:(l.financeiro_pessoas as {nome?:string}|null)?.nome??null,
+    vencimento:l.vencimento,
+    saldoCentavos:centavos(saldoEmAberto(Number(l.valor),(l.financeiro_baixas as {valor:number}[]|null)??[])),
+  })).filter(l=>l.saldoCentavos>0);
+}
+
+async function empresaValida(supabase:Supabase,tenantId:string,unidadeId:string) {
+  if (!unidadeId) return false;
+  const { data,error } = await supabase.from("financeiro_unidades").select("id")
+    .eq("id",unidadeId).eq("tenant_id",tenantId).maybeSingle();
+  return Boolean(data&&!error);
+}
+
 async function categoriaValida(supabase: Supabase, tenantId: string, categoriaId: string) {
   if (!categoriaId) return null;
   const { data } = await supabase.from("financeiro_categorias").select("id, tipo").eq("id", categoriaId).eq("tenant_id", tenantId).maybeSingle();
@@ -183,7 +207,27 @@ export async function criarDaLinha(fd: FormData) {
     await avisar("erro", "Informe a descrição e a empresa do lançamento.");
     return;
   }
-  const categoria = await categoriaValida(supabase, sessao.tenantId, texto(fd, "categoria_id"));
+  if (!(await empresaValida(supabase,sessao.tenantId,unidadeId))) {
+    await avisar("erro","A empresa escolhida não foi encontrada.");
+    return;
+  }
+  const categoriaEscolhida=texto(fd,"categoria_id");
+  const categoria = await categoriaValida(supabase, sessao.tenantId, categoriaEscolhida);
+  if(categoriaEscolhida&&!categoria){
+    await avisar("erro","A categoria escolhida não foi encontrada.");
+    return;
+  }
+  const {data:previa}=await supabase.from("financeiro_extrato_linhas")
+    .select("id,data,valor,descricao").eq("id",linhaId)
+    .eq("tenant_id",sessao.tenantId).eq("status","pendente").maybeSingle();
+  if(!previa){await avisar("erro","Esta linha não está mais pendente.");return;}
+  const opcoes=await lancamentosParaTriagem(supabase,sessao.tenantId);
+  if(!opcoes){await avisar("erro","Não foi possível conferir os lançamentos existentes. Tente novamente.");return;}
+  const triagem=triagemConciliacao({data:previa.data,valorCentavos:centavos(previa.valor),descricao:previa.descricao},opcoes);
+  if(triagem.situacao!=="sem_correspondencia"&&texto(fd,"confirmar_criacao")!=="sim"){
+    await avisar("erro",triagem.motivo+". Revise a linha e confirme conscientemente antes de criar outro lançamento.");
+    return;
+  }
   const linha = await reservarLinha(supabase, sessao.tenantId, linhaId, sessao.userId);
   if (!linha) {
     await avisar("erro", "Esta linha já foi tratada.");
@@ -205,33 +249,65 @@ export async function criarDaLinha(fd: FormData) {
   revalidarFinanceiro();
 }
 
-/** Cria lançamentos para várias linhas marcadas de uma vez, com a descrição sugerida de cada uma. */
+/** Criação assistida: somente linhas sem correspondência evidente e com confirmação expressa. */
 export async function criarEmLote(fd: FormData) {
   const sessao = await exigirUsuario(GESTORES);
   if (!sessao) return;
   const supabase = await createClient();
-  const ids = [...new Set(fd.getAll("linha_id").map(String).filter(Boolean))].slice(0, 200);
-  const unidadeId = texto(fd, "unidade_id");
-  if (!ids.length || !unidadeId) {
-    await avisar("erro", ids.length ? "Escolha a empresa dos lançamentos." : "Marque as linhas que viram lançamento.");
+  const ids = [...new Set(fd.getAll("linha_id").map(String).filter(Boolean))];
+  const unidadeId = texto(fd,"unidade_id");
+  if(!ids.length||ids.length>60){
+    await avisar("erro","Escolha de 1 a 60 movimentos para revisar por lote.");
     return;
   }
-  const categoria = await categoriaValida(supabase, sessao.tenantId, texto(fd, "categoria_id"));
-  let feitas = 0;
-  for (const id of ids) {
-    const linha = await reservarLinha(supabase, sessao.tenantId, id, sessao.userId);
-    if (!linha) continue;
-    const tipo = Number(linha.valor) > 0 ? "receita" : "despesa";
-    const ok = await criarLancamentoDaLinha(supabase, sessao, linha, {
-      descricao: descricaoSugerida(linha.descricao),
-      unidadeId,
-      categoriaId: categoria && categoria.tipo === tipo ? categoria.id : null,
-    });
-    if (ok) feitas++;
-    else await liberarLinha(supabase, id);
+  if(texto(fd,"confirmar_lote")!=="sim"){
+    await avisar("erro","Confirme que conferiu os movimentos antes de criar os lançamentos.");
+    return;
   }
-  await avisar(feitas === ids.length ? "sucesso" : "erro",
-    feitas === ids.length ? `${feitas} lançamento(s) criados e conciliados.` : `${feitas} de ${ids.length} linhas viraram lançamento; as demais continuam pendentes.`);
+  if (!(await empresaValida(supabase,sessao.tenantId,unidadeId))){
+    await avisar("erro","Escolha uma empresa válida para os lançamentos.");return;
+  }
+  const [categorias,abertos,{data:linhas,error:erroLinhas}]=await Promise.all([
+    Promise.all(["receita","despesa"].map(async tipo=>{
+      const id=texto(fd,"categoria_"+tipo+"_id");
+      const cat=await categoriaValida(supabase,sessao.tenantId,id);
+      return {tipo,id,categoria:cat};
+    })),
+    lancamentosParaTriagem(supabase,sessao.tenantId),
+    supabase.from("financeiro_extrato_linhas").select("id,data,valor,descricao")
+      .eq("tenant_id",sessao.tenantId).eq("status","pendente").in("id",ids)
+  ]);
+  if(!abertos||erroLinhas){
+    await avisar("erro","Não foi possível conferir os lançamentos e extratos. Nenhum lançamento foi criado.");return;
+  }
+  if(categorias.some(c=>c.id&&(!c.categoria||c.categoria.tipo!==c.tipo))){
+    await avisar("erro","A categoria de receita ou despesa é inválida. Nenhum lançamento foi criado.");return;
+  }
+  const catPorTipo=new Map(categorias.map(c=>[c.tipo,c.categoria?.id??null]));
+  const mapa=new Map((linhas??[]).map(l=>[l.id,l]));
+  let feitas=0,revisao=0,indisponiveis=0,falhas=0;
+  for(const id of ids){
+    const previa=mapa.get(id);
+    if(!previa){indisponiveis++;continue;}
+    const triagem=triagemConciliacao({
+      data:previa.data,valorCentavos:centavos(previa.valor),descricao:previa.descricao
+    },abertos);
+    if(triagem.situacao!=="sem_correspondencia"){revisao++;continue;}
+    const linha=await reservarLinha(supabase,sessao.tenantId,id,sessao.userId);
+    if(!linha){indisponiveis++;continue;}
+    const tipo=Number(linha.valor)>0?"receita":"despesa";
+    const ok=await criarLancamentoDaLinha(supabase,sessao,linha,{
+      descricao:descricaoSugerida(linha.descricao),unidadeId,
+      categoriaId:catPorTipo.get(tipo)??null,
+    });
+    if(ok)feitas++;
+    else {falhas++;await liberarLinha(supabase,id);}
+  }
+  const msg=`${feitas} lançamento(s) criados e conciliados.`
+    + (revisao?` ${revisao} separados para revisão individual.`:"")
+    + (indisponiveis?` ${indisponiveis} não estavam mais disponíveis.`:"")
+    + (falhas?` ${falhas} falharam e continuam pendentes.`:"");
+  await avisar(falhas||revisao||indisponiveis?"erro":"sucesso",msg);
   revalidarFinanceiro();
 }
 

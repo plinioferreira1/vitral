@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { BotaoEnviar } from "@/components/botao-enviar";
 import { BotaoComConfirmacao } from "@/components/botao-com-confirmacao";
 import { CARD_CLASS, INPUT_CLASS, PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/ui/styles";
-import { descricaoSugerida, sugestoes, type LancamentoAberto } from "@/lib/financeiro/extrato";
+import { descricaoSugerida, sugestoes, triagemConciliacao, type LancamentoAberto } from "@/lib/financeiro/extrato";
 import { conciliarLinha, criarDaLinha, criarEmLote, desfazerLinha, ignorarLinha, transferirDaLinha } from "./actions";
 
 export type LinhaTela = {
@@ -43,9 +43,24 @@ export function ListaExtrato({
 }) {
   const [aberta, setAberta] = useState<string | null>(null);
   const [marcadas, setMarcadas] = useState<Set<string>>(new Set());
+  const [buscaLinhas, setBuscaLinhas] = useState("");
+  const [filtro, setFiltro] = useState<"todas"|"correspondencia"|"revisar"|"sem_correspondencia">("todas");
+  const [confirmouLote, setConfirmouLote] = useState(false);
   const pendentes = status === "pendente";
-  const visiveis = linhas.filter((l) => l.status === status);
-  const marcadasValidas = [...marcadas].filter((id) => visiveis.some((l) => l.id === id));
+  const triagens = useMemo(() => new Map(linhas.map(l => [l.id, triagemConciliacao(l, abertos)])), [linhas, abertos]);
+  const elegiveis = linhas.filter(l => l.status === "pendente" && triagens.get(l.id)?.situacao === "sem_correspondencia");
+  const visiveis = linhas.filter(l => {
+    if (l.status !== status) return false;
+    if (pendentes && filtro !== "todas" && triagens.get(l.id)?.situacao !== filtro) return false;
+    const t = buscaLinhas.trim().toLocaleLowerCase("pt-BR");
+    return !t || (descricaoSugerida(l.descricao)+" "+l.descricao+" "+l.data+" "+(l.valorCentavos/100).toFixed(2).replace(".",",")).toLocaleLowerCase("pt-BR").includes(t);
+  });
+  const marcadasValidas = [...marcadas].filter(id=>visiveis.some(l=>l.id===id) && elegiveis.some(l=>l.id===id));
+  const selecionadas = visiveis.filter(l=>marcadasValidas.includes(l.id));
+  const totalReceitas = selecionadas.filter(l=>l.valorCentavos>0).reduce((s,l)=>s+l.valorCentavos,0);
+  const totalDespesas = selecionadas.filter(l=>l.valorCentavos<0).reduce((s,l)=>s+Math.abs(l.valorCentavos),0);
+  const podemMarcar = visiveis.filter(l=>elegiveis.some(e=>e.id===l.id));
+  const revisarTotal = linhas.filter(l=>l.status==="pendente" && triagens.get(l.id)?.situacao!=="sem_correspondencia").length;
 
   const porDia = useMemo(() => {
     const grupos: { data: string; itens: LinhaTela[] }[] = [];
@@ -57,7 +72,7 @@ export function ListaExtrato({
     return grupos;
   }, [visiveis]);
 
-  if (!visiveis.length) {
+  if (!linhas.some(l=>l.status===status)) {
     return (
       <p className={`${CARD_CLASS} p-8 text-center text-sm text-ink-muted`}>
         {pendentes ? "Tudo conciliado nesta conta e período." : "Nenhuma linha nesta situação."}
@@ -76,50 +91,87 @@ export function ListaExtrato({
   return (
     <div className="space-y-4">
       {pendentes && (
-        <form
-          action={async (fd) => {
-            await criarEmLote(fd);
-            setMarcadas(new Set());
-          }}
-          className={`${CARD_CLASS} grid gap-3 p-4 sm:grid-cols-[auto_1fr_1fr_auto] sm:items-end`}
-        >
-          {marcadasValidas.map((id) => (
-            <input key={id} type="hidden" name="linha_id" value={id} />
-          ))}
-          <p className="text-sm text-ink sm:pb-3">
+        <div className={CARD_CLASS + " space-y-3 p-3 sm:p-4"}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-ink-muted">
+              <strong className="text-ink">{elegiveis.length}</strong> sem correspondência evidente ·
+              <strong className="ml-1 text-amber-700">{revisarTotal}</strong> para conferência individual
+            </p>
+            <p className="text-xs text-ink-muted">Sugestões não geram baixas automaticamente</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <input value={buscaLinhas} onChange={e=>setBuscaLinhas(e.target.value)}
+              placeholder="Buscar no extrato por nome, data ou valor"
+              aria-label="Buscar movimentos do extrato" className={INPUT_CLASS + " min-w-48 flex-1"}/>
+            <select value={filtro} onChange={e=>{setFiltro(e.target.value as typeof filtro);setMarcadas(new Set());setConfirmouLote(false);}}
+              aria-label="Filtrar conciliação" className={INPUT_CLASS + " w-auto min-w-44"}>
+              <option value="todas">Todas as pendentes</option>
+              <option value="correspondencia">Possível lançamento existente</option>
+              <option value="revisar">Precisa de revisão</option>
+              <option value="sem_correspondencia">Sem correspondência evidente</option>
+            </select>
+          </div>
+        </div>
+      )}
+      {pendentes && (
+        <form action={async fd=>{await criarEmLote(fd);setMarcadas(new Set());setConfirmouLote(false);}}
+          className={CARD_CLASS + " grid gap-3 p-4 sm:grid-cols-[auto_1fr_1fr_auto] sm:items-end"}>
+          {marcadasValidas.map(id=><input key={id} type="hidden" name="linha_id" value={id}/>)}
+          <div className="text-sm text-ink">
             <span className="num font-semibold">{marcadasValidas.length}</span> marcada(s)
-            <button
-              type="button"
-              onClick={() => setMarcadas(marcadasValidas.length === visiveis.length ? new Set() : new Set(visiveis.map((l) => l.id)))}
-              className="ml-2 text-xs font-medium text-brand hover:underline"
-            >
-              {marcadasValidas.length === visiveis.length ? "desmarcar" : "marcar todas"}
+            <button type="button" disabled={!podemMarcar.length}
+              onClick={()=>{setMarcadas(marcadasValidas.length===podemMarcar.length?new Set():new Set(podemMarcar.map(l=>l.id)));setConfirmouLote(false);}}
+              className="ml-2 text-xs font-medium text-brand hover:underline disabled:opacity-40">
+              {marcadasValidas.length===podemMarcar.length&&podemMarcar.length>0?"desmarcar":"marcar elegíveis"}
             </button>
-          </p>
+          </div>
           <label className="block">
             <span className="mb-1 block text-xs font-medium text-ink-muted">Empresa *</span>
             <select name="unidade_id" required defaultValue="" className={INPUT_CLASS}>
               <option value="" disabled>Escolha</option>
-              {unidades.map((u) => <option key={u.id} value={u.id}>{u.nome}</option>)}
+              {unidades.map(u=><option key={u.id} value={u.id}>{u.nome}</option>)}
             </select>
           </label>
           <label className="block">
-            <span className="mb-1 block text-xs font-medium text-ink-muted">Categoria (só nas linhas do mesmo tipo)</span>
-            <select name="categoria_id" defaultValue="" className={INPUT_CLASS}>
+            <span className="mb-1 block text-xs font-medium text-ink-muted">Categoria das despesas</span>
+            <select name="categoria_despesa_id" defaultValue="" className={INPUT_CLASS}>
               <option value="">Sem categoria</option>
-              <optgroup label="Despesas">{categorias.filter((c) => c.tipo === "despesa").map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</optgroup>
-              <optgroup label="Receitas">{categorias.filter((c) => c.tipo === "receita").map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</optgroup>
+              {categorias.filter(c=>c.tipo==="despesa").map(c=><option key={c.id} value={c.id}>{c.nome}</option>)}
             </select>
           </label>
-          <BotaoEnviar disabled={!marcadasValidas.length} className={PRIMARY_BUTTON_CLASS}>
-            Criar lançamentos
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-ink-muted">Categoria das receitas</span>
+            <select name="categoria_receita_id" defaultValue="" className={INPUT_CLASS}>
+              <option value="">Sem categoria</option>
+              {categorias.filter(c=>c.tipo==="receita").map(c=><option key={c.id} value={c.id}>{c.nome}</option>)}
+            </select>
+          </label>
+          <div className="rounded-lg border border-border/70 bg-background/50 p-3 sm:col-span-4">
+            <p className="text-sm font-semibold text-ink">Resumo da seleção</p>
+            <div className="mt-1 flex flex-wrap gap-x-6 gap-y-1 text-xs text-ink-muted">
+              <span>Receitas: <strong className="num text-emerald-700">{brl(totalReceitas)}</strong></span>
+              <span>Despesas: <strong className="num text-ink">{brl(totalDespesas)}</strong></span>
+              <span>Saldo líquido: <strong className="num text-ink">{brl(totalReceitas-totalDespesas)}</strong></span>
+            </div>
+          </div>
+          <label className="flex items-start gap-2 text-xs text-ink-muted sm:col-span-3">
+            <input type="checkbox" name="confirmar_lote" value="sim" checked={confirmouLote}
+              onChange={e=>setConfirmouLote(e.target.checked)}
+              className="mt-0.5 size-4 shrink-0"/>
+            Conferi as movimentações selecionadas e confirmo que ainda não existem lançamentos correspondentes.
+          </label>
+          <BotaoEnviar disabled={!marcadasValidas.length||!confirmouLote} className={PRIMARY_BUTTON_CLASS}>
+            Criar {marcadasValidas.length} lançamento(s)
           </BotaoEnviar>
-          <p className="text-xs text-ink-muted sm:col-span-4">
-            Para movimentos que ainda não estão no Vitral: cada linha marcada vira um lançamento já pago, com a descrição do banco. Para ligar a um lançamento que já existe, abra a linha.
+          <p className="text-xs leading-relaxed text-ink-muted sm:col-span-4">
+            O lote inclui somente linhas sem correspondência evidente.
+            Possíveis lançamentos existentes, investimentos e transferências exigem revisão individual.
+            Cada linha aprovada cria um lançamento já pago; nenhuma linha é conciliada automaticamente.
           </p>
         </form>
       )}
 
+      {!visiveis.length&&<p className={CARD_CLASS+" p-8 text-center text-sm text-ink-muted"}>Nenhum movimento encontrado. Altere a busca ou o filtro.</p>}
       {porDia.map((g) => (
         <section key={g.data} className={CARD_CLASS}>
           <h3 className="border-b border-border/70 px-4 py-2 text-xs font-semibold capitalize text-ink-muted">{dataLonga(g.data)}</h3>
@@ -132,8 +184,10 @@ export function ListaExtrato({
                       type="checkbox"
                       aria-label="Marcar linha"
                       checked={marcadas.has(l.id)}
-                      onChange={() => alternar(l.id)}
-                      className="mt-1 size-5 shrink-0 accent-[var(--color-brand,#7c3aed)]"
+                      disabled={triagens.get(l.id)?.situacao!=="sem_correspondencia"}
+                      title={triagens.get(l.id)?.situacao==="sem_correspondencia"?"Selecionar para criação em lote":"Abrir a linha para revisar antes de criar"}
+                      onChange={() => {alternar(l.id);setConfirmouLote(false);}}
+                      className="mt-1 size-5 shrink-0 accent-[var(--color-brand,#7c3aed)] disabled:cursor-not-allowed disabled:opacity-30"
                     />
                   )}
                   <button
@@ -149,6 +203,11 @@ export function ListaExtrato({
                         {l.vinculos.length > 0 && <> · {l.vinculos.join(", ")}</>}
                         {l.nota && <> · {l.nota}</>}
                       </span>
+                      {pendentes&&triagens.get(l.id)?.situacao!=="sem_correspondencia"&&(
+                        <span className="mt-1 inline-block rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+                          {triagens.get(l.id)?.motivo}
+                        </span>
+                      )}
                     </span>
                     <span className={`num shrink-0 text-sm font-semibold ${l.valorCentavos > 0 ? "text-emerald-700" : "text-ink"}`}>
                       {brl(l.valorCentavos)}
@@ -207,7 +266,9 @@ function Tratar({
 }) {
   const tipo = linha.valorCentavos > 0 ? "receita" : "despesa";
   const sugeridos = useMemo(() => sugestoes(linha, abertos), [linha, abertos]);
-  const [modo, setModo] = useState<Modo>(sugeridos.length ? "conciliar" : "criar");
+  const triagem = useMemo(() => triagemConciliacao(linha, abertos), [linha, abertos]);
+  const [modo, setModo] = useState<Modo>(sugeridos.length ? "conciliar" : triagem.situacao==="revisar"&&outrasContas.length ? "transferir" : "criar");
+  const [confirmouCriacao, setConfirmouCriacao] = useState(false);
   const [escolhidos, setEscolhidos] = useState<Set<string>>(new Set(sugeridos[0]?.exato ? [sugeridos[0].lancamento.id] : []));
   const [busca, setBusca] = useState("");
 
@@ -301,6 +362,12 @@ function Tratar({
 
       {modo === "criar" && (
         <form action={async (fd) => { await criarDaLinha(fd); aoConcluir(); }} className="grid gap-3 lg:grid-cols-[2fr_1fr_1fr_auto] lg:items-end">
+          {triagem.situacao!=="sem_correspondencia"&&(
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 lg:col-span-4">
+              <strong>Confira antes de criar:</strong> {triagem.motivo}. Isso pode duplicar um lançamento
+              já existente ou contabilizar uma transferência como receita/despesa.
+            </div>
+          )}
           <input type="hidden" name="linha_id" value={linha.id} />
           <label className="block">
             <span className="mb-1 block text-xs font-medium text-ink-muted">Descrição *</span>
@@ -320,7 +387,15 @@ function Tratar({
               {categorias.filter((c) => c.tipo === tipo).map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
             </select>
           </label>
-          <BotaoEnviar className={PRIMARY_BUTTON_CLASS}>Criar {tipo === "receita" ? "receita" : "despesa"} paga</BotaoEnviar>
+          {triagem.situacao!=="sem_correspondencia"&&(
+            <label className="flex items-start gap-2 text-xs text-ink-muted lg:col-span-4">
+              <input type="checkbox" name="confirmar_criacao" value="sim" checked={confirmouCriacao}
+                onChange={e=>setConfirmouCriacao(e.target.checked)} className="mt-0.5 size-4 shrink-0"/>
+              Verifiquei o lançamento existente ou a natureza da movimentação e confirmo a criação de um novo.
+            </label>
+          )}
+          <BotaoEnviar disabled={triagem.situacao!=="sem_correspondencia"&&!confirmouCriacao}
+            className={PRIMARY_BUTTON_CLASS}>Criar {tipo === "receita" ? "receita" : "despesa"} paga</BotaoEnviar>
         </form>
       )}
 

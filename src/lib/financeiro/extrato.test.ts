@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { centavosDe, conferirConciliacao, conferirSaldos, descricaoSugerida, lerExtratoInter, lerOFX, sugestoes, type LancamentoAberto } from "./extrato";
+import { centavosDe, conferirConciliacao, conferirSaldos, descricaoSugerida, lerExtratoInter, lerOFX, sugestoes, triagemConciliacao, type LancamentoAberto } from "./extrato";
 
 const OFX = `OFXHEADER:100
 <OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><BANKACCTFROM><BANKID>077<ACCTID>20527527</BANKACCTFROM>
@@ -60,6 +60,23 @@ describe("conciliação", () => {
   it("sugere pelo valor exato, prioriza o nome e nunca mistura receita com despesa", () => {
     const s = sugestoes({ data: "2026-09-04", valorCentavos: -113431, descricao: 'Pagamento efetuado: "CONDOMINIO DO EDIFICIO FUSION"' }, abertos);
     expect(s.map((x) => x.lancamento.id)).toEqual(["a", "b"]);
+  });
+  it("bloqueia criação em lote quando há possível lançamento já existente", () => {
+    const linha = { data: "2026-09-04", valorCentavos: -113431, descricao: "Pagamento condomínio Fusion" };
+    const triagem = triagemConciliacao(linha, abertos);
+    expect(triagem.situacao).toBe("correspondencia");
+    expect(triagem.quantidade).toBeGreaterThan(0);
+  });
+  it("coloca aplicações, resgates e faturas em revisão individual", () => {
+    const l = (descricao: string) => triagemConciliacao({ data: "2026-09-04", valorCentavos: -250000, descricao }, []);
+    expect(l("Aplicação CDB")).toMatchObject({ situacao: "revisar" });
+    expect(l("Pagamento da fatura do cartão")).toMatchObject({ situacao: "revisar" });
+    expect(l("Resgate de aplicação")).toMatchObject({ situacao: "revisar" });
+    expect(l("Pix enviado ao fornecedor")).toMatchObject({ situacao: "sem_correspondencia" });
+  });
+  it("não considera receita candidata de despesa nem título muito antigo", () => {
+    expect(triagemConciliacao({ data: "2026-09-04", valorCentavos: 113431, descricao: "Pix recebido" }, abertos).situacao).toBe("correspondencia");
+    expect(triagemConciliacao({ data: "2026-11-04", valorCentavos: -113431, descricao: "Pagamento Novo" }, abertos).situacao).toBe("sem_correspondencia");
   });
   it("só fecha com a soma exata", () => {
     expect(conferirConciliacao(-113431, [{ tipo: "despesa", saldoCentavos: 113431 }])).toBeNull();
