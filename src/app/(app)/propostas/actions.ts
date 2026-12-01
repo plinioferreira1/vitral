@@ -42,7 +42,7 @@ async function resolverOuCriar(
 function condicoesDoFormulario(formData: FormData): { descricao: string; valor: number | null; ordem: number }[] {
   const condicoes: { descricao: string; valor: number | null; ordem: number }[] = [];
   const indices = [...formData.keys()]
-    .map((chave) => /^condicao_descricao_(\\d+)$/.exec(chave))
+    .map((chave) => /^condicao_descricao_(\d+)$/.exec(chave))
     .filter((match): match is RegExpExecArray => match !== null)
     .map((match) => Number(match[1]))
     .filter((indice) => Number.isSafeInteger(indice) && indice >= 0)
