@@ -72,7 +72,7 @@ export function TopBar({
           type="search"
           aria-label="Buscar processo, imóvel ou cliente"
           placeholder="Buscar processo, imóvel, cliente..."
-          className="w-full rounded-lg border border-border bg-background py-2.5 pl-10 pr-4 text-sm text-ink outline-none focus:border-brand focus:bg-surface focus:ring-1 focus:ring-brand"
+          className="min-h-11 w-full rounded-lg border border-border bg-background py-2.5 pl-10 pr-4 text-base text-ink outline-none focus:border-brand focus:bg-surface focus:ring-1 focus:ring-brand sm:text-sm"
         />
       </form>
 
@@ -81,6 +81,7 @@ export function TopBar({
           type="button"
           aria-label="Abrir notificações"
           aria-expanded={notificacoesAbertas}
+          aria-controls="vitral-notificacoes-painel"
           onClick={() => setNotificacoesAbertas((abertas) => !abertas)}
           className={`relative flex h-11 w-11 items-center justify-center rounded-lg border transition ${
             notificacoesAbertas
@@ -97,7 +98,7 @@ export function TopBar({
         </button>
 
         {notificacoesAbertas && (
-          <div className="fixed inset-x-4 top-20 z-50 flex max-h-[min(75dvh,560px)] flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-[390px]">
+          <div id="vitral-notificacoes-painel" role="region" aria-label="Notificações pendentes" className="fixed inset-x-3 top-[max(4.5rem,env(safe-area-inset-top))] z-50 flex max-h-[calc(100dvh-5.5rem)] flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:max-h-[min(75dvh,560px)] sm:w-[390px]">
             <div className="flex items-start justify-between gap-2 border-b border-border px-4 py-3.5">
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-ink">Notificações</p>
@@ -111,7 +112,7 @@ export function TopBar({
                 >
                   <BotaoEnviar
                     textoEnviando="Limpando…"
-                    className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-brand transition hover:bg-brand-soft"
+                    className="min-h-11 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-brand transition hover:bg-brand-soft"
                   >
                     Limpar tudo
                   </BotaoEnviar>
@@ -140,7 +141,7 @@ export function TopBar({
                       key={notificacao.id}
                       href={notificacao.href ?? `/processos/${notificacao.processoId}#etapa-${notificacao.id}`}
                       onClick={() => setNotificacoesAbertas(false)}
-                      className="flex gap-3 rounded-xl p-3 transition hover:bg-background"
+                      className="flex min-h-14 gap-3 rounded-xl p-3 transition hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
                     >
                       <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
                         atrasada
@@ -152,8 +153,8 @@ export function TopBar({
                         <Icone size={16} />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium text-ink">{notificacao.etapa}</span>
-                        <span className="mt-0.5 block truncate text-xs text-ink-muted">{notificacao.contexto}</span>
+                        <span className="block break-words text-sm font-medium text-ink">{notificacao.etapa}</span>
+                        <span className="mt-0.5 block break-words text-xs text-ink-muted">{notificacao.contexto}</span>
                         <span className={`mt-1 block text-xs font-medium ${
                           atrasada ? "text-rose-600" : venceHoje ? "text-amber-700" : "text-sky-700"
                         }`}>
