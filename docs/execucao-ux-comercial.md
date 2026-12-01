@@ -47,11 +47,11 @@ Fora do escopo (frente ChatGPT): Financeiro/conciliação, comissões, RLS/segur
 - Acessibilidade: auditoria axe-core (WCAG 2 A/AA) nas telas novas → 0 violações após ajustar o token `--ink-muted` (#78716c → #736c67, 4,4:1 → 4,74:1; paleta do Financeiro intocada) e remover transparência dos contadores.
 
 ### Pedido extra (01/12/2026) — Financeiro › Extratos / Conciliação
-Feito a pedido explícito da usuária, mesmo sendo tela da outra frente; só interface, sem mudar fluxo, ação de servidor ou regra de conciliação.
-- Empresa, Categoria das despesas e Categoria das receitas (lote) e Empresa/Categoria da criação individual viraram campos com busca (`SelecaoPesquisavel`), com "Pesquisar empresa..." / "Pesquisar categoria...", teclado (↑/↓/Enter/Esc) e o mesmo nome de campo enviado ao servidor. Empresa continua obrigatória: o navegador bloqueia o envio sem escolha (`obrigatorio` agora valida o campo visível).
-- Cores: débito/despesa em vermelho, crédito/receita em verde (lista do extrato, resumo da seleção, lançamentos em aberto e "Escolhido: X de Y"); saldo líquido verde/vermelho/neutro pelo sinal; saldos do banco e do Vitral em vermelho só quando negativos. O card "Diferença" manteve amarelo/verde (indica se fechou). Regra em `src/lib/cor-valor.ts` (com teste).
-- Corrigido de passagem o erro de lint já existente na `main` neste arquivo (memoização do agrupamento por dia).
-- Verificado: typecheck, 684 testes, build; prévia com dados fictícios (validação, teclado, cores, axe sem violações, celular sem rolagem lateral).
+Implementado aqui e, em paralelo, publicado pela outra frente na `main` (commit `1e9887c`, com `BuscaOpcaoFinanceira`). Para não haver duas versões da mesma tela, **ficou a versão da `main`** (a tela é da frente Financeiro) e a desta branch foi retirada no merge. Permanece daqui só a melhoria genérica do `SelecaoPesquisavel` (campo obrigatório validado pelo navegador).
+Observações para a frente Financeiro, sem alteração feita aqui:
+- Com `BuscaOpcaoFinanceira`, "Empresa *" deixou de ser barrada pelo navegador (o valor vai em campo oculto); o servidor continua exigindo, mas a pessoa só descobre depois de enviar.
+- O erro de lint `react-hooks/preserve-manual-memoization` em `lista-extrato.tsx` (agrupamento por dia com `useMemo`) continua na `main`.
+- Valores dos lançamentos em aberto (aba "Ligar a lançamento") e saldos negativos do topo seguem sem cor de débito/crédito.
 
 ## Em andamento
 - (nada)

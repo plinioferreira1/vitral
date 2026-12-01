@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Bell, CalendarClock, CheckCircle2, ClipboardList, Plus, Search, AlertTriangle, CalendarDays, Repeat2, PauseCircle, PlayCircle, Trash2, Tags } from "lucide-react";
+import { Bell, CalendarClock, CheckCircle2, ClipboardList, Plus, Search, AlertTriangle, CalendarDays, Repeat2, PauseCircle, PlayCircle, Trash2, Tags, LayoutGrid, List } from "lucide-react";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
 import { CARD_CLASS, INPUT_CLASS, PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/ui/styles";
 import { createClient } from "@/lib/supabase/server";
@@ -26,12 +26,13 @@ const hojeSP = () => { const p=new Intl.DateTimeFormat("en-US",{timeZone:"Americ
 const fmt = (data:string|null) => data ? data.slice(0,10).split("-").reverse().join("/") : "Sem prazo";
 
 export default async function DemandasPage({searchParams}:{
-  searchParams:Promise<{q?:string;status?:string;escopo?:string;prazo?:string;categoria?:string}>;
+  searchParams:Promise<{q?:string;status?:string;escopo?:string;prazo?:string;categoria?:string;modo?:string}>;
 }) {
   const { user, usuario } = await getUsuarioAtual();
   if(!user || !usuario?.tenant_id || !usuario.ativo) redirect("/login");
   const gestor=["diretor","gerente"].includes(usuario.nivel_acesso);
   const sp=await searchParams;
+  const modo=sp.modo==="lista"?"lista":"kanban";
   const supabase=await createClient();
   const [rDemandas,rAvisos,rEquipe,rRotinas,rCategorias]=await Promise.all([
     supabase.from("demandas")
@@ -90,6 +91,57 @@ export default async function DemandasPage({searchParams}:{
   const coresPrioridade:Record<string,string>={
     urgente:"bg-rose-100 text-rose-800",alta:"bg-orange-100 text-orange-800",
     normal:"bg-sky-100 text-sky-800",baixa:"bg-slate-100 text-slate-700",
+  };
+  // Kanban de pessoas (não de status): usa as mesmas demandas já filtradas,
+  // respeitando a restrição "minhas demandas" para colaboradores sem acesso gerencial.
+  const demandasPorResponsavel = new Map<string,typeof filtradas>();
+  for (const d of filtradas) {
+    if(!demandasPorResponsavel.has(d.responsavel_id)) demandasPorResponsavel.set(d.responsavel_id,[]);
+    demandasPorResponsavel.get(d.responsavel_id)!.push(d);
+  }
+  const colunas = [
+    ...equipe.map(u=>({id:u.id,nome:u.nome,demandas:demandasPorResponsavel.get(u.id)??[]})),
+    ...[...demandasPorResponsavel.entries()]
+      .filter(([id])=>!equipe.some(u=>u.id===id))
+      .map(([id,demandas])=>({id,nome:"Colaborador inativo",demandas})),
+  ].filter(c=>c.demandas.length>0).sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR"));
+  const modoLink=(proximo:"kanban"|"lista")=>{
+    const qs=new URLSearchParams();
+    if(sp.q) qs.set("q",sp.q);
+    if(statusValido) qs.set("status",statusValido);
+    if(categoriaFiltro) qs.set("categoria",categoriaFiltro);
+    if(prazoFiltro) qs.set("prazo",prazoFiltro);
+    if(gestor&&escopo==="minhas") qs.set("escopo","minhas");
+    qs.set("modo",proximo);
+    return "/demandas?"+qs.toString();
+  };
+  const cartaoDemanda=(d:typeof filtradas[number],compacto:boolean)=>{
+    const status=d.status as Situacao;
+    const atrasada=!!d.prazo&&d.prazo<agora&&status!=="concluida";
+    const venceHoje=d.prazo===agora&&status!=="concluida";
+    return <Link key={d.id} href={"/demandas/"+d.id}
+      aria-label={"Abrir demanda "+d.titulo+" de "+(nomes.get(d.responsavel_id)??"colaborador")}
+      className={CARD_CLASS+" block space-y-3 transition hover:border-brand/40 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-brand "+(compacto?"p-3":"p-4")+(atrasada?" border-rose-200":"")}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className={"rounded-md px-2 py-1 text-xs font-semibold "+(estiloStatus[status]??"bg-background text-ink")}>{LABEL[status]??d.status}</span>
+        <span className={"text-xs font-semibold "+(atrasada?"text-rose-700":venceHoje?"text-amber-700":"text-ink-muted")}>
+          {atrasada?"Vencida · ":venceHoje?"Vence hoje · ":"Prazo: "}{fmt(d.prazo)}
+        </span>
+      </div>
+      <h3 className="text-sm font-semibold leading-6 text-ink">{d.titulo}</h3>
+      <span className="inline-flex rounded-md border border-border bg-background px-2 py-1 text-xs font-medium text-ink-muted">
+        {nomesCategoria.get(d.categoria_id??"")??"Sem categoria"}
+      </span>
+      {d.descricao&&<p className="line-clamp-2 text-xs leading-5 text-ink-muted">{d.descricao}</p>}
+      <div className="flex items-center justify-between gap-2 border-t border-border/70 pt-3 text-xs text-ink-muted">
+        {compacto
+          ?<span className="text-xs text-ink-muted">Abrir demanda</span>
+          :<span>Responsável: <strong className="text-ink">{nomes.get(d.responsavel_id)??"Colaborador"}</strong></span>}
+        <span className={"rounded-lg px-2 py-1 text-xs font-semibold "+(coresPrioridade[d.prioridade]??coresPrioridade.normal)}>
+          {PRIORIDADE[d.prioridade]??d.prioridade}
+        </span>
+      </div>
+    </Link>;
   };
   return <main className="w-full min-w-0 space-y-5">
     <CabecalhoPagina titulo="Central de Demandas"
@@ -262,9 +314,22 @@ export default async function DemandasPage({searchParams}:{
     <section className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <h2 className="text-lg font-semibold text-ink">Acompanhamento</h2>
-        <span className="text-xs text-ink-muted">{filtradas.length} exibidas · até 250 registros recentes</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="mr-1 text-xs text-ink-muted">{filtradas.length} exibidas · até 250 registros recentes</span>
+          <div className="flex items-center rounded-lg border border-border bg-surface p-1" role="group" aria-label="Modo de visualização">
+            <Link href={modoLink("kanban")} aria-current={modo==="kanban"?"page":undefined}
+              className={"inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-xs font-semibold "+(modo==="kanban"?"bg-brand text-white":"text-ink-muted hover:bg-background")}>
+              <LayoutGrid size={15}/> Kanban
+            </Link>
+            <Link href={modoLink("lista")} aria-current={modo==="lista"?"page":undefined}
+              className={"inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-xs font-semibold "+(modo==="lista"?"bg-brand text-white":"text-ink-muted hover:bg-background")}>
+              <List size={15}/> Lista
+            </Link>
+          </div>
+        </div>
       </div>
       <form method="get" className={`${CARD_CLASS} grid gap-3 p-3 sm:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto] sm:items-end`}>
+        <input type="hidden" name="modo" value={modo}/>
         <label className="text-xs font-medium text-ink-muted">Buscar
           <span className="relative block">
             <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted"/>
@@ -300,25 +365,41 @@ export default async function DemandasPage({searchParams}:{
         </label>
         <button type="submit" className={SECONDARY_BUTTON_CLASS}>Filtrar</button>
       </form>
-      <div className="grid gap-3 lg:grid-cols-2">
-        {filtradas.map(d=>{
-          const status=d.status as Situacao;
-          const atrasada=!!d.prazo && d.prazo<agora && d.status!=="concluida";
-          return <Link key={d.id} href={`/demandas/${d.id}`} className={`${CARD_CLASS} block space-y-3 p-4 transition hover:border-brand/40 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-brand`}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className={`rounded-md px-2 py-1 text-xs font-semibold ${estiloStatus[status]??"bg-background text-ink"}`}>{LABEL[status]??d.status}</span>
-              <span className={`text-xs font-semibold ${atrasada?"text-rose-700":d.prazo===agora&&d.status!=="concluida"?"text-amber-700":"text-ink-muted"}`}>{atrasada?"Vencida · ":d.prazo===agora&&d.status!=="concluida"?"Vence hoje · ":"Prazo: "}{fmt(d.prazo)}</span>
-            </div>
-            <h3 className="text-sm font-semibold leading-6 text-ink">{d.titulo}</h3>
-            <span className="inline-flex rounded-md border border-border bg-background px-2 py-1 text-xs font-medium text-ink-muted">{nomesCategoria.get(d.categoria_id??"")??"Sem categoria"}</span>
-            {d.descricao && <p className="line-clamp-2 text-xs leading-5 text-ink-muted">{d.descricao}</p>}
-            <div className="flex justify-between gap-2 border-t border-border/70 pt-3 text-xs text-ink-muted">
-              <span>Responsável: <strong className="text-ink">{nomes.get(d.responsavel_id)??"Colaborador"}</strong></span>
-              <span className={`rounded-lg px-2 py-1 text-xs font-semibold ${coresPrioridade[d.prioridade]??coresPrioridade.normal}`}>{PRIORIDADE[d.prioridade]??d.prioridade}</span>
-            </div>
-          </Link>;
-        })}
-      </div>
+      {filtradas.length>0&&(modo==="kanban"
+        ?<div aria-label="Kanban de demandas por colaborador" className="-mx-1 overflow-x-auto px-1 pb-4">
+          <div className="flex w-max items-start gap-3">
+            {colunas.map(coluna=>{
+              const abertas=coluna.demandas.filter(d=>d.status!=="concluida").length;
+              const vencidas=coluna.demandas.filter(d=>d.status!=="concluida"&&!!d.prazo&&d.prazo<agora).length;
+              const iniciais=coluna.nome.split(" ").filter(Boolean).slice(0,2).map(x=>x[0]).join("").toLocaleUpperCase("pt-BR");
+              return <section key={coluna.id} aria-label={"Demandas de "+coluna.nome}
+                className="flex max-h-[75vh] w-[310px] shrink-0 flex-col rounded-xl border border-border bg-background/50 p-3 sm:w-[330px]">
+                <div className="mb-3 border-b border-border pb-3">
+                  <div className="flex items-center gap-2">
+                    <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface font-semibold text-brand">
+                      {iniciais||"?"}
+                    </span>
+                    <h3 title={coluna.nome} className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{coluna.nome}</h3>
+                    <span className="rounded-full bg-surface px-2 py-1 text-xs font-semibold tabular-nums text-ink">
+                      {coluna.demandas.length}
+                    </span>
+                  </div>
+                  <div className="mt-2 flex items-center gap-3 pl-11 text-xs text-ink-muted">
+                    <span>{abertas} em aberto</span>
+                    {vencidas>0&&<span className="font-semibold text-rose-700">{vencidas} vencida{vencidas===1?"":"s"}</span>}
+                  </div>
+                </div>
+                <div className="min-h-0 space-y-3 overflow-y-auto pr-1">
+                  {coluna.demandas.map(d=>cartaoDemanda(d,true))}
+                </div>
+              </section>;
+            })}
+          </div>
+        </div>
+        :<div className="grid gap-3 lg:grid-cols-2">
+          {filtradas.map(d=>cartaoDemanda(d,false))}
+        </div>
+      )}
       {!filtradas.length && <div className={`${CARD_CLASS} p-8 text-center`}>
         <ClipboardList size={25} className="mx-auto text-ink-muted"/>
         <h3 className="mt-2 font-semibold text-ink">Nenhuma demanda encontrada</h3>

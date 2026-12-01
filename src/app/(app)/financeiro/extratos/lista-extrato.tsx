@@ -2,11 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { BotaoEnviar } from "@/components/botao-enviar";
+import { BuscaOpcaoFinanceira } from "@/components/financeiro/busca-opcao";
 import { BotaoComConfirmacao } from "@/components/botao-com-confirmacao";
 import { CARD_CLASS, INPUT_CLASS, PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/ui/styles";
 import { descricaoSugerida, sugestoes, triagemConciliacao, type LancamentoAberto } from "@/lib/financeiro/extrato";
-import { SelecaoPesquisavel } from "@/components/ui/selecao-pesquisavel";
-import { COR_DESPESA, COR_RECEITA, corPorSinal, corPorTipo } from "@/lib/cor-valor";
 import { conciliarLinha, criarDaLinha, criarEmLote, desfazerLinha, ignorarLinha, transferirDaLinha } from "./actions";
 
 export type LinhaTela = {
@@ -64,13 +63,15 @@ export function ListaExtrato({
   const podemMarcar = visiveis.filter(l=>elegiveis.some(e=>e.id===l.id));
   const revisarTotal = linhas.filter(l=>l.status==="pendente" && triagens.get(l.id)?.situacao!=="sem_correspondencia").length;
 
-  // Agrupado por dia a cada renderização (lista já filtrada; custo pequeno).
-  const porDia: { data: string; itens: LinhaTela[] }[] = [];
-  for (const l of visiveis) {
-    const ultimo = porDia.at(-1);
-    if (ultimo?.data === l.data) ultimo.itens.push(l);
-    else porDia.push({ data: l.data, itens: [l] });
-  }
+  const porDia = useMemo(() => {
+    const grupos: { data: string; itens: LinhaTela[] }[] = [];
+    for (const l of visiveis) {
+      const ultimo = grupos.at(-1);
+      if (ultimo?.data === l.data) ultimo.itens.push(l);
+      else grupos.push({ data: l.data, itens: [l] });
+    }
+    return grupos;
+  }, [visiveis]);
 
   if (!linhas.some(l=>l.status===status)) {
     return (
@@ -125,26 +126,20 @@ export function ListaExtrato({
               {marcadasValidas.length===podemMarcar.length&&podemMarcar.length>0?"desmarcar":"marcar elegíveis"}
             </button>
           </div>
-          <div className="block min-w-0">
-            <label htmlFor="lote_unidade" className="mb-1 block text-xs font-medium text-ink-muted">Empresa *</label>
-            <SelecaoPesquisavel id="lote_unidade" name="unidade_id" label="Empresa" opcoes={unidades} obrigatorio placeholder="Pesquisar empresa..." />
-          </div>
-          <div className="block min-w-0">
-            <label htmlFor="lote_categoria_despesa" className="mb-1 block text-xs font-medium text-ink-muted">Categoria das despesas</label>
-            <SelecaoPesquisavel id="lote_categoria_despesa" name="categoria_despesa_id" label="Categoria das despesas" vazio="Sem categoria"
-              opcoes={categorias.filter(c=>c.tipo==="despesa")} placeholder="Pesquisar categoria..." />
-          </div>
-          <div className="block min-w-0">
-            <label htmlFor="lote_categoria_receita" className="mb-1 block text-xs font-medium text-ink-muted">Categoria das receitas</label>
-            <SelecaoPesquisavel id="lote_categoria_receita" name="categoria_receita_id" label="Categoria das receitas" vazio="Sem categoria"
-              opcoes={categorias.filter(c=>c.tipo==="receita")} placeholder="Pesquisar categoria..." />
-          </div>
+          <BuscaOpcaoFinanceira name="unidade_id" label="Empresa *" options={unidades}
+            placeholder="Pesquisar empresa..." emptyLabel="Escolha uma empresa" />
+          <BuscaOpcaoFinanceira name="categoria_despesa_id" label="Categoria das despesas"
+            options={categorias.filter(c=>c.tipo==="despesa")}
+            placeholder="Pesquisar categoria..." emptyLabel="Sem categoria" />
+          <BuscaOpcaoFinanceira name="categoria_receita_id" label="Categoria das receitas"
+            options={categorias.filter(c=>c.tipo==="receita")}
+            placeholder="Pesquisar categoria..." emptyLabel="Sem categoria" />
           <div className="rounded-lg border border-border/70 bg-background/50 p-3 sm:col-span-4">
             <p className="text-sm font-semibold text-ink">Resumo da seleção</p>
             <div className="mt-1 flex flex-wrap gap-x-6 gap-y-1 text-xs text-ink-muted">
-              <span>Receitas: <strong className={`num ${COR_RECEITA}`}>{brl(totalReceitas)}</strong></span>
-              <span>Despesas: <strong className={`num ${COR_DESPESA}`}>{brl(totalDespesas)}</strong></span>
-              <span>Saldo líquido: <strong className={`num ${corPorSinal(totalReceitas-totalDespesas)}`}>{brl(totalReceitas-totalDespesas)}</strong></span>
+              <span>Receitas: <strong className="num text-emerald-700">{brl(totalReceitas)}</strong></span>
+              <span>Despesas: <strong className="num text-rose-700">{brl(totalDespesas)}</strong></span>
+              <span>Saldo líquido: <strong className={"num "+(totalReceitas>totalDespesas?"text-emerald-700":totalDespesas>totalReceitas?"text-rose-700":"text-ink")}>{brl(totalReceitas-totalDespesas)}</strong></span>
             </div>
           </div>
           <label className="flex items-start gap-2 text-xs text-ink-muted sm:col-span-3">
@@ -202,7 +197,7 @@ export function ListaExtrato({
                         </span>
                       )}
                     </span>
-                    <span className={`num shrink-0 text-sm font-semibold ${corPorSinal(l.valorCentavos)}`}>
+                    <span className={`num shrink-0 text-sm font-semibold ${l.valorCentavos > 0 ? "text-emerald-700" : l.valorCentavos < 0 ? "text-rose-700" : "text-ink"}`}>
                       {brl(l.valorCentavos)}
                     </span>
                   </button>
@@ -336,7 +331,7 @@ function Tratar({
                           {s?.nome && " · nome parecido"}
                         </span>
                       </span>
-                      <span className={`num shrink-0 text-sm font-semibold ${corPorTipo(a.tipo)}`}>{brl(a.saldoCentavos)}</span>
+                      <span className="num shrink-0 text-sm font-semibold text-ink">{brl(a.saldoCentavos)}</span>
                     </label>
                   </li>
                 );
@@ -345,7 +340,7 @@ function Tratar({
           )}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className={`text-sm ${escolhidos.size && !fecha ? "text-amber-700" : "text-ink-muted"}`}>
-              Escolhido: <span className={`num font-semibold ${corPorTipo(tipo)}`}>{brl(soma)}</span> de <span className={`num ${corPorTipo(tipo)}`}>{brl(Math.abs(linha.valorCentavos))}</span>
+              Escolhido: <span className="num font-semibold">{brl(soma)}</span> de <span className="num">{brl(Math.abs(linha.valorCentavos))}</span>
               {escolhidos.size > 0 && !fecha && " · a soma precisa bater exatamente"}
             </p>
             <BotaoEnviar disabled={!fecha} className={PRIMARY_BUTTON_CLASS}>Conciliar</BotaoEnviar>
@@ -366,15 +361,11 @@ function Tratar({
             <span className="mb-1 block text-xs font-medium text-ink-muted">Descrição *</span>
             <input name="descricao" required defaultValue={descricaoSugerida(linha.descricao)} className={INPUT_CLASS} />
           </label>
-          <div className="block min-w-0">
-            <label htmlFor={`unidade_${linha.id}`} className="mb-1 block text-xs font-medium text-ink-muted">Empresa *</label>
-            <SelecaoPesquisavel id={`unidade_${linha.id}`} name="unidade_id" label="Empresa" opcoes={unidades} obrigatorio placeholder="Pesquisar empresa..." />
-          </div>
-          <div className="block min-w-0">
-            <label htmlFor={`categoria_${linha.id}`} className="mb-1 block text-xs font-medium text-ink-muted">Categoria</label>
-            <SelecaoPesquisavel id={`categoria_${linha.id}`} name="categoria_id" label="Categoria" vazio="Sem categoria"
-              opcoes={categorias.filter((c) => c.tipo === tipo)} placeholder="Pesquisar categoria..." />
-          </div>
+          <BuscaOpcaoFinanceira name="unidade_id" label="Empresa *" options={unidades}
+            placeholder="Pesquisar empresa..." emptyLabel="Escolha uma empresa" />
+          <BuscaOpcaoFinanceira name="categoria_id" label="Categoria"
+            options={categorias.filter(c=>c.tipo===tipo)}
+            placeholder="Pesquisar categoria..." emptyLabel="Sem categoria" />
           {triagem.situacao!=="sem_correspondencia"&&(
             <label className="flex items-start gap-2 text-xs text-ink-muted lg:col-span-4">
               <input type="checkbox" name="confirmar_criacao" value="sim" checked={confirmouCriacao}
