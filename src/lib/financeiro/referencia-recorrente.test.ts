@@ -21,6 +21,8 @@ describe("referências mensais de despesas recorrentes", () => {
     expect(descricaoComReferencia("Referência - 12/2026", "2027-01-01", "mes_atual")).toBe("Referência - 01/2027");
   });
   it("não altera outras despesas", () => {
+    expect(regraReferenciaDespesa("Ajuda de Custo - 11/2026", "Salários e Ordenados")).toBeNull();
+    expect(regraReferenciaDespesa("Comissões de Locação - 11/2026", "Comissões de Corretores Internos")).toBeNull();
     expect(regraReferenciaDespesa("Aluguel comercial", "Aluguel")).toBeNull();
     expect(descricaoComReferencia("Aluguel comercial", "2027-01-01", null)).toBe("Aluguel comercial");
   });
