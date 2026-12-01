@@ -119,13 +119,20 @@ export function Solicitacoes({
             {dados.config.envio_automatico ? "Envio automático ligado nos dias 15 e 25; o segundo e-mail é restrito às solicitações sem resposta." : "Envio automático desligado: os e-mails só saem quando alguém clica em enviar."}
           </p>
         </div>
+        {dados.respostasZoho.length > 0 && (
+          <p className="w-full text-xs text-ink-muted">
+            {dados.respostasZoho.length} resposta(s) de e-mail registrada(s) na consulta atual.
+            {" "}Mais recente: <time dateTime={dados.respostasZoho[0].recebido_em}>{formatarDataHoraBR(dados.respostasZoho[0].recebido_em)}</time>.
+            As respostas ainda precisam ser conferidas antes de considerar qualquer débito quitado.
+          </p>
+        )}
         <div className="w-full text-xs text-ink-muted">
           {zohoConfigurado ? "Credenciais de leitura Zoho cadastradas. A conexão pode exigir renovação de autorização; use “Verificar respostas Zoho” para confirmar." : "Leitura das respostas Zoho ainda não configurada para locacao@sacraimoveis.com.br."}
         </div>
         {perms.operar && (
           <div className="flex flex-wrap gap-2">
             <form action={verificarRespostasZoho}>
-              <BotaoEnviar className={SECONDARY_BUTTON_CLASS} textoEnviando="Consultando Zoho…">Verificar respostas Zoho</BotaoEnviar>
+              <BotaoEnviar disabled={!zohoConfigurado} className={SECONDARY_BUTTON_CLASS} textoEnviando="Consultando Zoho…">Verificar respostas Zoho</BotaoEnviar>
             </form>
             <form action={enviarSolicitacaoAgora}>
               <input type="hidden" name="competencia" value={competencia} />
