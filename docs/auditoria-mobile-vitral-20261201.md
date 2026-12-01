@@ -25,12 +25,13 @@ Refinar **a identidade visual que já existe** (não fazer redesign). Inventári
 | Listas de Processos | `TabelaProcessos` requeria largura mínima de 820 px; arrastava lateralmente para comprador, prazo e status | **Cartões mobile** com imóvel, cliente, status, valor/banco ou vendedor, datas, atrasos, seleção e edição do SAN | Consultar e abrir processo sem zoom/rolagem lateral |
 | Financeiro / Conciliação | Lote com quatro colunas a partir de 640 px, apertado em tablets | Grade de 1 coluna no celular, 2 em tablets e 4 somente em telas maiores; resumo e confirmação ocupam linha adequada | Evitar inputs comprimidos e botão difícil de alcançar |
 | Vendas / Novo Termo de Entrega | Busca com `autoFocus` podia abrir o teclado imediatamente e `min-width: 240px` podia exceder viewport estreito | Removido foco automático e reduzida largura mínima abaixo de 640 px | Tela abre sem teclado involuntário e sem overflow |
+| Financeiro / Cartão corporativo | Fatura com sete colunas exigia rolagem lateral no celular; ação de categorização era um ícone muito pequeno | Cartões mobile com categoria, valor, status, parcela e ação de 44 px; seletor de categoria pesquisável; importação com largura e altura limitadas à viewport | Categorização da fatura mais legível e utilizável com toque |
 
 Nenhum ajuste desta branch modifica RLS, banco, cálculos, ações comerciais, contratos ou lançamentos financeiros.
 
 ## Próxima rodada de revisão visual e operacional (não implementada nesta branch)
 
-1. **P1 — Cartão corporativo:** fatura exibe sete colunas em tabela; a rolagem local existe, mas testar alternativa de cartões móveis por transação, preservando valores e comprovantes.
+1. **P1 — Cartão corporativo:** validar em Safari iPhone e Chrome Android a nova lista por cartões, incluindo categorização com teclado aberto, centro de resultado e importação CSV. A tabela desktop permanece.
 2. **P1 — Processo detalhado:** conferir navegação entre seções, ações fixas e edição ao alternar teclado aberto/orientação horizontal no Safari iOS.
 3. **P1 — Locação e documentos:** testar quadro anual rolável, seleção de garantias, upload de anexos, comprovantes e formulário de ficha cadastral no celular.
 4. **P1 — Financeiro:** testar importação OFX, escolha pesquisável, seleção em lote, revisão individual, anexos e recibos com teclado aberto; monitorar rolagem interna sem perder acesso ao botão de confirmação.
