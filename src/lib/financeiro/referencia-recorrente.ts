@@ -7,7 +7,7 @@ export type RegraReferencia = "mes_atual" | "mes_anterior" | null;
 export function regraReferenciaDespesa(descricao: string, categoria = ""): RegraReferencia {
   const titulo = descricao.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   const grupo = categoria.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-  if (/^salari(?:o|os)(?:\b|\s|-)/.test(titulo) || /salarios? e ordenados/.test(grupo)) return "mes_anterior";
+  if (/^salari(?:o|os)(?:\b|\s|-)/.test(titulo)) return "mes_anterior";
   if (/^vale[ -]?(?:alimentacao|transporte)(?:\b|\s|-)/.test(titulo) ||
       /vale[ -]?(?:alimentacao|transporte)/.test(grupo)) return "mes_atual";
   return null;
