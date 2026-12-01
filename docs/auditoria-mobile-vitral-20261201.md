@@ -27,6 +27,7 @@ Refinar **a identidade visual que já existe** (não fazer redesign). Inventári
 | Vendas / Novo Termo de Entrega | Busca com `autoFocus` podia abrir o teclado imediatamente e `min-width: 240px` podia exceder viewport estreito | Removido foco automático e reduzida largura mínima abaixo de 640 px | Tela abre sem teclado involuntário e sem overflow |
 | Financeiro / Cartão corporativo | Fatura com sete colunas exigia rolagem lateral no celular; ação de categorização era um ícone muito pequeno | Cartões mobile com categoria, valor, status, parcela e ação de 44 px; seletor de categoria pesquisável; importação com largura e altura limitadas à viewport | Categorização da fatura mais legível e utilizável com toque |
 | Financeiro / Transferências | Lista de transferências com tabela mínima de 720 px exigia rolagem horizontal para ver origem, destino e excluir | Cartões no celular com origem → destino, data, valor e botão de exclusão com confirmação e alvo de toque maior | Ver transferências inteiras, sem deslizamento lateral |
+| Financeiro / Editar lançamento | Barra fixa de salvar não tinha compensação da área inferior reservada do iPhone; botões eram menores que 44 px | `safe-area-inset-bottom` no rodapé e botões mínimos de 44 px | Preservar ações no rodapé sem sobrepor o indicador de início do iPhone |
 
 Nenhum ajuste desta branch modifica RLS, banco, cálculos, ações comerciais, contratos ou lançamentos financeiros.
 
