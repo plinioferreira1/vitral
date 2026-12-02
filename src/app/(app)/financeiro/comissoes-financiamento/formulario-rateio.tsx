@@ -65,7 +65,7 @@ export function FormularioRateio({ processoId, inicial, corretores, bancoNome, v
     plinio_percentual: percentualPlinio ?? 0,
     indicacao_percentual: percentualIndicacao ?? 0,
   });
-  const rateioInvalido = calculo.percentual > 100 || (indicador !== null && !conduziu) || (modo === "automatico" && valor === null);
+  const rateioInvalido = calculo.percentual > 100 || (modo === "automatico" && valor === null);
   return (
     <form action={salvarComissaoFinanciamento} className="space-y-3 rounded-xl border border-border bg-background p-4">
       <input type="hidden" name="processo_id" value={processoId} />
@@ -114,7 +114,7 @@ export function FormularioRateio({ processoId, inicial, corretores, bancoNome, v
             setConduziu(e.target.checked);
             if (!e.target.checked) setCaptou(false);
           }} />
-          Jefté conduziu · 20%
+          Jefté conduziu · 20% (padrão)
         </label>
         <label className="flex min-h-10 items-center gap-2">
           <input type="checkbox" name="jefte_captou" checked={captou} disabled={!conduziu}
@@ -124,7 +124,7 @@ export function FormularioRateio({ processoId, inicial, corretores, bancoNome, v
       </div>
       <label className="flex min-h-10 items-center gap-2 text-sm">
         <input type="checkbox" name="plinio_direto" checked={plinioDireto} onChange={e => setPlinioDireto(e.target.checked)} />
-        Operação própria do Plínio · permite participação sem condução de Jefté
+        Plínio conduziu / participa diretamente (sem exigir Jefté)
       </label>
       <div className="grid gap-3 sm:grid-cols-3">
         <label className={rotulo}>
@@ -162,11 +162,8 @@ export function FormularioRateio({ processoId, inicial, corretores, bancoNome, v
       </div>
       {!conduziu && !plinioDireto && Number(percentualPlinio ?? 0) > 0 && (
         <p className="text-xs text-amber-800">
-          Os {plinio}% do Plínio só entram no rateio quando "Jefté conduziu" estiver marcado, conforme a regra atual.
+          Para calcular a participação do Plínio sem Jefté, marque “Plínio conduziu / participa diretamente”.
         </p>
-      )}
-      {indicador && !conduziu && (
-        <p role="alert" className="text-xs text-rose-700">Para atribuir comissão ao indicador, marque "Jefté conduziu".</p>
       )}
       {calculo.percentual > 100 && <p role="alert" className="text-xs text-rose-700">
         O rateio soma {calculo.percentual.toLocaleString("pt-BR")}% e não pode ultrapassar 100%.
@@ -182,6 +179,9 @@ export function FormularioRateio({ processoId, inicial, corretores, bancoNome, v
         <span>Indicador: <strong className="text-ink">{formatarMoedaBR(calculo.ind)}</strong></span>
         <span>Sacra: <strong className="text-ink">{formatarMoedaBR(calculo.sacra)}</strong></span>
       </div>
+      <p className="text-xs text-ink-muted">
+        O indicador pode receber sua participação mesmo que Jefté não tenha conduzido a operação. Os valores previstos são calculados automaticamente; o pagamento é registrado separadamente.
+      </p>
       <p className="text-xs text-ink-muted">
         {banco === "itau" ? "Itaú: 1% do valor financiado." : banco === "caixa" ? "CAIXA: SBPE 0,8%; Minha Casa Minha Vida 0,8%, limitado a R$ 2.000,00." : "Banco sem regra automática: selecione cálculo manual."}
         {" "}Os 14% da NF são descontados antes de calcular os repasses. Prévia — nada é registrado antes de salvar.
