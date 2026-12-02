@@ -33,6 +33,39 @@ export function interpretarPercentualBR(entrada: string): number | null {
   const n = Number(entrada.replace(",", "."));
   return Number.isFinite(n) && n >= 0 && n <= 100 ? n : null;
 }
+
+export type ModalidadeCaixa = "sbpe" | "mcmv" | null;
+export type ModoCalculoComissao = "automatico" | "manual";
+
+export function identificarBancoComissao(nome: string | null): "itau" | "caixa" | "outro" {
+  const normalizado = (nome ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (normalizado.includes("itau")) return "itau";
+  if (normalizado.includes("caixa") || normalizado.includes("cef")) return "caixa";
+  return "outro";
+}
+
+export function calcularComissaoAutomatica(
+  bancoNome: string | null,
+  valorFinanciado: number | null,
+  modalidadeCaixa: ModalidadeCaixa,
+): number | null {
+  if (valorFinanciado === null || !Number.isFinite(valorFinanciado) || valorFinanciado < 0) return null;
+  const banco = identificarBancoComissao(bancoNome);
+  if (banco === "itau") return centavos(valorFinanciado * 0.01);
+  if (banco === "caixa") {
+    if (!modalidadeCaixa) return null;
+    const calculado = centavos(valorFinanciado * 0.008);
+    return modalidadeCaixa === "mcmv" ? Math.min(calculado, 2000) : calculado;
+  }
+  return null;
+}
+
+export function centavos(numero: number): number {
+  return Math.round((numero + Number.EPSILON) * 100) / 100;
+}
+
+export const DESCONTO_NF_PERCENTUAL = 14;
+
 export type RateioEntrada = {
   comissao_banco: number | null;
   jefte_conduziu: boolean;
@@ -41,16 +74,23 @@ export type RateioEntrada = {
   plinio_percentual: number;
   indicacao_percentual: number;
 };
-/** Mesma regra de rateio que o servidor grava: Plínio só participa quando Jefté conduz. */
+
+/** Comissão do banco é bruta; retenção da NF sai antes do rateio de repasses. */
 export function calcularRateioFinanciamento(r: RateioEntrada) {
-  const banco = Number(r.comissao_banco ?? 0);
+  const bruto = Number(r.comissao_banco ?? 0);
+  const descontoNf = centavos(bruto * DESCONTO_NF_PERCENTUAL / 100);
+  const liquido = centavos(bruto - descontoNf);
   const conduziu = r.jefte_conduziu;
-  const je = Math.round(banco * ((conduziu ? 20 : 0) + (conduziu && r.jefte_captou ? 25 : 0))) / 100;
-  const pl = Math.round(banco * (conduziu ? Number(r.plinio_percentual) : 0)) / 100;
-  const ind = Math.round(banco * (r.indicador_id ? Number(r.indicacao_percentual) : 0)) / 100;
-  const arred = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
-  const percentual = (conduziu ? 20 : 0) + (conduziu && r.jefte_captou ? 25 : 0)
-    + (conduziu ? Number(r.plinio_percentual) : 0)
-    + (r.indicador_id ? Number(r.indicacao_percentual) : 0);
-  return { je: arred(je), pl: arred(pl), ind: arred(ind), sacra: arred(banco - arred(je) - arred(pl) - arred(ind)), percentual };
+  const percentualJefte = (conduziu ? 20 : 0) + (conduziu && r.jefte_captou ? 25 : 0);
+  const percentualPlinio = conduziu ? Number(r.plinio_percentual) : 0;
+  const percentualIndicador = r.indicador_id ? Number(r.indicacao_percentual) : 0;
+  const je = centavos(liquido * percentualJefte / 100);
+  const pl = centavos(liquido * percentualPlinio / 100);
+  const ind = centavos(liquido * percentualIndicador / 100);
+  const percentual = percentualJefte + percentualPlinio + percentualIndicador;
+  return {
+    bruto, descontoNf, liquido, je, pl, ind,
+    sacra: centavos(liquido - je - pl - ind),
+    percentual,
+  };
 }
