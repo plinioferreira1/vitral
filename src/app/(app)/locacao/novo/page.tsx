@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { criarContratoLocacao } from "./actions";
 import { VoltarLink } from "@/components/voltar-link";
 import { BotaoSubmit } from "@/components/botao-submit";
+import { CampoMascarado } from "@/components/financeiro/campo-mascarado";
 
 export default async function NovoContratoLocacaoPage({
   searchParams,
@@ -35,7 +36,7 @@ export default async function NovoContratoLocacaoPage({
 
       <form
         action={criarContratoLocacao}
-        className="space-y-4 rounded-xl border border-border/60 bg-surface shadow-sm p-6"
+        className="space-y-4 rounded-xl border border-border/60 bg-surface p-4 shadow-sm sm:p-6"
       >
         <CampoTexto
           label="Imóvel"
@@ -50,11 +51,12 @@ export default async function NovoContratoLocacaoPage({
           </p>
           <div className="space-y-3">
             <CampoTexto label="Nome" name="locador" listId="lista-clientes" placeholder="Nome do locador" />
-            <div className="grid grid-cols-2 gap-3">
-              <input
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <CampoMascarado
                 name="locador_telefone"
-                placeholder="Telefone"
-                className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+                mask="telefone"
+                placeholder="(61) 99999-9999"
+                className="min-h-11 w-full min-w-0 rounded-md border border-border bg-surface px-3 py-2 text-base outline-none focus:border-brand focus:ring-1 focus:ring-brand sm:text-sm"
               />
               <input
                 name="locador_email"
@@ -77,11 +79,12 @@ export default async function NovoContratoLocacaoPage({
               listId="lista-clientes"
               placeholder="Nome do locatário"
             />
-            <div className="grid grid-cols-2 gap-3">
-              <input
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <CampoMascarado
                 name="locatario_telefone"
-                placeholder="Telefone"
-                className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+                mask="telefone"
+                placeholder="(61) 99999-9999"
+                className="min-h-11 w-full min-w-0 rounded-md border border-border bg-surface px-3 py-2 text-base outline-none focus:border-brand focus:ring-1 focus:ring-brand sm:text-sm"
               />
               <input
                 name="locatario_email"
