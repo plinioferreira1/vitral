@@ -46,7 +46,7 @@ export function ListaFinanciamentos({ rows, acompanhamento, atrasos, finalizados
     if (ordenacao === "imovel") return (a.imoveis?.endereco ?? "").localeCompare(b.imoveis?.endereco ?? "", "pt-BR");
     if (ordenacao === "prazo") return (acompanhamento[a.id]?.data_prevista ?? "9999-12-31").localeCompare(acompanhamento[b.id]?.data_prevista ?? "9999-12-31");
     if (!finalizados) {
-      const ordem = (p: ProcessoRow) => (atrasos[p.id] ?? 0) > 0 ? 0 : ({ atrasada: 0, vence_hoje: 1, vence_em_breve: 2, normal: 3, sem_prazo: 4 } as Record<string, number>)[acompanhamento[p.id]?.urgencia ?? "sem_prazo"] ?? 4;
+      const ordem = (p: ProcessoRow) => (atrasos[p.id] ?? 0) > 0 ? 0 : ({ atrasada: 0, vence_hoje: 1, vence_em_breve: 2, no_prazo: 3, sem_data: 4 } as Record<string, number>)[acompanhamento[p.id]?.urgencia ?? "sem_prazo"] ?? 4;
       return ordem(a) - ordem(b);
     }
     return 0;
