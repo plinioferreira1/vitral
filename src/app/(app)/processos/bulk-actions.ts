@@ -38,9 +38,16 @@ export async function moverProcessoParaEtapa(processoId: string, etapaNomeAlvo: 
   if (!processo || !todasEtapas) return;
 
   const sequenciais = todasEtapas.filter((e) => !e.especial);
-  const ordemAlvo = etapaNomeAlvo
-    ? (sequenciais.find((e) => e.nome === etapaNomeAlvo)?.ordem ?? null)
-    : null;
+  // Nome de etapa inválido nunca pode equivaler a "concluir todas".
+  // Apenas null explícito representa a coluna sem etapas em aberto.
+  const etapaAlvo = etapaNomeAlvo === null
+    ? null
+    : sequenciais.find((e) => e.nome === etapaNomeAlvo);
+  if (etapaNomeAlvo !== null && !etapaAlvo) {
+    await avisar("erro", "Etapa de destino não encontrada. Nenhuma alteração foi realizada.");
+    return;
+  }
+  const ordemAlvo = etapaAlvo?.ordem ?? null;
 
   // Calcula o novo status de cada etapa e grava todas as mudanças em
   // paralelo (antes era uma gravação de cada vez, arrastando o kanban).

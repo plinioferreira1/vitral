@@ -112,7 +112,11 @@ export function KanbanProcessos({
     const card = cards.find((c) => c.id === cardArrastando);
     setCardArrastando(null);
     setColunaAlvo(null);
-    if (!card || card.etapaAtual === coluna || (coluna === colunaExtra && card.etapaAtual === null)) return;
+    if (!card || pendente || card.etapaAtual === coluna || (coluna === colunaExtra && card.etapaAtual === null)) return;
+    // A coluna especial conclui todas as etapas sequenciais; não deve agir por engano.
+    if (coluna === colunaExtra && !window.confirm(
+      `Mover "${card.titulo}" para "Sem etapa em aberto"? Isso concluirá todas as etapas sequenciais do processo.`
+    )) return;
 
     startTransition(async () => {
       await moverProcessoParaEtapa(card.id, coluna === colunaExtra ? null : coluna);
@@ -134,8 +138,8 @@ export function KanbanProcessos({
     return (
       <div
         key={card.id}
-        draggable={!compactoMobile}
-        onDragStart={() => setCardArrastando(card.id)}
+        draggable={!compactoMobile && !pendente}
+        onDragStart={(evento) => { if (pendente) { evento.preventDefault(); return; } setCardArrastando(card.id); }}
         onDragEnd={() => {
           setCardArrastando(null);
           setColunaAlvo(null);
@@ -178,7 +182,8 @@ export function KanbanProcessos({
   }
 
   return (
-    <div>
+    <div aria-busy={pendente}>
+      <p className="mb-3 text-xs text-ink-muted">Arraste os cartões para mudar a etapa. A movimentação atualiza o andamento do processo; ao mover para “Sem etapa em aberto”, todas as etapas sequenciais serão concluídas.</p>
       <div data-aguardando-gravacao={pendente || undefined} className={`md:hidden ${pendente ? "opacity-60" : ""}`}>
         <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-ink-muted" htmlFor="etapa-kanban-mobile">
           Etapa
