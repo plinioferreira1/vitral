@@ -122,7 +122,8 @@ const perto = (a: number | null, b: number | null, tolerancia: number) =>
  * diferentes.
  */
 export function mesmoImovel(a: Anuncio, b: Anuncio): boolean {
-  if (linkCanonico(a.link) === linkCanonico(b.link)) return true;
+  // Cartões vazios são rascunhos distintos, não anúncios duplicados.
+  if (portalDoLink(a.link) && portalDoLink(b.link) && linkCanonico(a.link) === linkCanonico(b.link)) return true;
   const ea = normalizar(a.endereco);
   const eb = normalizar(b.endereco);
   if (!ea || ea !== eb) return false;
