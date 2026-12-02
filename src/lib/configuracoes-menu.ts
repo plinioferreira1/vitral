@@ -1,35 +1,64 @@
-export const GRUPOS_CONFIGURACOES = [
-  { titulo: "Equipe e acessos", descricao: "Contas, convites e permissões de uso do Vitral.", links: [
-    { href: "/membros", label: "Usuários e acessos", descricao: "Gerencie contas, áreas de acesso e vínculos dos corretores." },
-  ] },
-  { titulo: "Processos e rotinas", descricao: "Modelos que orientam o trabalho diário da equipe.", links: [
-    { href: "/etapas-padrao", label: "Etapas dos processos", descricao: "Sequência de etapas de vendas e financiamentos." },
-    { href: "/tarefas-recorrentes", label: "Rotinas de locação", descricao: "Tarefas e periodicidades da operação de locação." },
-    { href: "/checklists-financiamento", label: "Modelos de checklist de financiamento", descricao: "Itens que precisam ser conferidos em cada financiamento." },
-  ] },
-  { titulo: "Comunicação e integrações", descricao: "Destinatários dos avisos e resumos diários por e-mail.", links: [
-    { href: "/financeiro/configuracoes-email", label: "Resumos por e-mail", descricao: "Destinatários dos resumos financeiros e dos processos." },
-  ] },
-  { titulo: "Financeiro", descricao: "Organização dos lançamentos e centros de resultado.", links: [
-    { href: "/financeiro/categorias", label: "Categorias financeiras", descricao: "Categorias de receitas e despesas e centros de resultado." },
-  ] },
-  { titulo: "Modelos e documentos", descricao: "Dados usados nas avaliações e nos documentos emitidos.", links: [
-    { href: "/vendas/termos-entrega/configuracao", label: "Termo de entrega de chaves", descricao: "Dados da empresa e modelos do termo." },
-  ] },
-  { titulo: "Departamento pessoal", descricao: "Listas do cadastro e regras de ponto e férias.", links: [
-    { href: "/dp/configuracoes", label: "Configurações de pessoal", descricao: "Empresas, cargos, departamentos, jornadas e regras de férias." },
-  ] },
-  { titulo: "Conteúdo e treinamento", descricao: "Materiais para orientar quem utiliza o sistema.", links: [
-    { href: "/onboarding-corretor", label: "Checklist de primeiros passos", descricao: "Etapas de orientação para os corretores." },
-    { href: "/tutoriais", label: "Gerenciar tutoriais", descricao: "Guias e materiais da Central de ajuda." },
-  ] },
-] as const;
+/**
+ * Fonte única das Configurações: a página /configuracoes mostra estes grupos,
+ * a busca procura neles e o menu lateral tem só o link "Configurações".
+ * Para incluir um destino novo, acrescente-o aqui (e, se for uma rota nova,
+ * em ROTAS_CONFIGURACAO para o menu continuar marcando "Configurações").
+ */
+export type IconeConfiguracao =
+  | "usuarios" | "pessoal" | "regras-pessoal"
+  | "etapas" | "checklist" | "rotinas"
+  | "categorias" | "email" | "termo"
+  | "tutoriais" | "primeiros-passos" | "desenvolvimento";
 
-export function filtrarConfiguracoes(busca: string) {
-  const normalizar = (texto: string) => texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").replace(/[^\p{L}\p{N}\s]/gu, "");
+export type LinkConfiguracao = {
+  href: string;
+  label: string;
+  descricao: string;
+  icone: IconeConfiguracao;
+  /** Palavras extras para a busca (sinônimos que a equipe costuma usar). */
+  termos?: string;
+  soDiretor?: boolean;
+};
+export type GrupoConfiguracao = { titulo: string; descricao: string; links: readonly LinkConfiguracao[] };
+
+export const GRUPOS_CONFIGURACOES: readonly GrupoConfiguracao[] = [
+  { titulo: "Equipe", descricao: "Quem usa o Vitral e o departamento pessoal.", links: [
+    { href: "/membros", label: "Usuários e acessos", descricao: "Contas, convites, áreas de acesso e vínculo dos corretores.", icone: "usuarios", termos: "permissoes convite login senha corretor" },
+    { href: "/dp", label: "Departamento pessoal", descricao: "Colaboradores, ponto, banco de horas, férias e ausências.", icone: "pessoal", termos: "dp rh ponto ferias colaboradores" },
+    { href: "/dp/configuracoes", label: "Regras de pessoal", descricao: "Empresas, cargos, departamentos, jornadas e regras de férias.", icone: "regras-pessoal", termos: "jornada tolerancia cargos" },
+  ] },
+  { titulo: "Processos", descricao: "Como vendas, financiamentos e locação andam no dia a dia.", links: [
+    { href: "/etapas-padrao", label: "Etapas dos processos", descricao: "Sequência de etapas de vendas e financiamentos.", icone: "etapas", termos: "modelo fluxo prazos" },
+    { href: "/checklists-financiamento", label: "Checklists de financiamento", descricao: "Itens conferidos em cada financiamento.", icone: "checklist", termos: "conformidade documentos" },
+    { href: "/tarefas-recorrentes", label: "Rotinas de locação", descricao: "Tarefas e periodicidades da operação de locação.", icone: "rotinas", termos: "recorrentes" },
+  ] },
+  { titulo: "Financeiro e documentos", descricao: "Categorias, resumos por e-mail e dados do termo de entrega.", links: [
+    { href: "/financeiro/categorias", label: "Categorias financeiras", descricao: "Categorias de receitas e despesas e centros de resultado.", icone: "categorias", termos: "centro de custo" },
+    { href: "/financeiro/configuracoes-email", label: "Resumos por e-mail", descricao: "Quem recebe os resumos diários financeiros e dos processos.", icone: "email", termos: "email destinatarios avisos" },
+    { href: "/vendas/termos-entrega/configuracao", label: "Termo de entrega de chaves", descricao: "Dados da empresa e modelos do termo.", icone: "termo", termos: "chaves" },
+  ] },
+  { titulo: "Ajuda e treinamento", descricao: "O que aparece em Onboarding e Ajuda.", links: [
+    { href: "/tutoriais", label: "Tutoriais", descricao: "Guias e vídeos da Central de ajuda.", icone: "tutoriais", termos: "videos guias ajuda" },
+    { href: "/onboarding-corretor", label: "Primeiros passos", descricao: "Checklist de integração de quem chega na equipe.", icone: "primeiros-passos", termos: "onboarding checklist novos" },
+    { href: "/desenvolvimento", label: "Central de desenvolvimento", descricao: "Acompanhamento do desenvolvimento da equipe.", icone: "desenvolvimento", soDiretor: true, termos: "aprendizagem" },
+  ] },
+];
+
+/** Rotas que pertencem às Configurações (o menu marca "Configurações" nelas). */
+export const ROTAS_CONFIGURACAO = /^\/(?:configuracoes|membros|dp|ferias|etapas-padrao|checklists-financiamento|tarefas-recorrentes|financeiro\/categorias|financeiro\/configuracoes-email|vendas\/termos-entrega\/configuracao|tutoriais|onboarding-corretor|desenvolvimento)(?:\/|$)/;
+
+const normalizar = (texto: string) =>
+  texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("pt-BR").replace(/[^\p{L}\p{N}\s]/gu, "");
+
+/** Grupos visíveis para a pessoa, filtrados pela busca (todas as palavras, sem acento). */
+export function filtrarConfiguracoes(busca: string, { ehDiretor = false }: { ehDiretor?: boolean } = {}) {
   const termos = normalizar(busca.trim()).split(/\s+/).filter(Boolean);
-  return GRUPOS_CONFIGURACOES.map((grupo) => ({ ...grupo, links: grupo.links.filter((link) => {
-    const texto = normalizar(`${grupo.titulo} ${link.label} ${link.descricao}`);
-    return termos.every((termo) => texto.includes(termo));
-  }) })).filter((grupo) => grupo.links.length);
+  return GRUPOS_CONFIGURACOES.map((grupo) => ({
+    ...grupo,
+    links: grupo.links.filter((link) => {
+      if (link.soDiretor && !ehDiretor) return false;
+      const texto = normalizar(`${grupo.titulo} ${link.label} ${link.descricao} ${link.termos ?? ""}`);
+      return termos.every((termo) => texto.includes(termo));
+    }),
+  })).filter((grupo) => grupo.links.length);
 }

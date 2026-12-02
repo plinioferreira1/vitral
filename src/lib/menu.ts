@@ -1,4 +1,4 @@
-import { GRUPOS_CONFIGURACOES } from "./configuracoes-menu";
+import { ROTAS_CONFIGURACAO } from "./configuracoes-menu";
 import { EM_FINALIZACAO } from "./em-finalizacao";
 import type { PermissoesUsuario } from "./permissoes";
 
@@ -97,17 +97,9 @@ export function montarMenu(p: PermissoesUsuario): ItemMenu[] {
   });
   itens.push(ferramentas);
   itens.push({ href: "/corretor", label: "Onboarding e Ajuda" });
-  if (operacional && p.podeConfigurar) itens.push({
-    label: "Configurações",
-    children: [
-      { href: "/configuracoes", label: "Visão geral" },
-      { href: "/dp", label: "Departamento pessoal (interno)" },
-      ...(p.ehDiretor ? [{ href: "/desenvolvimento", label: "Central de desenvolvimento" }] : []),
-      ...GRUPOS_CONFIGURACOES.flatMap((grupo): SubItemMenu[] => grupo.links.length === 1
-        ? grupo.links.map(({ href, label }) => ({ href, label }))
-        : [{ label: grupo.titulo, children: grupo.links.map(({ href, label }) => ({ href, label })) }]),
-    ],
-  });
+  // Configurações: um único link; tudo fica organizado na página /configuracoes
+  // (GRUPOS_CONFIGURACOES), inclusive Departamento pessoal e Central de desenvolvimento.
+  if (operacional && p.podeConfigurar) itens.push({ href: "/configuracoes", label: "Configurações" });
   return itens;
 }
 
@@ -118,7 +110,7 @@ export function hrefAtivoMenu(itens: ItemMenu[], pathname: string, query: URLSea
   const aliases: Array<[RegExp, string]> = [
     [/^\/financeiro\/(?:contas-a-pagar|contas-a-receber)(?:\/|$)/, "/financeiro/lancamentos"],
     [/^\/financeiro\/(?:extratos|transferencias|cartao-corporativo|contas-bancarias|pessoas|documentos-pdf)(?:\/|$)/, "/financeiro/contas-e-cartoes"],
-    [/^\/(?:dp|ferias)(?:\/|$)/, "/dp"],
+    [ROTAS_CONFIGURACAO, "/configuracoes"],
   ];
   const urls = itens.flatMap(item => "href" in item ? [item.href] : item.children.flatMap(filho => "href" in filho ? [filho.href] : filho.children.map(neto => neto.href)));
   for (const [regex, destino] of aliases) {

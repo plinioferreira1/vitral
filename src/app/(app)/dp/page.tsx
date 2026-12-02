@@ -1,10 +1,11 @@
 import Link from "next/link";
+import { ContextoConfiguracao } from "@/components/contexto-configuracao";
 import { redirect } from "next/navigation";
 import { CARD_CLASS } from "@/components/ui/styles";
 import { diaDoContexto, espelho, hhmm, intervaloDeDatas, localDe, somarDias, statusHoje, ausenteHoje, presenteHoje, type StatusHoje } from "@/lib/dp/ponto";
 import { calcularSaldos, dataBR, periodosAquisitivos } from "@/lib/ferias/regras";
 import { createClient } from "@/lib/supabase/server";
-import { getUsuarioAtual } from "@/lib/usuario-atual";
+import { getUsuarioAtual, GESTORES } from "@/lib/usuario-atual";
 import { acessoDP, carregarPonto, contextoPonto } from "./dados";
 import { Avatar, SeloHoje } from "./ui";
 
@@ -91,6 +92,7 @@ export default async function ResumoDPPage() {
 
   return (
     <div className="mx-auto w-full min-w-0 space-y-5">
+      {GESTORES.includes(usuario.nivel_acesso) && <ContextoConfiguracao />}
       <div>
         <h1 className="text-[26px] font-bold leading-tight tracking-tight text-ink">Departamento Pessoal</h1>
         <p className="mt-1 text-sm text-ink-muted">{soEu ? "Seu ponto, suas férias e seus documentos." : `Como está a equipe hoje, ${dataBR(hoje)}.`}</p>
