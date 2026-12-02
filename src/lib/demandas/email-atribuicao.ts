@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { demandaAindaPrecisaAviso } from "./aviso-atribuicao";
 import { enviarEmail } from "@/lib/email";
 import { layoutEmailSacra, botaoEmailSacra, escaparHtmlEmail, EMAIL_SACRA } from "@/lib/email-layout-sacra";
 
@@ -34,7 +35,7 @@ export async function enviarEmailsNovasDemandas(ids?:string[]):Promise<{enviados
      throw new Error("Destinatário ou tarefa indisponível");
    // Não enviar "nova atribuição" quando a atividade já foi finalizada.
    // Isso pode acontecer quando o cron processa uma fila antiga à noite.
-   if (d.data.status === "concluida") {
+   if (!demandaAindaPrecisaAviso(d.data.status)) {
      const {error:erroDispensa}=await db.from("demandas_email_pendentes")
        .update({situacao:"dispensado",ultimo_erro:"Dispensado: demanda concluída antes do envio",proxima_tentativa:new Date().toISOString()})
        .eq("id",item.id).eq("situacao","enviando");
