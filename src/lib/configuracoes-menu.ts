@@ -7,7 +7,7 @@
 export type IconeConfiguracao =
   | "usuarios" | "pessoal" | "regras-pessoal"
   | "etapas" | "checklist" | "rotinas"
-  | "categorias" | "email" | "avaliacoes" | "termo"
+  | "categorias" | "email" | "termo"
   | "tutoriais" | "primeiros-passos" | "desenvolvimento";
 
 export type LinkConfiguracao = {
@@ -32,10 +32,9 @@ export const GRUPOS_CONFIGURACOES: readonly GrupoConfiguracao[] = [
     { href: "/checklists-financiamento", label: "Checklists de financiamento", descricao: "Itens conferidos em cada financiamento.", icone: "checklist", termos: "conformidade documentos" },
     { href: "/tarefas-recorrentes", label: "Rotinas de locação", descricao: "Tarefas e periodicidades da operação de locação.", icone: "rotinas", termos: "recorrentes" },
   ] },
-  { titulo: "Financeiro e documentos", descricao: "Categorias, resumos por e-mail e dados dos documentos emitidos.", links: [
+  { titulo: "Financeiro e documentos", descricao: "Categorias, resumos por e-mail e dados do termo de entrega.", links: [
     { href: "/financeiro/categorias", label: "Categorias financeiras", descricao: "Categorias de receitas e despesas e centros de resultado.", icone: "categorias", termos: "centro de custo" },
     { href: "/financeiro/configuracoes-email", label: "Resumos por e-mail", descricao: "Quem recebe os resumos diários financeiros e dos processos.", icone: "email", termos: "email destinatarios avisos" },
-    { href: "/avaliacoes/configuracao", label: "Avaliações de imóveis", descricao: "Dados e parâmetros das avaliações comerciais.", icone: "avaliacoes", termos: "laudo ptam responsavel tecnica" },
     { href: "/vendas/termos-entrega/configuracao", label: "Termo de entrega de chaves", descricao: "Dados da empresa e modelos do termo.", icone: "termo", termos: "chaves" },
   ] },
   { titulo: "Ajuda e treinamento", descricao: "O que aparece em Onboarding e Ajuda.", links: [
@@ -46,7 +45,7 @@ export const GRUPOS_CONFIGURACOES: readonly GrupoConfiguracao[] = [
 ];
 
 /** Rotas que pertencem às Configurações (o menu marca "Configurações" nelas). */
-export const ROTAS_CONFIGURACAO = /^\/(?:configuracoes|membros|dp|ferias|etapas-padrao|checklists-financiamento|tarefas-recorrentes|financeiro\/categorias|financeiro\/configuracoes-email|avaliacoes\/configuracao|vendas\/termos-entrega\/configuracao|tutoriais|onboarding-corretor|desenvolvimento)(?:\/|$)/;
+export const ROTAS_CONFIGURACAO = /^\/(?:configuracoes|membros|dp|ferias|etapas-padrao|checklists-financiamento|tarefas-recorrentes|financeiro\/categorias|financeiro\/configuracoes-email|vendas\/termos-entrega\/configuracao|tutoriais|onboarding-corretor|desenvolvimento)(?:\/|$)/;
 
 const normalizar = (texto: string) =>
   texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("pt-BR").replace(/[^\p{L}\p{N}\s]/gu, "");

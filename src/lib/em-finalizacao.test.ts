@@ -7,10 +7,10 @@ describe("telas em finalização", () => {
     for (const nivel of ["diretor", "gerente"]) expect(liberadoParaNivel("debitos", nivel, true)).toBe(true);
     for (const nivel of ["supervisor", "auxiliar", "gerente_locacao", "social_media"]) expect(liberadoParaNivel("avaliacoes", nivel, true)).toBe(false);
   });
-  it("Avaliações já entram para o corretor, no menu e no acesso", () => {
+  it("Avaliações: acesso liberado ao corretor, mas fora do menu desde que foram inativadas (3b252da)", () => {
     expect(liberadoParaNivel("avaliacoes", "corretor", true)).toBe(true);
     const corretor = { ehCorretor: true, ehSocialMedia: false, nivelComAcessoTotal: false, podeConfigurar: false, temVenda: false, temFinanciamento: false, temLocacao: false };
-    expect(JSON.stringify(montarMenu(corretor))).toContain('"/avaliacoes"');
+    expect(JSON.stringify(montarMenu(corretor))).not.toContain('"/avaliacoes"');
   });
   it("liberado, vale a permissão normal do módulo", () => {
     expect(liberadoParaNivel("debitos", "supervisor", false)).toBe(true);
@@ -41,7 +41,7 @@ describe("telas em finalização", () => {
     expect(hrefs(false)).not.toContain('"/dp"');
     expect(hrefs(false)).not.toContain('"/configuracoes"');
     expect(hrefs(true)).toContain('"/vendas/termos-entrega"');
-    expect(hrefs(true)).toContain('"/avaliacoes"');
+    expect(hrefs(true)).not.toContain('"/avaliacoes"'); // inativadas no menu (3b252da)
     expect(hrefs(true)).toContain("/locacao/debitos");
   });
 });

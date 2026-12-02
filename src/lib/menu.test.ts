@@ -22,8 +22,10 @@ describe("navegação por acesso", () => {
     const menu = montarMenu(gestor);
     const indice = menu.findIndex(item => "href" in item && item.href === "/calendario");
     expect(menu[indice + 1]).toEqual({ href: "/painel-sacra", label: "Resultados" });
-    expect(destinos([menu.find(item => item.label === "Relatórios")!])).not.toContain("/painel-sacra");
+    expect(menu.some(item => item.label === "Relatórios")).toBe(false);
+    expect(destinos([menu.find(item => item.label === "Ferramentas")!])).toContain("/relatorio-semanal");
     expect(destinos(menu).filter(href => href === "/painel-sacra")).toHaveLength(1);
+    expect(destinos(menu).filter(href => href === "/relatorio-semanal")).toHaveLength(1);
   });
   it("mantém financeiro, relatórios e administração fora do menu do auxiliar", () => {
     const itens = montarMenu({ ...gestor, podeConfigurar: false });
@@ -31,7 +33,7 @@ describe("navegação por acesso", () => {
     expect(destinos(itens).some((href) => href.startsWith("/financeiro"))).toBe(false);
     expect(destinos(itens)).not.toContain("/relatorio-semanal");
     expect(destinos(itens)).not.toContain("/painel-sacra");
-    expect(destinos(itens)).toContain("/locacao?aba=multa");
+    expect(destinos(itens)).not.toContain("/locacao?aba=multa");
   });
   it("acumula corretagem com cargo administrativo sem remover os módulos de gestão", () => {
     const menu = montarMenu({ ...gestor, temPapelCorretor: true });
@@ -44,7 +46,7 @@ describe("navegação por acesso", () => {
   });
   it("não oferece calendário operacional ou multa ao corretor", () => {
     const hrefs = destinos(montarMenu({ ...gestor, ehCorretor: true }));
-    expect(hrefs).toContain("/avaliacoes");
+    expect(hrefs).not.toContain("/avaliacoes");
     expect(hrefs).toContain("/minhas-vendas");
     expect(hrefs).not.toContain("/painel-sacra");
     expect(hrefs.some((h) => h.startsWith("/vendas"))).toBe(false);
@@ -69,6 +71,24 @@ describe("navegação por acesso", () => {
     // a calculadora de custas do financiamento é diferente da simulação de cartório
     expect(hrefs).toContain("/financiamentos?aba=custas");
     expect(hrefs).toContain("/cartorio");
+  });
+  it("organiza Locação por operação, documentos e comunicação preservando permissões", () => {
+    const menu = montarMenu(gestor);
+    const locacao = menu.find(item => item.label === "Locação");
+    expect(locacao && "children" in locacao).toBe(true);
+    if (!locacao || !("children" in locacao)) return;
+    const documentos = locacao.children.find(item => item.label === "Documentos e cadastros");
+    const comunicacao = locacao.children.find(item => item.label === "Comunicação");
+    expect(documentos && "children" in documentos ? documentos.children.map(item => item.href) : [])
+      .toEqual(["/locacao/documentos", "/locacao/ficha-cadastral", "/locacao/contratos"]);
+    expect(comunicacao && "children" in comunicacao ? comunicacao.children.map(item => item.href) : [])
+      .toEqual(["/locacao/emails", "/locacao/comunicados"]);
+    expect(destinos([locacao])).toContain("/locacao/debitos");
+    const semGestao = montarMenu({ ...gestor, podeConfigurar: false, nivelComAcessoTotal: false });
+    const destinosRestritos = destinos(semGestao);
+    expect(destinosRestritos).not.toContain("/locacao/emails");
+    expect(destinosRestritos).not.toContain("/locacao/contratos");
+    expect(destinosRestritos).toContain("/locacao/ficha-cadastral");
   });
   it("Configurações é um único link, sem submenu, só para quem configura", () => {
     const menu = montarMenu(gestor);
@@ -97,10 +117,7 @@ describe("destino ativo", () => {
     ["/financeiro/categorias", "", "/configuracoes"],
     ["/financeiro/relatorios", "", "/financeiro/relatorios"],
     ["/financeiro/configuracoes-email", "", "/configuracoes"],
-    ["/avaliacoes/configuracao", "", "/configuracoes"],
-    ["/avaliacoes/123", "", "/avaliacoes"],
     ["/locacao/ficha-cadastral/123", "", "/locacao/ficha-cadastral"],
-    ["/locacao", "aba=multa", "/locacao?aba=multa"],
     ["/locacao", "aba=contratos", "/locacao?aba=contratos"],
     ["/financeiro/pessoas/123/editar", "", "/financeiro/contas-e-cartoes"],
     ["/financeiro/contas-a-receber", "", "/financeiro/lancamentos"],
@@ -114,12 +131,14 @@ describe("destino ativo", () => {
 });
 
 describe("avaliações em ferramentas", () => {
-  it("substitui a estimativa avulsa sem duplicar o acesso", () => {
+  it("oculta seleção e avaliações de todos os menus", () => {
     const itens = montarMenu(gestor);
     const ferramentas = itens.find((i) => i.label === "Ferramentas")!;
-    expect(destinos([ferramentas])).toContain("/avaliacoes");
+    expect(destinos([ferramentas])).not.toContain("/avaliacoes");
     expect(destinos(itens)).not.toContain("/avaliacao-imovel");
     expect(destinos([itens.find((i) => i.label === "Documentos")!])).not.toContain("/avaliacoes");
+    expect(destinos(itens)).not.toContain("/selecao-imoveis");
+    expect(destinos(itens)).not.toContain("/avaliacoes/configuracao");
     expect(destinos(montarMenu({ ...gestor, ehSocialMedia: true }))).not.toContain("/avaliacoes");
   });
 });

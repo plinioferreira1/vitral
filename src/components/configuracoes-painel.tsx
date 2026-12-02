@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   BookMarked, Briefcase, ChevronRight, ClipboardList, Clock, GraduationCap, KeyRound,
-  ListChecks, Mail, Repeat, Scale, Search, Sprout, Tags, Users, X, type LucideIcon,
+  ListChecks, Mail, Repeat, Search, Sprout, Tags, Users, X, type LucideIcon,
 } from "lucide-react";
 import { filtrarConfiguracoes, type IconeConfiguracao } from "@/lib/configuracoes-menu";
 import { CARD_CLASS, INPUT_CLASS } from "@/components/ui/styles";
@@ -19,7 +19,6 @@ const ICONES: Record<IconeConfiguracao, LucideIcon> = {
   rotinas: Repeat,
   categorias: Tags,
   email: Mail,
-  avaliacoes: Scale,
   termo: KeyRound,
   tutoriais: BookMarked,
   "primeiros-passos": GraduationCap,

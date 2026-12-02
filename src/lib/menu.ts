@@ -9,7 +9,6 @@ export type ItemMenu = LinkMenu | { label: string; children: SubItemMenu[] };
 export function montarMenu(p: PermissoesUsuario): ItemMenu[] {
   const operacional = !p.ehCorretor && !p.ehSocialMedia;
   // telas em finalização só aparecem para a gestão (diretor/gerente)
-  const verAvaliacoes = !EM_FINALIZACAO.avaliacoes || p.podeConfigurar || p.ehCorretor;
   // Controle de Débitos já liberado também ao supervisor (nível operacional sem acesso total)
   const ehSupervisor = operacional && !p.nivelComAcessoTotal;
   const verDebitos = !EM_FINALIZACAO.debitos || p.podeConfigurar || ehSupervisor;
@@ -28,12 +27,10 @@ export function montarMenu(p: PermissoesUsuario): ItemMenu[] {
       { href: "/calculadora", label: "Cálculo proporcional" },
       ...(operacional && p.temLocacao ? [
         { href: "/locacao/multa-juros", label: "Multa e juros da locação" },
-        { href: "/locacao?aba=multa", label: "Multa rescisória" },
       ] : []),
       { href: "/calculadora-data", label: "Cálculo de datas" },
       { href: "/cartorio", label: "Simulação de custas" },
-      ...(!p.ehSocialMedia ? [{ href: "/selecao-imoveis", label: "Seleção de imóveis para cliente" }] : []),
-      ...(!p.ehSocialMedia && verAvaliacoes ? [{ href: "/avaliacoes", label: "Avaliações de imóveis" }] : []),
+      ...(operacional && p.podeConfigurar ? [{ href: "/relatorio-semanal", label: "Resumo semanal" }] : []),
     ],
   };
   const itens: ItemMenu[] = [{ href: "/", label: "Início" }, { href: "/demandas", label: "Demandas" }];
@@ -68,12 +65,22 @@ export function montarMenu(p: PermissoesUsuario): ItemMenu[] {
         { href: "/locacao?aba=resumo", label: "Visão geral" },
         { href: "/locacao?aba=contratos", label: "Contratos" },
         ...(verDebitos ? [{ href: "/locacao/debitos", label: "Inadimplências" }] : []),
-        { href: "/locacao/documentos", label: "Documentos" },
         { href: "/locacao/caucoes", label: "Cauções" },
-        { href: "/locacao/ficha-cadastral", label: "Fichas cadastrais" },
-        ...(p.podeConfigurar ? [{ href: "/locacao/emails", label: "E-mails da Locação" }] : []),
-        ...(p.podeConfigurar ? [{ href: "/locacao/comunicados", label: "Comunicados" }] : []),
-        ...(p.nivelComAcessoTotal ? [{ href: "/locacao/contratos", label: "Gerar contratos" }] : []),
+        {
+          label: "Documentos e cadastros",
+          children: [
+            { href: "/locacao/documentos", label: "Documentos" },
+            { href: "/locacao/ficha-cadastral", label: "Fichas cadastrais" },
+            ...(p.nivelComAcessoTotal ? [{ href: "/locacao/contratos", label: "Gerar contratos" }] : []),
+          ],
+        },
+        ...(p.podeConfigurar ? [{
+          label: "Comunicação",
+          children: [
+            { href: "/locacao/emails", label: "E-mails da Locação" },
+            { href: "/locacao/comunicados", label: "Comunicados" },
+          ],
+        }] : []),
       ],
     });
   }
@@ -89,12 +96,6 @@ export function montarMenu(p: PermissoesUsuario): ItemMenu[] {
     ],
   });
   itens.push(ferramentas);
-  if (operacional && p.podeConfigurar) itens.push({
-    label: "Relatórios",
-    children: [
-      { href: "/relatorio-semanal", label: "Resumo semanal" },
-    ],
-  });
   itens.push({ href: "/corretor", label: "Onboarding e Ajuda" });
   // Configurações: um único link; tudo fica organizado na página /configuracoes
   // (GRUPOS_CONFIGURACOES), inclusive Departamento pessoal e Central de desenvolvimento.

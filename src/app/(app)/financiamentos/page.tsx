@@ -213,14 +213,20 @@ export default async function FinanciamentosPage({
         </Link>
       </div>
 
-      <div className="flex flex-wrap gap-x-5 gap-y-1">
-        <Link href="/financiamentos?aba=custas" className={`inline-flex text-sm font-medium hover:underline ${aba === "custas" ? "text-ink" : "text-brand"}`}>
-          Simulação de custas do financiamento
-        </Link>
-        <Link href="/cartorio" className="inline-flex text-sm font-medium text-brand hover:underline">
-          Simulação de custas de cartório (compra e venda)
-        </Link>
-      </div>
+      <details className="group rounded-xl border border-border/60 bg-surface">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm font-semibold text-ink">
+          Simulações e ferramentas
+          <span className="ml-auto text-xs font-normal text-ink-muted">Custas do financiamento e cartório</span>
+        </summary>
+        <div className="flex flex-wrap gap-x-5 gap-y-2 border-t border-border px-4 py-3">
+          <Link href="/financiamentos?aba=custas" className={`inline-flex min-h-11 items-center text-sm font-medium hover:underline ${aba === "custas" ? "text-ink" : "text-brand"}`}>
+            Simulação de custas do financiamento
+          </Link>
+          <Link href="/cartorio" className="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline">
+            Simulação de custas de cartório (compra e venda)
+          </Link>
+        </div>
+      </details>
 
       {aba === "resumo" ? (
         <div className="space-y-6">
