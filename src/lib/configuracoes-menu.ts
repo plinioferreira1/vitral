@@ -14,7 +14,6 @@ export const GRUPOS_CONFIGURACOES = [
     { href: "/financeiro/categorias", label: "Categorias financeiras", descricao: "Categorias de receitas e despesas e centros de resultado." },
   ] },
   { titulo: "Modelos e documentos", descricao: "Dados usados nas avaliações e nos documentos emitidos.", links: [
-    { href: "/avaliacoes/configuracao", label: "Avaliações de imóveis", descricao: "Dados e parâmetros para as avaliações comerciais." },
     { href: "/vendas/termos-entrega/configuracao", label: "Termo de entrega de chaves", descricao: "Dados da empresa e modelos do termo." },
   ] },
   { titulo: "Departamento pessoal", descricao: "Listas do cadastro e regras de ponto e férias.", links: [
