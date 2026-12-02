@@ -75,3 +75,15 @@ describe("regras de comissão bancária", () => {
     })).toMatchObject({bruto:2000,descontoNf:280,liquido:1720,je:860,pl:172,ind:0,sacra:688,percentual:60});
   });
 });
+
+describe("participação própria do Plínio", () => {
+  it("permite repasse sem condução de Jefté somente mediante escolha explícita", () => {
+    const base = {
+      comissao_banco: 2000, jefte_conduziu: false, jefte_captou: false,
+      indicador_id: null, plinio_percentual: 100, indicacao_percentual: 20,
+    };
+    expect(calcularRateioFinanciamento(base).pl).toBe(0);
+    expect(calcularRateioFinanciamento({ ...base, plinio_direto: true }))
+      .toMatchObject({liquido:1720,je:0,pl:1720,ind:0,sacra:0,percentual:100});
+  });
+});
