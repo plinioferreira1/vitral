@@ -26,12 +26,21 @@ export async function enviarEmailsNovasDemandas(ids?:string[]):Promise<{enviados
   try{
    const [u,d]=await Promise.all([
     db.from("usuarios").select("nome,email,ativo,tenant_id").eq("id",item.destinatario_id).single(),
-    db.from("demandas").select("id,titulo,descricao,prazo,prioridade,responsavel_id,tenant_id").eq("id",item.demanda_id).is("excluida_em",null).single(),
+    db.from("demandas").select("id,titulo,descricao,prazo,prioridade,status,responsavel_id,tenant_id").eq("id",item.demanda_id).is("excluida_em",null).single(),
    ]);
    if(u.error||d.error||!u.data||!d.data||!u.data.ativo||
       u.data.tenant_id!==item.tenant_id||d.data.tenant_id!==item.tenant_id||
       d.data.responsavel_id!==item.destinatario_id||!u.data.email)
      throw new Error("Destinatário ou tarefa indisponível");
+   // Não enviar "nova atribuição" quando a atividade já foi finalizada.
+   // Isso pode acontecer quando o cron processa uma fila antiga à noite.
+   if (d.data.status === "concluida") {
+     const {error:erroDispensa}=await db.from("demandas_email_pendentes")
+       .update({situacao:"dispensado",ultimo_erro:"Dispensado: demanda concluída antes do envio",proxima_tentativa:new Date().toISOString()})
+       .eq("id",item.id).eq("situacao","enviando");
+     if(erroDispensa)throw new Error("Não foi possível dispensar o aviso de demanda concluída");
+     continue;
+   }
    const link=SITE+"/demandas/"+d.data.id;
    const prioridade=d.data.prioridade.toLowerCase();
    const corPrioridade=prioridade==="urgente"?"#A52828":prioridade==="alta"?"#A96215":EMAIL_SACRA.vinho;
