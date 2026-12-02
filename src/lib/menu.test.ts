@@ -30,7 +30,7 @@ describe("navegação por acesso", () => {
     expect(destinos(itens).some((href) => href.startsWith("/financeiro"))).toBe(false);
     expect(destinos(itens)).not.toContain("/relatorio-semanal");
     expect(destinos(itens)).not.toContain("/painel-sacra");
-    expect(destinos(itens)).toContain("/locacao?aba=multa");
+    expect(destinos(itens)).not.toContain("/locacao?aba=multa");
   });
   it("acumula corretagem com cargo administrativo sem remover os módulos de gestão", () => {
     const menu = montarMenu({ ...gestor, temPapelCorretor: true });
@@ -43,7 +43,7 @@ describe("navegação por acesso", () => {
   });
   it("não oferece calendário operacional ou multa ao corretor", () => {
     const hrefs = destinos(montarMenu({ ...gestor, ehCorretor: true }));
-    expect(hrefs).toContain("/avaliacoes");
+    expect(hrefs).not.toContain("/avaliacoes");
     expect(hrefs).toContain("/minhas-vendas");
     expect(hrefs).not.toContain("/painel-sacra");
     expect(hrefs.some((h) => h.startsWith("/vendas"))).toBe(false);
@@ -93,10 +93,7 @@ describe("destino ativo", () => {
     ["/dp/ponto", "colaborador=1", "/dp"],
     ["/financeiro/relatorios", "", "/financeiro/relatorios"],
     ["/financeiro/configuracoes-email", "", "/financeiro/configuracoes-email"],
-    ["/avaliacoes/configuracao", "", "/avaliacoes/configuracao"],
-    ["/avaliacoes/123", "", "/avaliacoes"],
     ["/locacao/ficha-cadastral/123", "", "/locacao/ficha-cadastral"],
-    ["/locacao", "aba=multa", "/locacao?aba=multa"],
     ["/locacao", "aba=contratos", "/locacao?aba=contratos"],
     ["/financeiro/pessoas/123/editar", "", "/financeiro/contas-e-cartoes"],
     ["/financeiro/contas-a-receber", "", "/financeiro/lancamentos"],
@@ -113,9 +110,11 @@ describe("avaliações em ferramentas", () => {
   it("substitui a estimativa avulsa sem duplicar o acesso", () => {
     const itens = montarMenu(gestor);
     const ferramentas = itens.find((i) => i.label === "Ferramentas")!;
-    expect(destinos([ferramentas])).toContain("/avaliacoes");
+    expect(destinos([ferramentas])).not.toContain("/avaliacoes");
     expect(destinos(itens)).not.toContain("/avaliacao-imovel");
     expect(destinos([itens.find((i) => i.label === "Documentos")!])).not.toContain("/avaliacoes");
+    expect(destinos(itens)).not.toContain("/selecao-imoveis");
+    expect(destinos(itens)).not.toContain("/avaliacoes/configuracao");
     expect(destinos(montarMenu({ ...gestor, ehSocialMedia: true }))).not.toContain("/avaliacoes");
   });
 });
