@@ -4,7 +4,10 @@ import { createClient } from "@/lib/supabase/server";
 import { getUsuarioAtual, GESTORES } from "@/lib/usuario-atual";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
 import { BotaoEnviar } from "@/components/botao-enviar";
-import { salvarComissaoFinanciamento, salvarPagamentosFinanciamento } from "./actions";
+import { salvarPagamentosFinanciamento } from "./actions";
+import { FormularioRateio } from "./formulario-rateio";
+import { CampoMoedaBR } from "./campo-moeda-br";
+import { calcularRateioFinanciamento } from "@/lib/comissoes-financiamento-calculo";
 import { SeletorIndicador } from "./seletor-indicador";
 import { ArrowUpRight, CircleAlert, Wallet } from "lucide-react";
 
@@ -12,14 +15,7 @@ const dinheiro=(v:number)=>v.toLocaleString("pt-BR",{style:"currency",currency:"
 const brData=(v:string|null)=>v?v.slice(0,10).split("-").reverse().join("/"):"Não informada";
 const campo="mt-1 block min-h-10 w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm text-ink";
 const txt="text-xs font-semibold text-ink-muted";
-function calcular(r:{comissao_banco:number|null;jefte_conduziu:boolean;jefte_captou:boolean;indicador_id:string|null;plinio_percentual:number;indicacao_percentual:number}) {
-  const banco=Number(r.comissao_banco??0);
-  const je=banco*((r.jefte_conduziu?20:0)+(r.jefte_captou?25:0))/100;
-  const pl=banco*(r.jefte_conduziu?Number(r.plinio_percentual):0)/100;
-  const ind=banco*(r.indicador_id?Number(r.indicacao_percentual):0)/100;
-  const round=(n:number)=>Math.round(n*100)/100;
-  return {je:round(je),pl:round(pl),ind:round(ind),sacra:round(banco-round(je)-round(pl)-round(ind))};
-}
+
 export const metadata={title:"Comissões de Financiamento | Vitral"};
 export default async function ComissoesFinanciamentoPage({searchParams}:{searchParams:Promise<{mes?:string;situacao?:string}>}) {
   const {user,usuario}=await getUsuarioAtual();
@@ -46,7 +42,7 @@ export default async function ComissoesFinanciamentoPage({searchParams}:{searchP
   };
   const linhas=(processos??[]).map(p=>{
     const c=dados.get(p.id)??vazio;
-    const rateio=calcular(c);
+    const rateio=calcularRateioFinanciamento(c);
     const falta=Number(c.comissao_banco??0)-Number(c.banco_recebido);
     const situacaoRegistro=c.comissao_banco===null?"apurar":falta>0.005?"aguardando":(
       rateio.je-Number(c.jefte_pago)>0.005 || rateio.pl-Number(c.plinio_pago)>0.005 || rateio.ind-Number(c.indicador_pago)>0.005)?"repassar":"quitado";
@@ -99,31 +95,7 @@ export default async function ComissoesFinanciamentoPage({searchParams}:{searchP
           </div>
         </summary>
         <div className="space-y-4 border-t border-border p-4 sm:p-5">
-          <form action={salvarComissaoFinanciamento} className="space-y-3 rounded-xl border border-border bg-background p-4">
-            <input type="hidden" name="processo_id" value={p.id}/>
-            <h3 className="text-sm font-bold text-ink">1. Configurar comissão e rateio</h3>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <label className={txt}>Contrato gerado em<input type="date" name="contrato_gerado_em" defaultValue={c.contrato_gerado_em??""} className={campo}/></label>
-              <label className={txt}>Comissão do banco (R$)<input type="number" step="0.01" min="0" name="comissao_banco" defaultValue={c.comissao_banco??""} className={campo} placeholder="Não informada"/></label>
-              <SeletorIndicador corretores={corretores??[]} atual={c.indicador_id} />
-            </div>
-            <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-              <label className="flex items-center gap-2"><input type="checkbox" name="jefte_conduziu" defaultChecked={c.jefte_conduziu}/>Jefté conduziu · 20%</label>
-              <label className="flex items-center gap-2"><input type="checkbox" name="jefte_captou" defaultChecked={c.jefte_captou}/>Jefté fez captação ativa · +25%</label>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <label className={txt}>Plínio (%)<input name="plinio_percentual" type="number" step="0.01" min="0" max="100" defaultValue={Number(c.plinio_percentual)} className={campo}/></label>
-              <label className={txt}>Indicação (%)<input name="indicacao_percentual" type="number" step="0.01" min="0" max="100" defaultValue={Number(c.indicacao_percentual)} className={campo}/></label>
-              <label className={txt}>Observações<input name="observacoes" defaultValue={c.observacoes??""} className={campo} placeholder="Ex.: data informada pela Caixa"/></label>
-            </div>
-            <div className="flex flex-wrap gap-4 rounded-lg border border-border bg-surface p-3 text-xs text-ink-muted">
-              <span>Jefté: <strong className="text-ink">{dinheiro(rateio.je)}</strong></span>
-              <span>Plínio: <strong className="text-ink">{dinheiro(rateio.pl)}</strong></span>
-              <span>Indicador: <strong className="text-ink">{dinheiro(rateio.ind)}</strong></span>
-              <span>Sacra: <strong className="text-ink">{dinheiro(rateio.sacra)}</strong></span>
-            </div>
-            <BotaoEnviar className="min-h-10 rounded-lg bg-brand px-4 text-sm font-semibold text-white" textoEnviando="Salvando…">Salvar rateio</BotaoEnviar>
-          </form>
+          <FormularioRateio processoId={p.id} inicial={c} corretores={corretores??[]} />
           {c.comissao_banco!==null&&<form action={salvarPagamentosFinanciamento} className="space-y-3 rounded-xl border border-border bg-background p-4">
             <input type="hidden" name="processo_id" value={p.id}/>
             <h3 className="text-sm font-bold text-ink">2. Conciliação do banco e repasses</h3>
@@ -137,7 +109,7 @@ export default async function ComissoesFinanciamentoPage({searchParams}:{searchP
               ] as const).map(([id,titulo,valorCampo,dataCampo,valorPago,dataPago,max])=><div key={id} className="rounded-lg border border-border bg-surface p-3">
                 <p className="text-xs font-semibold text-ink">{titulo}</p>
                 <p className="mt-1 text-xs text-ink-muted">Previsto {dinheiro(max)}</p>
-                <label className={txt}>Acumulado (R$)<input type="number" name={valorCampo} min="0" max={max} step="0.01" required defaultValue={valorPago} className={campo}/></label>
+                <CampoMoedaBR nome={valorCampo} titulo="Acumulado (R$)" valorInicial={valorPago} limite={max} obrigatorio />
                 <label className={txt}>Última data<input type="date" name={dataCampo} defaultValue={dataPago??""} className={campo}/></label>
                 <p className="mt-2 text-xs font-semibold text-ink-muted">Falta {dinheiro(Math.max(0,max-valorPago))}</p>
               </div>)}
