@@ -20,8 +20,11 @@ describe("navegação por acesso", () => {
   it("posiciona Resultados imediatamente depois de Calendário, sem duplicar", () => {
     const menu = montarMenu(gestor);
     const indice = menu.findIndex(item => "href" in item && item.href === "/calendario");
-    expect(menu[indice + 1]).toEqual({ href: "/painel-sacra", label: "Resultados" });
-    expect(destinos([menu.find(item => item.label === "Relatórios")!])).not.toContain("/painel-sacra");
+    expect(menu[indice + 1]).toEqual({ label: "Resultados", children: [
+      { href: "/painel-sacra", label: "Visão geral" },
+      { href: "/relatorio-semanal", label: "Resumo semanal" },
+    ] });
+    expect(menu.some(item => item.label === "Relatórios")).toBe(false);
     expect(destinos(menu).filter(href => href === "/painel-sacra")).toHaveLength(1);
   });
   it("mantém financeiro, relatórios e administração fora do menu do auxiliar", () => {
@@ -107,7 +110,7 @@ describe("destino ativo", () => {
 });
 
 describe("avaliações em ferramentas", () => {
-  it("substitui a estimativa avulsa sem duplicar o acesso", () => {
+  it("oculta seleção e avaliações de todos os menus", () => {
     const itens = montarMenu(gestor);
     const ferramentas = itens.find((i) => i.label === "Ferramentas")!;
     expect(destinos([ferramentas])).not.toContain("/avaliacoes");
