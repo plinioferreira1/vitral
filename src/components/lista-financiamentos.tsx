@@ -60,7 +60,7 @@ export function ListaFinanciamentos({ rows, acompanhamento, atrasos, finalizados
       </div>
       {!finalizados && <div className="flex flex-wrap items-center gap-2" aria-label="Filtros de prazo">
         <SlidersHorizontal size={15} aria-hidden="true" className="text-ink-muted" />
-        {[["todos", "Todos"], ["atrasados", "Com etapas atrasadas"], ["hoje", "Etapa vence hoje"], ["breve", "Próximos 7 dias"]].map(([id, label]) => <button key={id} type="button" aria-pressed={filtro === id} onClick={() => { setFiltro(id); setSelecionados([]); }} className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${filtro === id ? "border-brand bg-brand-soft text-brand" : "border-border bg-surface text-ink-muted hover:text-ink"}`}>{label}</button>)}
+        {[["todos", "Todos"], ["atrasados", "Com etapas atrasadas"], ["hoje", "Etapa vence hoje"], ["breve", "Etapa vence em breve"]].map(([id, label]) => <button key={id} type="button" aria-pressed={filtro === id} onClick={() => { setFiltro(id); setSelecionados([]); }} className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${filtro === id ? "border-brand bg-brand-soft text-brand" : "border-border bg-surface text-ink-muted hover:text-ink"}`}>{label}</button>)}
         {(busca || filtro !== "todos" || responsavel) && <button type="button" onClick={limpar} className="px-2 py-1.5 text-xs font-semibold text-brand hover:underline">Limpar filtros</button>}
       </div>}
       {finalizados && !!busca && <button type="button" onClick={limpar} className="text-left text-xs font-semibold text-brand hover:underline">Limpar busca</button>}
