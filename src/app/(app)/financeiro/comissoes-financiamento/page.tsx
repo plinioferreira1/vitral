@@ -34,7 +34,7 @@ export default async function ComissoesFinanciamentoPage({searchParams}:{searchP
   const dados=new Map((registros??[]).map(r=>[r.processo_id,r]));
   const vazio={
     contrato_gerado_em:null,mes_previsao:null,comissao_banco:null,
-    modo_calculo:"automatico",modalidade_caixa:null,jefte_percentual:null,
+    modo_calculo:"automatico" as const,modalidade_caixa:null,jefte_percentual:null,
     jefte_conduziu:false,jefte_captou:false,indicador_id:null,
     plinio_percentual:10,indicacao_percentual:20,
     banco_recebido:0,banco_recebido_em:null,
