@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ContextoConfiguracao } from "@/components/contexto-configuracao";
 import { notFound } from "next/navigation";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
 import { getUsuarioAtual } from "@/lib/usuario-atual";
@@ -26,6 +27,7 @@ export default async function DesenvolvimentoPage({searchParams}:{searchParams:P
  const visiveis=filtro==="todos"?todos:todos.filter(i=>i.situacao===filtro);
  const equipeAtiva=equipe??[];
  return <div className="mx-auto w-full min-w-0 space-y-6">
+  <ContextoConfiguracao />
   <CabecalhoPagina titulo="Central de Desenvolvimento" descricao="Planeje, priorize e acompanhe as melhorias do VITRAL. Área exclusiva da direção." acao={<Link href="/onboarding-corretor" className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-brand">Conteúdo e treinamento</Link>}/>
   <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
    {SITUACOES.map(([chave,label])=><Link key={chave} href={"/desenvolvimento?situacao="+chave} className={"rounded-xl border p-4 shadow-sm "+(filtro===chave?"border-brand bg-brand-soft":"border-border bg-surface")}>

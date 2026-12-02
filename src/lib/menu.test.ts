@@ -12,8 +12,9 @@ function destinos(itens: ItemMenu[]): string[] {
 }
 describe("navegação por acesso", () => {
   it("restringe a Central de Desenvolvimento aos diretores e oferece aprendizagem a todos", () => {
-    expect(destinos(montarMenu({ ...gestor, ehDiretor: true }))).toContain("/desenvolvimento");
-    expect(destinos(montarMenu({ ...gestor, ehDiretor: false }))).not.toContain("/desenvolvimento");
+    // A Central de Desenvolvimento fica na página de Configurações, só para diretores
+    // (ver configuracoes-menu.test.ts); o menu lateral não a lista.
+    expect(destinos(montarMenu({ ...gestor, ehDiretor: true }))).not.toContain("/desenvolvimento");
     expect(destinos(montarMenu({ ...gestor, ehCorretor: true }))).toContain("/corretor");
     expect(destinos(montarMenu(gestor))).not.toContain("/aprendizagem");
   });
@@ -69,13 +70,14 @@ describe("navegação por acesso", () => {
     expect(hrefs).toContain("/financiamentos?aba=custas");
     expect(hrefs).toContain("/cartorio");
   });
-  it("centraliza as configurações e não duplica regras de pessoal no menu operacional", () => {
+  it("Configurações é um único link, sem submenu, só para quem configura", () => {
     const menu = montarMenu(gestor);
     const configuracoes = menu.find((i) => i.label === "Configurações")!;
-    expect(destinos([configuracoes])).toContain("/configuracoes");
-    expect(destinos([configuracoes])).toContain("/dp/configuracoes");
+    expect(configuracoes).toEqual({ href: "/configuracoes", label: "Configurações" });
+    const hrefs = destinos(menu);
+    for (const interno of ["/dp", "/dp/configuracoes", "/membros", "/etapas-padrao", "/tutoriais"])
+      expect(hrefs).not.toContain(interno);
     expect(menu.some(i => i.label === "Departamento pessoal")).toBe(false);
-    expect(destinos([configuracoes])).toContain("/dp");
     expect(destinos(montarMenu({ ...gestor, podeConfigurar: false }))).not.toContain("/configuracoes");
   });
 });
@@ -87,13 +89,15 @@ describe("destino ativo", () => {
     ["/financiamentos", "", "/financiamentos?aba=resumo"],
     ["/locacao", "", "/locacao?aba=resumo"],
     ["/financiamentos", "aba=custas", "/financiamentos?aba=custas"],
-    ["/dp", "", "/dp"],
-    ["/dp/colaboradores/123", "aba=ponto", "/dp"],
-    ["/ferias/equipe", "aba=calendario", "/dp"],
-    ["/dp/ponto", "colaborador=1", "/dp"],
+    ["/dp", "", "/configuracoes"],
+    ["/dp/colaboradores/123", "aba=ponto", "/configuracoes"],
+    ["/ferias/equipe", "aba=calendario", "/configuracoes"],
+    ["/dp/ponto", "colaborador=1", "/configuracoes"],
+    ["/membros", "", "/configuracoes"],
+    ["/financeiro/categorias", "", "/configuracoes"],
     ["/financeiro/relatorios", "", "/financeiro/relatorios"],
-    ["/financeiro/configuracoes-email", "", "/financeiro/configuracoes-email"],
-    ["/avaliacoes/configuracao", "", "/avaliacoes/configuracao"],
+    ["/financeiro/configuracoes-email", "", "/configuracoes"],
+    ["/avaliacoes/configuracao", "", "/configuracoes"],
     ["/avaliacoes/123", "", "/avaliacoes"],
     ["/locacao/ficha-cadastral/123", "", "/locacao/ficha-cadastral"],
     ["/locacao", "aba=multa", "/locacao?aba=multa"],

@@ -33,13 +33,14 @@ describe("telas em finalização", () => {
     expect(hrefs(false)).not.toContain("/locacao/debitos");
     expect(hrefs(false)).not.toContain("/vendas/termos-entrega");
     expect(hrefs(false)).not.toContain("/ferias");
-    // Departamento Pessoal permanece acessível via Configurações, sem poluir o menu principal.
-    expect(hrefs(true)).toContain('"/dp"');
-    expect(hrefs(true)).toContain("Departamento pessoal (interno)");
+    // Departamento Pessoal e as configurações de cada tela ficam na página única
+    // /configuracoes (ver configuracoes-menu.ts), sem poluir o menu principal.
+    expect(hrefs(true)).toContain('"/configuracoes"');
+    expect(hrefs(true)).not.toContain('"/dp"');
     expect(hrefs(true)).not.toContain('"/ferias"');
     expect(hrefs(false)).not.toContain('"/dp"');
+    expect(hrefs(false)).not.toContain('"/configuracoes"');
     expect(hrefs(true)).toContain('"/vendas/termos-entrega"');
-    expect(hrefs(true)).toContain("/vendas/termos-entrega/configuracao");
     expect(hrefs(true)).toContain('"/avaliacoes"');
     expect(hrefs(true)).toContain("/locacao/debitos");
   });
