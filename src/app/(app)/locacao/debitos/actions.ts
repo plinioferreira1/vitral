@@ -715,7 +715,7 @@ export async function verificarRespostasZoho() {
       await avisar("erro", "A caixa locacao@sacraimoveis.com.br ainda precisa ser autorizada para leitura no Zoho.");
       return;
     }
-    await avisar("sucesso", `Zoho consultado: ${resultado.novas} nova(s) resposta(s) vinculada(s) à locação.`);
+    await avisar("sucesso", `Zoho consultado: ${resultado.novas} nova(s) resposta(s) registrada(s), ${resultado.analisadas} mensagem(ns) relacionada(s) à locação analisada(s). Confira a vinculação antes de atualizar os débitos.`);
   } catch (error) {
     console.error("Sincronização Zoho:",error instanceof Error ? error.message : "Erro desconhecido");
     const mensagem = error instanceof Error ? error.message : "";
