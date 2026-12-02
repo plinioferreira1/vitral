@@ -15,6 +15,10 @@ import { BotaoComConfirmacao } from "@/components/botao-com-confirmacao";
 
 export type AcompanhamentoFinanciamento = EtapaAcompanhamento & { urgencia: Urgencia };
 
+function normalizarBusca(valor: string) {
+  return valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
+}
+
 function data(iso: string | null) {
   return iso ? new Date(`${iso}T00:00:00`).toLocaleDateString("pt-BR") : "Não definido";
 }
@@ -29,22 +33,32 @@ export function ListaFinanciamentos({ rows, acompanhamento, atrasos, finalizados
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState("todos");
   const [responsavel, setResponsavel] = useState("");
+  const [ordenacao, setOrdenacao] = useState("prioridade");
   const [selecionados, setSelecionados] = useState<string[]>([]);
-  const termo = busca.trim().toLocaleLowerCase("pt-BR");
+  const termo = normalizarBusca(busca.trim());
   const responsaveis = [...new Set(rows.flatMap(p => acompanhamento[p.id]?.usuarios?.nome ?? []))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   const filtradas = rows.filter(p => {
     const atual = acompanhamento[p.id];
-    const campos = [p.numero_processo, p.codigo_san, p.numero_proposta_contrato, p.imoveis?.endereco, p.comprador?.nome, p.vendedor?.nome, p.bancos?.nome, atual?.nome, atual?.usuarios?.nome];
-    return (!termo || campos.some(c => c?.toLocaleLowerCase("pt-BR").includes(termo)))
+    const campos = [p.numero_processo, p.codigo_san, p.numero_proposta_contrato, p.imoveis?.endereco, p.comprador?.nome, p.vendedor?.nome, p.bancos?.nome, p.corretores?.nome, p.indicacao?.nome, p.modelos_processo?.nome, atual?.nome, atual?.usuarios?.nome];
+    return (!termo || campos.some(c => c && normalizarBusca(c).includes(termo)))
       && (filtro !== "atrasados" || (atrasos[p.id] ?? 0) > 0)
       && (filtro !== "hoje" || atual?.urgencia === "vence_hoje")
       && (filtro !== "breve" || atual?.urgencia === "vence_em_breve")
       && (!responsavel || atual?.usuarios?.nome === responsavel);
+  }).sort((a, b) => {
+    if (ordenacao === "cliente") return (a.comprador?.nome ?? "").localeCompare(b.comprador?.nome ?? "", "pt-BR");
+    if (ordenacao === "imovel") return (a.imoveis?.endereco ?? "").localeCompare(b.imoveis?.endereco ?? "", "pt-BR");
+    if (ordenacao === "prazo") return (acompanhamento[a.id]?.data_prevista ?? "9999-12-31").localeCompare(acompanhamento[b.id]?.data_prevista ?? "9999-12-31");
+    if (!finalizados) {
+      const ordem = (p: ProcessoRow) => (atrasos[p.id] ?? 0) > 0 ? 0 : ({ atrasada: 0, vence_hoje: 1, vence_em_breve: 2, no_prazo: 3, sem_data: 4 } as Record<string, number>)[acompanhamento[p.id]?.urgencia ?? "sem_prazo"] ?? 4;
+      return ordem(a) - ordem(b);
+    }
+    return 0;
   });
   const visiveis = new Set(filtradas.map(p => p.id));
   const selecionadosVisiveis = selecionados.filter(id => visiveis.has(id));
   const todosSelecionados = filtradas.length > 0 && selecionadosVisiveis.length === filtradas.length;
-  const limpar = () => { setBusca(""); setFiltro("todos"); setResponsavel(""); setSelecionados([]); };
+  const limpar = () => { setBusca(""); setFiltro("todos"); setResponsavel(""); setOrdenacao("prioridade"); setSelecionados([]); };
 
   return (
     <div className="space-y-4">
@@ -57,6 +71,12 @@ export function ListaFinanciamentos({ rows, acompanhamento, atrasos, finalizados
           <option value="">Todos os responsáveis</option>
           {responsaveis.map(nome => <option key={nome} value={nome}>{nome}</option>)}
         </select>}
+        <select aria-label="Ordenar processos" value={ordenacao} onChange={e => { setOrdenacao(e.target.value); setSelecionados([]); }} className="min-h-11 rounded-lg border border-border bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-brand">
+          <option value="prioridade">{finalizados ? "Ordem de cadastro" : "Prioridade de prazo"}</option>
+          {!finalizados && <option value="prazo">Prazo mais próximo</option>}
+          <option value="cliente">Cliente (A–Z)</option>
+          <option value="imovel">Imóvel (A–Z)</option>
+        </select>
       </div>
       {!finalizados && <div className="flex flex-wrap items-center gap-2" aria-label="Filtros de prazo">
         <SlidersHorizontal size={15} aria-hidden="true" className="text-ink-muted" />
@@ -70,10 +90,14 @@ export function ListaFinanciamentos({ rows, acompanhamento, atrasos, finalizados
             <input type="checkbox" aria-label="Selecionar todos os resultados visíveis" checked={todosSelecionados} disabled={!filtradas.length} onChange={e => setSelecionados(e.target.checked ? filtradas.map(p => p.id) : [])} className="h-4 w-4 accent-brand" />
             <span aria-live="polite">{filtradas.length} de {rows.length} processos</span>
           </label>
-          {selecionadosVisiveis.length > 0 && <form action={apagarProcessosSelecionados}>
+          {selecionadosVisiveis.length > 0 && <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-ink">{selecionadosVisiveis.length} selecionado{selecionadosVisiveis.length === 1 ? "" : "s"}</span>
+            <button type="button" onClick={() => setSelecionados([])} className="min-h-9 rounded-lg px-2 text-xs font-semibold text-brand hover:bg-brand-soft">Desmarcar</button>
+            <form action={apagarProcessosSelecionados}>
             {selecionadosVisiveis.map(id => <input key={id} type="hidden" name="ids" value={id} />)}
             <BotaoComConfirmacao mensagem={`Excluir ${selecionadosVisiveis.length === 1 ? "o processo selecionado" : `os ${selecionadosVisiveis.length} processos selecionados`}? Etapas, comentários, histórico e comissões também serão apagados. Essa ação não pode ser desfeita.`} textoEnviando="Excluindo…" className="rounded-lg border border-rose-200 bg-surface px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50">Excluir selecionados ({selecionadosVisiveis.length})</BotaoComConfirmacao>
-          </form>}
+            </form>
+          </div>}
         </div>
         {filtradas.length === 0 ? <div className="p-8 text-center">
           <p className="text-sm font-semibold text-ink">{rows.length === 0 ? (finalizados ? "Nenhum processo encerrado" : "Nenhum processo em andamento") : "Nenhum processo encontrado"}</p>
@@ -85,7 +109,7 @@ export function ListaFinanciamentos({ rows, acompanhamento, atrasos, finalizados
             const nAtrasos = atrasos[p.id] ?? 0;
             return <li key={p.id} className="p-4 transition hover:bg-background/40 sm:p-5">
               <div className="flex items-start gap-3">
-                <input type="checkbox" aria-label={`Selecionar ${p.imoveis?.endereco || identificacaoProcesso(p, categoria)}`} checked={selecionadosVisiveis.includes(p.id)} onChange={e => setSelecionados(e.target.checked ? [...selecionadosVisiveis, p.id] : selecionadosVisiveis.filter(id => id !== p.id))} className="mt-1 h-4 w-4 shrink-0 accent-brand" />
+                <input type="checkbox" aria-label={`Selecionar ${p.imoveis?.endereco || identificacaoProcesso(p, categoria)}`} checked={selecionadosVisiveis.includes(p.id)} onChange={e => setSelecionados(e.target.checked ? [...selecionadosVisiveis, p.id] : selecionadosVisiveis.filter(id => id !== p.id))} className="mt-1 h-5 w-5 shrink-0 accent-brand" />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0">
@@ -100,7 +124,7 @@ export function ListaFinanciamentos({ rows, acompanhamento, atrasos, finalizados
                   </div>
                   {!finalizados && <dl className="mt-4 grid gap-3 sm:grid-cols-3">
                     <div><dt className="text-[11px] text-ink-muted">Etapa atual</dt><dd className="mt-1 text-sm font-medium text-ink">{atual?.nome ?? "Sem etapa em aberto"}</dd></div>
-                    <div><dt className="text-[11px] text-ink-muted">{categoria === "financiamento" ? "Banco" : "Responsável da etapa"}</dt><dd className="mt-1 text-sm text-ink">{categoria === "financiamento" ? p.bancos?.nome ?? "Não informado" : atual?.usuarios?.nome ?? "Não definido"}</dd></div>
+                    <div><dt className="text-[11px] text-ink-muted">Responsável da etapa</dt><dd className="mt-1 text-sm text-ink">{atual?.usuarios?.nome ?? "Não definido"}{categoria === "financiamento" && <span className="mt-0.5 block text-xs text-ink-muted">Banco: {p.bancos?.nome ?? "Não informado"}</span>}</dd></div>
                     <div><dt className="text-[11px] text-ink-muted">Prazo da etapa</dt><dd className="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink">{data(atual?.data_prevista ?? null)}{atual && <span className={`rounded-full border px-2 py-0.5 text-[11px] ${URGENCIA_COR[atual.urgencia]}`}>{URGENCIA_LABEL[atual.urgencia]}</span>}</dd></div>
                   </dl>}
                   <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
@@ -115,7 +139,7 @@ export function ListaFinanciamentos({ rows, acompanhamento, atrasos, finalizados
                         <BotaoEnviar className="rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white">Salvar</BotaoEnviar>
                       </form>
                     </details>
-                    <Link href={`/processos/${p.id}`} className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline">Abrir processo <ArrowUpRight size={14} aria-hidden="true" /></Link>
+                    <Link href={`/processos/${p.id}`} className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-brand hover:bg-brand-soft">Abrir processo <ArrowUpRight size={14} aria-hidden="true" /></Link>
                   </div>
                 </div>
               </div>

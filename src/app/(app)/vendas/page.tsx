@@ -13,7 +13,7 @@ import { etapasAtuais, type EtapaAcompanhamento } from "@/lib/acompanhamento-fin
 import { CabecalhoSecao } from "@/components/cabecalho-secao";
 import { identificacaoProcesso } from "@/lib/identificacao-processo";
 import { hojeISO } from "@/lib/data-br";
-import { calcularUrgencia } from "@/lib/alertas";
+import { calcularUrgencia, formatarPrazo } from "@/lib/alertas";
 import { KanbanProcessos, type CardKanban } from "@/components/kanban-processos";
 import { colunasKanban, etapaAtualPorProcesso } from "@/lib/kanban";
 import { format } from "date-fns";
@@ -146,6 +146,13 @@ export default async function VendasPage({
         subtitulo: `${identificacaoProcesso(p, "venda")} · ${p.comprador?.nome ?? "Comprador não informado"} / ${p.vendedor?.nome ?? "Vendedor não informado"}`,
         etapaAtual: etapaAtualMap.get(p.id) ?? null,
         atrasos: atrasosPorProcesso.get(p.id) ?? 0,
+        prazoAtual: acompanhamento[p.id]?.data_prevista ? {
+          texto: formatarPrazo(calcularUrgencia({ status: acompanhamento[p.id].status as "pendente" | "em_andamento" | "concluida" | "bloqueada", data_prevista: acompanhamento[p.id].data_prevista }).dias_para_vencer),
+          tom: acompanhamento[p.id].urgencia === "atrasada" ? "atrasado" as const
+            : acompanhamento[p.id].urgencia === "vence_hoje" ? "hoje" as const
+            : acompanhamento[p.id].urgencia === "vence_em_breve" ? "proximo" as const
+            : "normal" as const,
+        } : null,
       }));
     }
   }
@@ -167,6 +174,7 @@ export default async function VendasPage({
       {aba === "resumo" ? (
         <div className="space-y-6">
           <PainelResumoProcessos categoria="venda" ativos={emAndamento.length} encerrados={concluidos.length} atrasados={processosAtrasados.size} proximos={new Set([...processosVencemHoje, ...processosVencemEmBreve]).size} hoje={processosVencemHoje.size} volume={volumeFormatado} prioridades={prioridades} />
+          {erroEtapas && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Não foi possível carregar as prioridades. Atualize a página para tentar novamente.</p>}
 
           <section className="rounded-2xl border border-border/60 bg-surface p-3 shadow-sm sm:p-5">
             <CabecalhoSecao icon={vista === "calendario" ? CalendarDays : Columns3} titulo={vista === "calendario" ? "Agenda de prazos" : "Processos por etapa"} descricao={vista === "calendario" ? format(referencia, "MMMM yyyy", { locale: ptBR }) : "Acompanhe a etapa atual de cada venda."} />

@@ -9,7 +9,7 @@ import { ListaFinanciamentos, type AcompanhamentoFinanciamento } from "@/compone
 import { etapasAtuais, type EtapaAcompanhamento } from "@/lib/acompanhamento-financiamentos";
 import { identificacaoProcesso } from "@/lib/identificacao-processo";
 import { hojeISO } from "@/lib/data-br";
-import { calcularUrgencia } from "@/lib/alertas";
+import { calcularUrgencia, formatarPrazo } from "@/lib/alertas";
 import { CalculadoraFinanciamento } from "@/components/calculadora-financiamento-custas";
 import { KanbanProcessos, type CardKanban } from "@/components/kanban-processos";
 import { colunasKanban, etapaAtualPorProcesso } from "@/lib/kanban";
@@ -147,6 +147,13 @@ export default async function FinanciamentosPage({
         subtitulo: `${identificacaoProcesso(p, "financiamento")} · ${p.comprador?.nome ?? "Comprador não informado"}`,
         etapaAtual: etapaAtualMap.get(p.id) ?? null,
         atrasos: atrasosPorProcesso.get(p.id) ?? 0,
+        prazoAtual: acompanhamento[p.id]?.data_prevista ? {
+          texto: formatarPrazo(calcularUrgencia({ status: acompanhamento[p.id].status as "pendente" | "em_andamento" | "concluida" | "bloqueada", data_prevista: acompanhamento[p.id].data_prevista }).dias_para_vencer),
+          tom: acompanhamento[p.id].urgencia === "atrasada" ? "atrasado" as const
+            : acompanhamento[p.id].urgencia === "vence_hoje" ? "hoje" as const
+            : acompanhamento[p.id].urgencia === "vence_em_breve" ? "proximo" as const
+            : "normal" as const,
+        } : null,
       }));
     }
   }
@@ -290,12 +297,12 @@ export default async function FinanciamentosPage({
         <div className="space-y-6">
           <CabecalhoSecao icon={Landmark} titulo="Processos em andamento" descricao="Etapa atual, banco e prazo de cada financiamento." />
           {erroEtapas && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Não foi possível carregar as etapas e os prazos. Atualize a página para tentar novamente.</p>}
-          <ListaFinanciamentos rows={emAndamento} acompanhamento={acompanhamento} atrasos={Object.fromEntries(atrasosPorProcesso)} />
+          <ListaFinanciamentos rows={emAndamento} acompanhamento={acompanhamento} atrasos={Object.fromEntries(atrasosPorProcesso)} categoria="financiamento" />
           {concluidos.length > 0 && (
             <details className="rounded-xl border border-border/60 bg-surface shadow-sm">
               <summary className="cursor-pointer px-5 py-4 text-sm font-semibold text-ink-muted hover:text-ink">Concluídos e cancelados ({concluidos.length})</summary>
               <div className="border-t border-border p-3 sm:p-5">
-                <ListaFinanciamentos rows={concluidos} acompanhamento={{}} atrasos={{}} finalizados />
+                <ListaFinanciamentos rows={concluidos} acompanhamento={{}} atrasos={{}} finalizados categoria="financiamento" />
               </div>
             </details>
           )}
