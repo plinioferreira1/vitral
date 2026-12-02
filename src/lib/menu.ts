@@ -65,12 +65,22 @@ export function montarMenu(p: PermissoesUsuario): ItemMenu[] {
         { href: "/locacao?aba=resumo", label: "Visão geral" },
         { href: "/locacao?aba=contratos", label: "Contratos" },
         ...(verDebitos ? [{ href: "/locacao/debitos", label: "Inadimplências" }] : []),
-        { href: "/locacao/documentos", label: "Documentos" },
         { href: "/locacao/caucoes", label: "Cauções" },
-        { href: "/locacao/ficha-cadastral", label: "Fichas cadastrais" },
-        ...(p.podeConfigurar ? [{ href: "/locacao/emails", label: "E-mails da Locação" }] : []),
-        ...(p.podeConfigurar ? [{ href: "/locacao/comunicados", label: "Comunicados" }] : []),
-        ...(p.nivelComAcessoTotal ? [{ href: "/locacao/contratos", label: "Gerar contratos" }] : []),
+        {
+          label: "Documentos e cadastros",
+          children: [
+            { href: "/locacao/documentos", label: "Documentos" },
+            { href: "/locacao/ficha-cadastral", label: "Fichas cadastrais" },
+            ...(p.nivelComAcessoTotal ? [{ href: "/locacao/contratos", label: "Gerar contratos" }] : []),
+          ],
+        },
+        ...(p.podeConfigurar ? [{
+          label: "Comunicação",
+          children: [
+            { href: "/locacao/emails", label: "E-mails da Locação" },
+            { href: "/locacao/comunicados", label: "Comunicados" },
+          ],
+        }] : []),
       ],
     });
   }
