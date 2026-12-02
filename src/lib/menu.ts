@@ -46,7 +46,7 @@ export function montarMenu(p: PermissoesUsuario): ItemMenu[] {
         { href: "/vendas/negociacoes", label: "Negociações" },
         { href: "/vendas?aba=andamento", label: "Processos de venda" },
         { href: "/certidoes", label: "Certidões" },
-        ...(verTermosEntrega ? [{ href: "/vendas/termos-entrega", label: "Termos de entrega de chaves" }] : []),
+        ...(verTermosEntrega ? [{ href: "/vendas/termos-entrega", label: "Entrega de chaves" }] : []),
         ...(p.podeConfigurar ? [{ href: "/vendas/fontes-leads", label: "Fonte de Vendas" }] : []),
       ],
     });
@@ -55,8 +55,8 @@ export function montarMenu(p: PermissoesUsuario): ItemMenu[] {
       children: [
         { href: "/financiamentos?aba=resumo", label: "Visão geral" },
         { href: "/financiamentos?aba=andamento", label: "Processos de financiamento" },
-        { href: "/financiamentos?aba=processos", label: "Documentos necessários" },
-        { href: "/financiamentos?aba=custas", label: "Simulação de custas do financiamento" },
+        { href: "/financiamentos?aba=processos", label: "Checklists de documentos" },
+        { href: "/financiamentos?aba=custas", label: "Simulação de custas" },
       ],
     });
     if (p.temLocacao) itens.push({
