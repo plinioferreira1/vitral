@@ -5,6 +5,7 @@ import { getUsuarioAtual, GESTORES } from "@/lib/usuario-atual";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
 import { BotaoEnviar } from "@/components/botao-enviar";
 import { salvarComissaoFinanciamento, salvarPagamentosFinanciamento } from "./actions";
+import { SeletorIndicador } from "./seletor-indicador";
 import { ArrowUpRight, CircleAlert, Wallet } from "lucide-react";
 
 const dinheiro=(v:number)=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
@@ -88,7 +89,7 @@ export default async function ComissoesFinanciamentoPage({searchParams}:{searchP
       <span className="ml-auto text-xs text-ink-muted">{filtradas.length} processo(s) · {linhas.length} total</span>
     </form>
     <div className="space-y-3">
-      {filtradas.map(({p,c,rateio,situacao:st,cliente,banco})=><details key={p.id} className="group overflow-hidden rounded-xl border border-border bg-surface">
+      {filtradas.map(({p,c,rateio,situacao:st,cliente,banco})=><details key={p.id} className="group overflow-visible rounded-xl border border-border bg-surface">
         <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 p-4 hover:bg-background sm:p-5">
           <div><p className="font-semibold text-ink">{cliente}</p><p className="mt-1 text-xs text-ink-muted">{p.numero_processo} · {banco} · Financiado: {dinheiro(Number(p.valor_financiado??0))}</p></div>
           <div className="flex flex-wrap items-center gap-3">
@@ -104,7 +105,7 @@ export default async function ComissoesFinanciamentoPage({searchParams}:{searchP
             <div className="grid gap-3 sm:grid-cols-3">
               <label className={txt}>Contrato gerado em<input type="date" name="contrato_gerado_em" defaultValue={c.contrato_gerado_em??""} className={campo}/></label>
               <label className={txt}>Comissão do banco (R$)<input type="number" step="0.01" min="0" name="comissao_banco" defaultValue={c.comissao_banco??""} className={campo} placeholder="Não informada"/></label>
-              <label className={txt}>Corretor indicador<select name="indicador_id" defaultValue={c.indicador_id??""} className={campo}><option value="">Sem indicação</option>{(corretores??[]).map(cor=><option key={cor.id} value={cor.id}>{cor.nome}</option>)}</select></label>
+              <SeletorIndicador corretores={corretores??[]} atual={c.indicador_id} />
             </div>
             <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
               <label className="flex items-center gap-2"><input type="checkbox" name="jefte_conduziu" defaultChecked={c.jefte_conduziu}/>Jefté conduziu · 20%</label>
