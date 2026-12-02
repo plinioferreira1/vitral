@@ -1,6 +1,6 @@
 /**
  * Fluxo de pagamento da negociação (coluna `vendas_negociacoes.fluxo_pagamento`,
- * migration 20261202120000). Só registro e consulta: nada aqui altera VGV,
+ * migration 20261202233314). Só registro e consulta: nada aqui altera VGV,
  * comissão ou critério de conversão. Valores sempre em centavos inteiros.
  */
 
