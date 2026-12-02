@@ -89,7 +89,7 @@ export default async function ComissoesFinanciamentoPage({searchParams}:{searchP
       <span className="ml-auto text-xs text-ink-muted">{filtradas.length} processo(s) · {linhas.length} total</span>
     </form>
     <div className="space-y-3">
-      {filtradas.map(({p,c,rateio,situacao:st,cliente,banco})=><details key={p.id} className="group overflow-hidden rounded-xl border border-border bg-surface">
+      {filtradas.map(({p,c,rateio,situacao:st,cliente,banco})=><details key={p.id} className="group overflow-visible rounded-xl border border-border bg-surface">
         <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 p-4 hover:bg-background sm:p-5">
           <div><p className="font-semibold text-ink">{cliente}</p><p className="mt-1 text-xs text-ink-muted">{p.numero_processo} · {banco} · Financiado: {dinheiro(Number(p.valor_financiado??0))}</p></div>
           <div className="flex flex-wrap items-center gap-3">
