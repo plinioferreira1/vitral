@@ -46,6 +46,13 @@ describe("seleção de imóveis — repetidos e perfil", () => {
     expect(mesmoImovel(anuncio("a"), { ...zap, preco: 990000 })).toBe(false);
   });
 
+  it("não trata cartões em branco como duplicados", () => {
+    const a = anuncio("rascunho-a", { link: "", endereco: "", area: null, preco: null });
+    const b = anuncio("rascunho-b", { link: "", endereco: "", area: null, preco: null });
+    expect(mesmoImovel(a,b)).toBe(false);
+    expect(repetidos([a,b]).size).toBe(0);
+  });
+
   it("marca os repetidos apontando para o primeiro", () => {
     const lista = [anuncio("a"), anuncio("b", { endereco: "Outro lugar" }), { ...anuncio("c"), link: "https://www.dfimoveis.com.br/imovel/a" }];
     expect([...repetidos(lista)]).toEqual([["c", "a"]]);
