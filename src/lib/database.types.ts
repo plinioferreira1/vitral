@@ -22,6 +22,9 @@ export type Database = {
           contrato_gerado_em: string | null
           mes_previsao: string | null
           comissao_banco: number | null
+          modo_calculo: "automatico" | "manual"
+          modalidade_caixa: "sbpe" | "mcmv" | null
+          jefte_percentual: number | null
           jefte_conduziu: boolean
           jefte_captou: boolean
           indicador_id: string | null
@@ -46,6 +49,9 @@ export type Database = {
           contrato_gerado_em?: string | null
           mes_previsao?: string | null
           comissao_banco?: number | null
+          modo_calculo?: "automatico" | "manual"
+          modalidade_caixa?: "sbpe" | "mcmv" | null
+          jefte_percentual?: number | null
           jefte_conduziu?: boolean
           jefte_captou?: boolean
           indicador_id?: string | null
@@ -70,6 +76,9 @@ export type Database = {
           contrato_gerado_em?: string | null
           mes_previsao?: string | null
           comissao_banco?: number | null
+          modo_calculo?: "automatico" | "manual"
+          modalidade_caixa?: "sbpe" | "mcmv" | null
+          jefte_percentual?: number | null
           jefte_conduziu?: boolean
           jefte_captou?: boolean
           indicador_id?: string | null
