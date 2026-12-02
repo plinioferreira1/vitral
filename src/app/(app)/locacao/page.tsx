@@ -172,15 +172,17 @@ export default async function LocacaoPage({
         )}
       </div>
 
-      <div className="flex flex-wrap gap-x-6 gap-y-2">
-        <Link href="/locacao/emails" className="inline-flex text-sm font-medium text-brand hover:underline">E-mails da Locação</Link>
-        <Link href="/locacao/multa-juros" className="inline-flex text-sm font-medium text-brand hover:underline">
-          Multa e juros por atraso
-        </Link>
-        <Link href="/locacao?aba=multa" className="inline-flex text-sm font-medium text-brand hover:underline">
-          Cálculo de multa rescisória
-        </Link>
-      </div>
+      <details className="group rounded-xl border border-border/60 bg-surface">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm font-semibold text-ink">
+          Ferramentas da locação
+          <span className="ml-auto text-xs font-normal text-ink-muted">E-mails e cálculos</span>
+        </summary>
+        <div className="flex flex-wrap gap-x-6 gap-y-2 border-t border-border px-4 py-3">
+          <Link href="/locacao/emails" className="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline">E-mails da Locação</Link>
+          <Link href="/locacao/multa-juros" className="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline">Multa e juros por atraso</Link>
+          <Link href="/locacao?aba=multa" className="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline">Cálculo de multa rescisória</Link>
+        </div>
+      </details>
 
       {aba === "contratos" ? (
         <div className="space-y-6">
