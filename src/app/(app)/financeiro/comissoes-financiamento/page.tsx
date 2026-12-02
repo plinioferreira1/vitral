@@ -4,7 +4,10 @@ import { createClient } from "@/lib/supabase/server";
 import { getUsuarioAtual, GESTORES } from "@/lib/usuario-atual";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
 import { BotaoEnviar } from "@/components/botao-enviar";
-import { salvarComissaoFinanciamento, salvarPagamentosFinanciamento } from "./actions";
+import { salvarPagamentosFinanciamento } from "./actions";
+import { FormularioRateio } from "./formulario-rateio";
+import { CampoMoedaBR } from "./campo-moeda-br";
+import { calcularRateioFinanciamento } from "@/lib/comissoes-financiamento-calculo";
 import { SeletorIndicador } from "./seletor-indicador";
 import { ArrowUpRight, CircleAlert, Wallet } from "lucide-react";
 
@@ -12,14 +15,7 @@ const dinheiro=(v:number)=>v.toLocaleString("pt-BR",{style:"currency",currency:"
 const brData=(v:string|null)=>v?v.slice(0,10).split("-").reverse().join("/"):"Não informada";
 const campo="mt-1 block min-h-10 w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm text-ink";
 const txt="text-xs font-semibold text-ink-muted";
-function calcular(r:{comissao_banco:number|null;jefte_conduziu:boolean;jefte_captou:boolean;indicador_id:string|null;plinio_percentual:number;indicacao_percentual:number}) {
-  const banco=Number(r.comissao_banco??0);
-  const je=banco*((r.jefte_conduziu?20:0)+(r.jefte_captou?25:0))/100;
-  const pl=banco*(r.jefte_conduziu?Number(r.plinio_percentual):0)/100;
-  const ind=banco*(r.indicador_id?Number(r.indicacao_percentual):0)/100;
-  const round=(n:number)=>Math.round(n*100)/100;
-  return {je:round(je),pl:round(pl),ind:round(ind),sacra:round(banco-round(je)-round(pl)-round(ind))};
-}
+
 export const metadata={title:"Comissões de Financiamento | Vitral"};
 export default async function ComissoesFinanciamentoPage({searchParams}:{searchParams:Promise<{mes?:string;situacao?:string}>}) {
   const {user,usuario}=await getUsuarioAtual();
@@ -38,6 +34,7 @@ export default async function ComissoesFinanciamentoPage({searchParams}:{searchP
   const dados=new Map((registros??[]).map(r=>[r.processo_id,r]));
   const vazio={
     contrato_gerado_em:null,mes_previsao:null,comissao_banco:null,
+    modo_calculo:"automatico" as const,modalidade_caixa:null,jefte_percentual:null,plinio_direto:false,
     jefte_conduziu:false,jefte_captou:false,indicador_id:null,
     plinio_percentual:10,indicacao_percentual:20,
     banco_recebido:0,banco_recebido_em:null,
@@ -46,7 +43,7 @@ export default async function ComissoesFinanciamentoPage({searchParams}:{searchP
   };
   const linhas=(processos??[]).map(p=>{
     const c=dados.get(p.id)??vazio;
-    const rateio=calcular(c);
+    const rateio=calcularRateioFinanciamento(c);
     const falta=Number(c.comissao_banco??0)-Number(c.banco_recebido);
     const situacaoRegistro=c.comissao_banco===null?"apurar":falta>0.005?"aguardando":(
       rateio.je-Number(c.jefte_pago)>0.005 || rateio.pl-Number(c.plinio_pago)>0.005 || rateio.ind-Number(c.indicador_pago)>0.005)?"repassar":"quitado";
@@ -58,6 +55,8 @@ export default async function ComissoesFinanciamentoPage({searchParams}:{searchP
   const filtradas=linhas.filter(l=>(!mesValidado||l.c.mes_previsao?.slice(0,7)===mesValidado)&&(!situacao||situacao==="todos"||l.situacao===situacao));
   const totalBanco=linhas.reduce((s,l)=>s+Number(l.c.comissao_banco??0),0);
   const bancoRecebido=linhas.reduce((s,l)=>s+Number(l.c.banco_recebido),0);
+  const totalNf=linhas.reduce((s,l)=>s+l.rateio.descontoNf,0);
+  const totalLiquido=linhas.reduce((s,l)=>s+l.rateio.liquido,0);
   const previstoJ=linhas.reduce((s,l)=>s+l.rateio.je,0);
   const previstoP=linhas.reduce((s,l)=>s+l.rateio.pl,0);
   const devidoJ=linhas.reduce((s,l)=>s+l.rateio.je-Number(l.c.jefte_pago),0);
@@ -69,14 +68,16 @@ export default async function ComissoesFinanciamentoPage({searchParams}:{searchP
       <CabecalhoPagina titulo="Comissões de Financiamento" descricao="Acompanhe o recebido do banco, a previsão e os repasses do Jefté, Plínio e corretores indicadores." />
       <Link href="/financiamentos?aba=andamento" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2 text-sm font-semibold text-brand">Processos <ArrowUpRight size={16}/></Link>
     </div>
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <div className={cartao}><p className="text-xs text-ink-muted">Comissões bancárias previstas</p><p className="mt-2 text-lg font-bold tabular-nums text-ink">{dinheiro(totalBanco)}</p><p className="mt-1 text-xs text-ink-muted">{apurar} operação(ões) sem valor informado</p></div>
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className={cartao}><p className="text-xs text-ink-muted">Comissões bancárias previstas</p><p className="mt-2 text-lg font-bold tabular-nums text-ink">{dinheiro(totalBanco)}</p><p className="mt-1 text-xs text-ink-muted">{apurar} operação(ões) sem valor informado · NF (14%): {dinheiro(totalNf)}</p></div>
+      <div className={cartao}><p className="text-xs text-ink-muted">Comissão líquida após NF</p><p className="mt-2 text-lg font-bold tabular-nums text-ink">{dinheiro(totalLiquido)}</p><p className="mt-1 text-xs text-ink-muted">Banco recebido (bruto): {dinheiro(bancoRecebido)}</p></div>
       <div className={cartao}><p className="text-xs text-ink-muted">Banco já repassou</p><p className="mt-2 text-lg font-bold tabular-nums text-emerald-700">{dinheiro(bancoRecebido)}</p><p className="mt-1 text-xs text-ink-muted">Restante: {dinheiro(totalBanco-bancoRecebido)}</p></div>
       <div className={cartao}><p className="text-xs text-ink-muted">Comissões do Jefté</p><p className="mt-2 text-lg font-bold tabular-nums text-ink">{dinheiro(previstoJ)}</p><p className="mt-1 text-xs text-ink-muted">A repassar: {dinheiro(devidoJ)}</p></div>
       <div className={cartao}><p className="text-xs text-ink-muted">Minha participação · Plínio</p><p className="mt-2 text-lg font-bold tabular-nums text-ink">{dinheiro(previstoP)}</p><p className="mt-1 text-xs text-ink-muted">A repassar: {dinheiro(devidoP)}</p></div>
     </div>
     <div className="rounded-xl border border-border bg-surface p-4 text-sm text-ink-muted">
-      <p><strong className="text-ink">Regras:</strong> condução Jefté 20%; captação ativa cumulativa +25%; Plínio 10% nas operações conduzidas pelo Jefté; indicação 20% para o corretor selecionado. O saldo pertence à Sacra. A base é a comissão do correspondente bancário, não o valor financiado.</p>
+      <p><strong className="text-ink">Regras:</strong> condução Jefté 20%; captação ativa cumulativa +25%; Plínio 10% nas operações conduzidas pelo Jefté; indicação 20% para o corretor selecionado. O saldo pertence à Sacra. O banco calcula a comissão bruta sobre o valor financiado; os rateios dos participantes incidem sobre o líquido após a dedução de 14% da NF.</p>
+      <p className="mt-2">Itaú: 1% do valor financiado. CAIXA SBPE: 0,8%. CAIXA Minha Casa Minha Vida: 0,8%, limitado a R$ 2.000,00. A comissão pode ser informada manualmente. O percentual excepcional do Jefté substitui o rateio padrão da operação.</p>
       <p className="mt-2">A previsão cai no <strong>mês seguinte à geração do contrato</strong>, sem presumir dia do pagamento. A tela é de controle gerencial: não cria automaticamente lançamentos ou baixas no caixa da Sacra.</p>
     </div>
     <form className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-surface p-3">
@@ -99,31 +100,7 @@ export default async function ComissoesFinanciamentoPage({searchParams}:{searchP
           </div>
         </summary>
         <div className="space-y-4 border-t border-border p-4 sm:p-5">
-          <form action={salvarComissaoFinanciamento} className="space-y-3 rounded-xl border border-border bg-background p-4">
-            <input type="hidden" name="processo_id" value={p.id}/>
-            <h3 className="text-sm font-bold text-ink">1. Configurar comissão e rateio</h3>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <label className={txt}>Contrato gerado em<input type="date" name="contrato_gerado_em" defaultValue={c.contrato_gerado_em??""} className={campo}/></label>
-              <label className={txt}>Comissão do banco (R$)<input type="number" step="0.01" min="0" name="comissao_banco" defaultValue={c.comissao_banco??""} className={campo} placeholder="Não informada"/></label>
-              <SeletorIndicador corretores={corretores??[]} atual={c.indicador_id} />
-            </div>
-            <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-              <label className="flex items-center gap-2"><input type="checkbox" name="jefte_conduziu" defaultChecked={c.jefte_conduziu}/>Jefté conduziu · 20%</label>
-              <label className="flex items-center gap-2"><input type="checkbox" name="jefte_captou" defaultChecked={c.jefte_captou}/>Jefté fez captação ativa · +25%</label>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <label className={txt}>Plínio (%)<input name="plinio_percentual" type="number" step="0.01" min="0" max="100" defaultValue={Number(c.plinio_percentual)} className={campo}/></label>
-              <label className={txt}>Indicação (%)<input name="indicacao_percentual" type="number" step="0.01" min="0" max="100" defaultValue={Number(c.indicacao_percentual)} className={campo}/></label>
-              <label className={txt}>Observações<input name="observacoes" defaultValue={c.observacoes??""} className={campo} placeholder="Ex.: data informada pela Caixa"/></label>
-            </div>
-            <div className="flex flex-wrap gap-4 rounded-lg border border-border bg-surface p-3 text-xs text-ink-muted">
-              <span>Jefté: <strong className="text-ink">{dinheiro(rateio.je)}</strong></span>
-              <span>Plínio: <strong className="text-ink">{dinheiro(rateio.pl)}</strong></span>
-              <span>Indicador: <strong className="text-ink">{dinheiro(rateio.ind)}</strong></span>
-              <span>Sacra: <strong className="text-ink">{dinheiro(rateio.sacra)}</strong></span>
-            </div>
-            <BotaoEnviar className="min-h-10 rounded-lg bg-brand px-4 text-sm font-semibold text-white" textoEnviando="Salvando…">Salvar rateio</BotaoEnviar>
-          </form>
+          <FormularioRateio processoId={p.id} inicial={c} corretores={corretores??[]} bancoNome={banco} valorFinanciado={p.valor_financiado === null ? null : Number(p.valor_financiado)} />
           {c.comissao_banco!==null&&<form action={salvarPagamentosFinanciamento} className="space-y-3 rounded-xl border border-border bg-background p-4">
             <input type="hidden" name="processo_id" value={p.id}/>
             <h3 className="text-sm font-bold text-ink">2. Conciliação do banco e repasses</h3>
@@ -137,7 +114,7 @@ export default async function ComissoesFinanciamentoPage({searchParams}:{searchP
               ] as const).map(([id,titulo,valorCampo,dataCampo,valorPago,dataPago,max])=><div key={id} className="rounded-lg border border-border bg-surface p-3">
                 <p className="text-xs font-semibold text-ink">{titulo}</p>
                 <p className="mt-1 text-xs text-ink-muted">Previsto {dinheiro(max)}</p>
-                <label className={txt}>Acumulado (R$)<input type="number" name={valorCampo} min="0" max={max} step="0.01" required defaultValue={valorPago} className={campo}/></label>
+                <CampoMoedaBR nome={valorCampo} titulo="Acumulado (R$)" valorInicial={valorPago} limite={max} obrigatorio />
                 <label className={txt}>Última data<input type="date" name={dataCampo} defaultValue={dataPago??""} className={campo}/></label>
                 <p className="mt-2 text-xs font-semibold text-ink-muted">Falta {dinheiro(Math.max(0,max-valorPago))}</p>
               </div>)}
