@@ -64,6 +64,7 @@ export async function salvarComissaoFinanciamento(form:FormData) {
     const contrato=data(form.get("contrato_gerado_em"));
     const conduziu=form.get("jefte_conduziu")==="on";
     const captou=conduziu&&form.get("jefte_captou")==="on";
+    const plinioDireto=form.get("plinio_direto")==="on";
     const indicadorRaw=String(form.get("indicador_id")??"").trim();
     const indicador=indicadorRaw&&UUID.test(indicadorRaw)?indicadorRaw:null;
     if(indicadorRaw&&!indicador)throw Error("Corretor indicador inválido.");
@@ -76,7 +77,7 @@ export async function salvarComissaoFinanciamento(form:FormData) {
     const percentualJefte=percentualJefteRaw===""?null:pct(percentualJefteRaw,20);
     const plinio=pct(form.get("plinio_percentual"),10);
     const indicacao=pct(form.get("indicacao_percentual"),20);
-    const total=(conduziu?(percentualJefte??(20+(captou?25:0))):0)+(conduziu?plinio:0)+(indicador?indicacao:0);
+    const total=(conduziu?(percentualJefte??(20+(captou?25:0))):0)+((conduziu||plinioDireto)?plinio:0)+(indicador?indicacao:0);
     if(total>100)throw Error("Rateio supera 100% da comissão.");
     const {data:anterior}=await ctx.db.from("financeiro_comissoes_financiamento")
       .select("id,banco_recebido,jefte_pago,plinio_pago,indicador_pago").eq("processo_id",processoId).eq("tenant_id",ctx.usuario.tenantId).maybeSingle();
@@ -85,7 +86,7 @@ export async function salvarComissaoFinanciamento(form:FormData) {
        Number(anterior.plinio_pago)>0||Number(anterior.indicador_pago)>0))
          throw Error("Não é possível apagar a comissão bancária enquanto houver recebimentos registrados.");
       if(valor!==null) {
-        const rateio=calcularRateioFinanciamento({comissao_banco:valor,jefte_conduziu:conduziu,jefte_captou:captou,jefte_percentual:percentualJefte,
+        const rateio=calcularRateioFinanciamento({comissao_banco:valor,jefte_conduziu:conduziu,jefte_captou:captou,jefte_percentual:percentualJefte,plinio_direto:plinioDireto,
           indicador_id:indicador,plinio_percentual:plinio,indicacao_percentual:indicacao});
         if(Number(anterior.banco_recebido)>valor+0.005
          ||Number(anterior.jefte_pago)>rateio.je+0.005
@@ -95,7 +96,7 @@ export async function salvarComissaoFinanciamento(form:FormData) {
       }
     }
     const campos={
-      contrato_gerado_em:contrato,comissao_banco:valor,modo_calculo:modo,modalidade_caixa:modalidade,jefte_percentual:percentualJefte,
+      contrato_gerado_em:contrato,comissao_banco:valor,modo_calculo:modo,modalidade_caixa:modalidade,jefte_percentual:percentualJefte,plinio_direto:plinioDireto,
       jefte_conduziu:conduziu,jefte_captou:captou,indicador_id:indicador,
       plinio_percentual:plinio,indicacao_percentual:indicacao,
       observacoes:String(form.get("observacoes")??"").trim().slice(0,3000)||null,
@@ -126,7 +127,7 @@ export async function salvarPagamentosFinanciamento(form:FormData) {
     const bruto=Number(p.comissao_banco);
     const rateio=calcularRateioFinanciamento({
       comissao_banco:bruto,jefte_conduziu:p.jefte_conduziu,jefte_captou:p.jefte_captou,
-      jefte_percentual:p.jefte_percentual,indicador_id:p.indicador_id,
+      jefte_percentual:p.jefte_percentual,plinio_direto:p.plinio_direto,indicador_id:p.indicador_id,
       plinio_percentual:Number(p.plinio_percentual),indicacao_percentual:Number(p.indicacao_percentual),
     });
     const valores={
