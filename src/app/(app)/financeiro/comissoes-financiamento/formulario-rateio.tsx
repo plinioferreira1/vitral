@@ -22,6 +22,7 @@ type Configuracao = {
   comissao_banco: number | null;
   jefte_conduziu: boolean;
   jefte_captou: boolean;
+  jefte_percentual?: number | null;
   indicador_id: string | null;
   plinio_percentual: number;
   indicacao_percentual: number;
@@ -43,16 +44,20 @@ export function FormularioRateio({ processoId, inicial, corretores, bancoNome, v
   const valor = modo === "automatico" ? sugerido : valorManual;
   const [conduziu, setConduziu] = useState(inicial.jefte_conduziu);
   const [captou, setCaptou] = useState(inicial.jefte_captou);
+  const [percentualJefte, setPercentualJefte] = useState(inicial.jefte_percentual === null || inicial.jefte_percentual === undefined ? "" : String(inicial.jefte_percentual));
   const [indicador, setIndicador] = useState<string | null>(inicial.indicador_id);
   const [plinio, setPlinio] = useState(String(inicial.plinio_percentual));
   const [indicacao, setIndicacao] = useState(String(inicial.indicacao_percentual));
+  const percentualJe = percentualJefte.trim() === "" ? null : interpretarPercentualBR(percentualJefte);
+  const percentualJefteInvalido = percentualJefte.trim() !== "" && percentualJe === null;
   const percentualPlinio = interpretarPercentualBR(plinio);
   const percentualIndicacao = interpretarPercentualBR(indicacao);
-  const taxaInvalida = percentualPlinio === null || percentualIndicacao === null;
+  const taxaInvalida = percentualPlinio === null || percentualIndicacao === null || percentualJefteInvalido;
   const calculo = calcularRateioFinanciamento({
     comissao_banco: valor,
     jefte_conduziu: conduziu,
     jefte_captou: captou,
+    jefte_percentual: percentualJe,
     indicador_id: indicador,
     plinio_percentual: percentualPlinio ?? 0,
     indicacao_percentual: percentualIndicacao ?? 0,
@@ -115,6 +120,18 @@ export function FormularioRateio({ processoId, inicial, corretores, bancoNome, v
         </label>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
+        <label className={rotulo}>
+          Jefté (%) · excepcional
+          <input type="text" inputMode="decimal" name="jefte_percentual" value={percentualJefte}
+            placeholder={captou ? "Padrão: 45%" : "Padrão: 20%"}
+            disabled={!conduziu}
+            onChange={e => setPercentualJefte(e.target.value)}
+            aria-invalid={percentualJefteInvalido}
+            className={campo} />
+          <span className="mt-1 block text-[11px] font-normal text-ink-muted">
+            Vazio = regra padrão. Para esta leva, informe 50. Não altera os demais processos.
+          </span>
+        </label>
         <label className={rotulo}>
           Plínio (%)
           <input type="text" inputMode="decimal" name="plinio_percentual" value={plinio}
