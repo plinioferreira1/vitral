@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ExternalLink, FileDown, Loader2, Plus, Search, Trash2 } from "lucide-react";
 import { INPUT_CLASS, PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/ui/styles";
+import { CampoValorReais } from "@/components/campo-valor-reais";
 import {
   foraDoPerfil,
   linksDeBusca,
@@ -136,7 +137,7 @@ export function SelecaoImoveis() {
           </label>
           <label className="text-xs font-medium text-ink-muted">
             {perfil.finalidade === "aluguel" ? "Aluguel até (R$)" : "Preço até (R$)"}
-            <input inputMode="decimal" value={mostrar(perfil.precoMax)} onChange={(e) => setPerfil({ ...perfil, precoMax: numero(e.target.value) })} className={CAMPO} />
+            <CampoValorReais valor={perfil.precoMax} onValorChange={(v) => setPerfil((atual) => ({ ...atual, precoMax: v }))} className={CAMPO} ariaLabel={perfil.finalidade === "aluguel" ? "Aluguel máximo em reais" : "Preço máximo em reais"} />
           </label>
           <label className="text-xs font-medium text-ink-muted">
             Área mínima (m²)
@@ -225,11 +226,11 @@ export function SelecaoImoveis() {
                   </label>
                   <label className="text-xs font-medium text-ink-muted">
                     Preço (R$)
-                    <input inputMode="decimal" value={mostrar(a.preco)} onChange={(e) => atualizar(a.id, "preco", e.target.value)} className={CAMPO} />
+                    <CampoValorReais valor={a.preco} onValorChange={(v) => setAnuncios((lista) => lista.map((item) => item.id === a.id ? { ...item, preco: v } : item))} className={CAMPO} ariaLabel={`Preço em reais do anúncio ${i + 1}`} />
                   </label>
                   <label className="text-xs font-medium text-ink-muted">
                     Condomínio (R$)
-                    <input inputMode="decimal" value={mostrar(a.condominio)} onChange={(e) => atualizar(a.id, "condominio", e.target.value)} className={CAMPO} />
+                    <CampoValorReais valor={a.condominio} onValorChange={(v) => setAnuncios((lista) => lista.map((item) => item.id === a.id ? { ...item, condominio: v } : item))} className={CAMPO} ariaLabel={`Condomínio em reais do anúncio ${i + 1}`} />
                   </label>
                   <label className="text-xs font-medium text-ink-muted">
                     Área (m²)

@@ -23,28 +23,31 @@ export function CampoAnexo({ tenantId, contratoId, rotulo }: { tenantId: string;
       return;
     }
     setEnviando(true);
-    const extensao = arquivo.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "pdf";
-    const destino = `${tenantId}/${contratoId}/${crypto.randomUUID()}.${extensao}`;
-    const { error } = await createClient().storage.from("debitos-locacao").upload(destino, arquivo, { contentType: arquivo.type, upsert: false });
-    setEnviando(false);
-    if (error) {
-      setErro(`Não foi possível enviar: ${error.message}`);
-      return;
+    try {
+      const extensao = arquivo.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "pdf";
+      const destino = `${tenantId}/${contratoId}/${crypto.randomUUID()}.${extensao}`;
+      const { error } = await createClient().storage.from("debitos-locacao").upload(destino, arquivo, { contentType: arquivo.type, upsert: false });
+      if (error) throw new Error(error.message);
+      setCaminho(destino);
+      setNome(arquivo.name);
+    } catch (error) {
+      setErro(`Não foi possível anexar o arquivo: ${error instanceof Error ? error.message : "tente novamente."}`);
+    } finally {
+      setEnviando(false);
     }
-    setCaminho(destino);
-    setNome(arquivo.name);
   }
 
   return (
     <div>
       <input type="hidden" name="anexo_caminho" value={caminho} />
       <input type="hidden" name="anexo_nome" value={nome} />
-      <label className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border-strong bg-background px-3 py-2 text-xs font-medium text-ink-muted hover:border-brand hover:text-brand ${enviando ? "pointer-events-none opacity-70" : ""}`}>
+      <label className={`inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border-strong bg-background px-3 py-2.5 text-xs font-medium text-ink-muted hover:border-brand hover:text-brand focus-within:ring-2 focus-within:ring-brand/30 ${enviando ? "pointer-events-none opacity-70" : ""}`}>
         {enviando ? <Loader2 size={14} className="animate-spin" /> : <Paperclip size={14} />}
-        {enviando ? "Enviando…" : nome ? `Anexado: ${nome}` : rotulo}
-        <input type="file" accept="application/pdf,image/*" className="sr-only" onChange={(e) => enviar(e.target.files?.[0])} />
+        <span className="min-w-0 break-all">{enviando ? "Enviando…" : nome ? `Anexado: ${nome}` : rotulo}</span>
+        <input type="file" accept="application/pdf,image/*" className="sr-only" disabled={enviando} onChange={(e) => { void enviar(e.target.files?.[0]); e.target.value = ""; }} />
       </label>
-      {erro && <p className="mt-1 text-xs text-rose-700">{erro}</p>}
+      {enviando && <p role="status" aria-live="polite" className="mt-1 text-xs text-ink-muted">Enviando anexo para a pasta privada…</p>}
+      {erro && <p role="alert" className="mt-1 break-words text-xs text-rose-700">{erro}</p>}
     </div>
   );
 }
