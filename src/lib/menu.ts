@@ -36,7 +36,10 @@ export function montarMenu(p: PermissoesUsuario): ItemMenu[] {
   if (p.ehCorretor || p.temPapelCorretor) itens.push({ href: "/minhas-vendas", label: "Minhas vendas" });
   if (operacional) {
     itens.push({ href: "/calendario", label: "Calendário" });
-    if (p.podeConfigurar) itens.push({ href: "/painel-sacra", label: "Resultados" });
+    if (p.podeConfigurar) itens.push({ label: "Resultados", children: [
+      { href: "/painel-sacra", label: "Visão geral" },
+      { href: "/relatorio-semanal", label: "Resumo semanal" },
+    ] });
     if (p.temVenda) itens.push({
       label: "Vendas",
       children: [
@@ -85,12 +88,6 @@ export function montarMenu(p: PermissoesUsuario): ItemMenu[] {
     ],
   });
   itens.push(ferramentas);
-  if (operacional && p.podeConfigurar) itens.push({
-    label: "Relatórios",
-    children: [
-      { href: "/relatorio-semanal", label: "Resumo semanal" },
-    ],
-  });
   itens.push({ href: "/corretor", label: "Onboarding e Ajuda" });
   if (operacional && p.podeConfigurar) itens.push({
     label: "Configurações",
