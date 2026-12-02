@@ -290,12 +290,12 @@ export default async function FinanciamentosPage({
         <div className="space-y-6">
           <CabecalhoSecao icon={Landmark} titulo="Processos em andamento" descricao="Etapa atual, banco e prazo de cada financiamento." />
           {erroEtapas && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Não foi possível carregar as etapas e os prazos. Atualize a página para tentar novamente.</p>}
-          <ListaFinanciamentos rows={emAndamento} acompanhamento={acompanhamento} atrasos={Object.fromEntries(atrasosPorProcesso)} />
+          <ListaFinanciamentos rows={emAndamento} acompanhamento={acompanhamento} atrasos={Object.fromEntries(atrasosPorProcesso)} categoria="financiamento" />
           {concluidos.length > 0 && (
             <details className="rounded-xl border border-border/60 bg-surface shadow-sm">
               <summary className="cursor-pointer px-5 py-4 text-sm font-semibold text-ink-muted hover:text-ink">Concluídos e cancelados ({concluidos.length})</summary>
               <div className="border-t border-border p-3 sm:p-5">
-                <ListaFinanciamentos rows={concluidos} acompanhamento={{}} atrasos={{}} finalizados />
+                <ListaFinanciamentos rows={concluidos} acompanhamento={{}} atrasos={{}} finalizados categoria="financiamento" />
               </div>
             </details>
           )}
