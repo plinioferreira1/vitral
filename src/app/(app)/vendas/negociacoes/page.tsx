@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TIPOS_PAGAMENTO, filtrarPorPagamento, filtroPagamento } from "@/lib/negociacoes/fluxo";
 import { LinkAjuda } from "@/components/link-ajuda";
 import { randomUUID } from "node:crypto";
 import { Download, Plus, Search } from "lucide-react";
@@ -51,6 +52,7 @@ export default async function NegociacoesPage({
     mes?: string;
     responsavel?: string;
     corretor?: string;
+    pagamento?: string;
     situacao?: string;
     acompanhamento?: string;
     ordem?: string;
@@ -86,10 +88,14 @@ export default async function NegociacoesPage({
   const corretor = nomeCorretor.has(params.corretor ?? "")
     ? (params.corretor as string)
     : "";
-  const base = todas.filter(
-    (n) =>
-      (!responsavel || n.responsavel_id === responsavel) &&
-      (!corretor || n.corretor_id === corretor),
+  const pagamento = filtroPagamento(params.pagamento);
+  const base = filtrarPorPagamento(
+    todas.filter(
+      (n) =>
+        (!responsavel || n.responsavel_id === responsavel) &&
+        (!corretor || n.corretor_id === corretor),
+    ),
+    pagamento,
   );
   const m = metricasNegociacoes(base, mes);
   const abertos = base.filter((n) => n.situacao === "em_andamento");
@@ -115,12 +121,13 @@ export default async function NegociacoesPage({
     ),
     ordem,
   );
-  const filtrosAtivos = Boolean(q || responsavel || corretor || atencao !== "todos" || filtro !== "em_andamento");
+  const filtrosAtivos = Boolean(q || responsavel || corretor || pagamento !== "todos" || atencao !== "todos" || filtro !== "em_andamento");
   const href = (mudar: Record<string, string>) =>
     `/vendas/negociacoes?${new URLSearchParams({
       mes,
       responsavel,
       corretor,
+      pagamento,
       situacao: filtro,
       acompanhamento: "todos",
       ordem,
@@ -220,7 +227,7 @@ export default async function NegociacoesPage({
       </section>
 
       <form
-        className={`${CARD_CLASS} grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[minmax(14rem,2fr)_repeat(4,minmax(0,1fr))_auto]`}
+        className={`${CARD_CLASS} grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[minmax(14rem,2fr)_repeat(5,minmax(0,1fr))_auto]`}
         role="search"
         aria-label="Pesquisar e filtrar negociações"
       >
@@ -276,6 +283,20 @@ export default async function NegociacoesPage({
                 {c.nome}
               </option>
             ))}
+          </select>
+        </div>
+        <div className="min-w-0">
+          <label htmlFor="pagamento" className="mb-1.5 block text-sm font-medium">
+            Pagamento
+          </label>
+          <select id="pagamento" name="pagamento" defaultValue={pagamento} className={INPUT_CLASS}>
+            <option value="todos">Todas as formas</option>
+            {TIPOS_PAGAMENTO.map((t) => (
+              <option key={t.tipo} value={t.tipo}>
+                Com {t.rotulo.toLocaleLowerCase("pt-BR")}
+              </option>
+            ))}
+            <option value="sem_fluxo">Sem fluxo informado</option>
           </select>
         </div>
         <div className="min-w-0">
@@ -356,12 +377,13 @@ export default async function NegociacoesPage({
             </h2>
             <p className="text-sm text-ink-muted">
               Convertidas e perdidas contam pela data do encerramento. Valores de venda, sem comissões.
-              {responsavel || corretor ? " Considera o responsável/corretor filtrado." : ""}
+              {responsavel || corretor || pagamento !== "todos" ? " Considera os filtros de responsável, corretor e pagamento." : ""}
             </p>
           </div>
           <form className="flex items-end gap-2">
             <input type="hidden" name="responsavel" value={responsavel} />
             <input type="hidden" name="corretor" value={corretor} />
+            <input type="hidden" name="pagamento" value={pagamento} />
             <input type="hidden" name="situacao" value={filtro} />
             <input type="hidden" name="ordem" value={ordem} />
             <input type="hidden" name="q" value={q} />

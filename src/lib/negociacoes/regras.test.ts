@@ -28,6 +28,7 @@ const n = (dados: Partial<Negociacao>): Negociacao => ({
   observacoes: "",
   situacao: "em_andamento",
   encerrada_em: null,
+  fluxo_pagamento: [],
   motivo_perda: null,
   processo_id: null,
   criado_por: "u",

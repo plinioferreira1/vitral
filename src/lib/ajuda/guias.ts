@@ -362,6 +362,7 @@ export const GUIAS_FIXOS: Topico[] = [
         "Abra Vendas → Negociações. No topo aparecem os contatos atrasados, os de hoje e as negociações sem próximo contato: comece por eles.",
         "Para cadastrar, clique em \"Nova negociação\". Só cliente, imóvel, responsável e data de abertura são obrigatórios; o resto pode ser completado depois. Se aparecer o aviso de negociação parecida, abra a existente antes de salvar para não duplicar.",
         "A cada proposta ou contraproposta, atualize o valor em \"Editar dados\". O histórico mostra a evolução do valor e o que mudou em cada gravação.",
+        "Em \"Fluxo de pagamento\", registre como o comprador vai pagar (sinal, entrada, financiamento com o banco, FGTS, parcelas…). A soma é comparada com o valor da proposta, e a lista de negociações pode ser filtrada pela forma de pagamento.",
         "Depois de cada contato, use \"Registrar próximo passo\" (ou os botões Amanhã, +3 dias e +7 dias da lista) para anotar o que fazer e quando.",
         "Use a pesquisa para achar por cliente, imóvel, código SAN, telefone, vendedor ou corretor, e os filtros de situação, responsável e corretor.",
         "Para fechar a venda, preencha o vendedor e um valor maior que zero, salve, escolha o modelo de venda e clique em \"Fechar venda e criar processo\". O processo é criado com os dados da negociação.",

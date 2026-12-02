@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formasUsadas, lerFluxo } from "@/lib/negociacoes/fluxo";
 import { MessageCircle } from "lucide-react";
 import { CARD_CLASS } from "@/components/ui/styles";
 import { formatarMoedaBR } from "@/lib/moeda";
@@ -48,6 +49,13 @@ function WhatsApp({ n }: { n: Negociacao }) {
   );
 }
 
+/** Formas de pagamento previstas (ex.: "Entrada · Financiamento · FGTS"). */
+function FormasPagamento({ n }: { n: Negociacao }) {
+  const formas = formasUsadas(lerFluxo(n.fluxo_pagamento));
+  if (!formas.length) return null;
+  return <p className="mt-0.5 whitespace-normal text-xs font-normal text-ink-muted">{formas.join(" · ")}</p>;
+}
+
 /** Tabela no computador: uma linha por negociação, como numa planilha. */
 export function TabelaNegociacoes({ lista, hoje, podeEditar, nomeResponsavel, nomeCorretor }: PropsLista) {
   return (
@@ -81,6 +89,7 @@ export function TabelaNegociacoes({ lista, hoje, podeEditar, nomeResponsavel, no
               </td>
               <td className="whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums">
                 {n.valor > 0 ? formatarMoedaBR(n.valor) : <span className="text-ink-muted">A definir</span>}
+                <FormasPagamento n={n} />
               </td>
               <td className="px-4 py-3">
                 <p className={n.corretor_id ? "text-ink" : "text-ink-muted"}>
@@ -128,6 +137,7 @@ export function CartoesNegociacoes({ lista, hoje, podeEditar, nomeResponsavel, n
             </span>
             <WhatsApp n={n} />
           </div>
+          <FormasPagamento n={n} />
           <p className="text-xs text-ink-muted">
             {n.corretor_id ? (nomeCorretor.get(n.corretor_id) ?? "Corretor de cadastro anterior") : "Corretor a definir"}
             {" · "}Resp.: {nomeResponsavel.get(n.responsavel_id) ?? "indisponível"}

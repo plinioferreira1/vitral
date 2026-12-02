@@ -13,6 +13,8 @@ import {
 import Link from "next/link";
 import { salvarNegociacao } from "./actions";
 import { AvisoDuplicidade } from "./aviso-duplicidade";
+import { CampoFluxoPagamento } from "./campo-fluxo-pagamento";
+import { lerFluxo } from "@/lib/negociacoes/fluxo";
 import type { ReactNode } from "react";
 
 function Campo({
@@ -228,6 +230,13 @@ export function FormularioNegociacao({
         </div>
       </Secao>
 
+      <Secao
+        titulo="Fluxo de pagamento"
+        descricao="Como o comprador vai pagar: entrada, financiamento, FGTS, parcelas… Opcional, mas permite filtrar as negociações pela forma de pagamento."
+      >
+        <CampoFluxoPagamento formId={FORM_NEGOCIACAO_ID} inicial={lerFluxo(n?.fluxo_pagamento)} />
+      </Secao>
+
       <Secao titulo="Acompanhamento">
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <Campo nome="proxima_acao" titulo="Próxima ação" className="md:col-span-2">
@@ -266,8 +275,8 @@ export function FormularioNegociacao({
         </div>
         <Campo
           nome="observacoes"
-          titulo="Observações e condições combinadas"
-          dica="Ex.: forma de pagamento, entrada, uso de FGTS/financiamento, prazos de desocupação."
+          titulo="Observações"
+          dica="Ex.: prazo de desocupação, condições especiais, móveis que ficam no imóvel."
         >
           <textarea
             id="observacoes"

@@ -216,3 +216,23 @@ describe("acompanhamento rápido", () => {
     expect(m.aviso).toHaveBeenCalledTimes(5);
   });
 });
+
+describe("fluxo de pagamento", () => {
+  it("envia o fluxo validado à função do banco", async () => {
+    await expect(
+      salvarNegociacao(formulario({ fluxo_pagamento: JSON.stringify([{ tipo: "entrada", valor_centavos: 12345 }, { tipo: "fgts", valor_centavos: 0 }]) })),
+    ).rejects.toThrow(`redirect:/vendas/negociacoes/${id}`);
+    expect(m.rpc.mock.calls[0][1].p_dados.fluxo_pagamento).toEqual([
+      { tipo: "entrada", valor_centavos: 12345, data: null, banco: "", observacao: "" },
+    ]);
+  });
+  it("sem o campo no formulário, não envia a chave (o banco mantém o fluxo gravado)", async () => {
+    await expect(salvarNegociacao(formulario())).rejects.toThrow("redirect:");
+    expect("fluxo_pagamento" in m.rpc.mock.calls[0][1].p_dados).toBe(false);
+  });
+  it("fluxo inválido avisa e não grava", async () => {
+    await salvarNegociacao(formulario({ fluxo_pagamento: '[{"tipo":"bitcoin","valor_centavos":1}]' }));
+    expect(m.rpc).not.toHaveBeenCalled();
+    expect(m.aviso).toHaveBeenCalledWith("erro", expect.stringContaining("forma de pagamento"));
+  });
+});

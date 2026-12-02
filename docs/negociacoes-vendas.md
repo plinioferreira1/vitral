@@ -21,7 +21,7 @@ Em **Vendas → Negociações**, a equipe cadastra oportunidades antes da abertu
 
 Regras de pesquisa, ordenação, duplicidade, datas e pendências em `src/lib/negociacoes/regras.ts` (testes em `pesquisa.test.ts`). Nada disso muda critério de conversão, VGV ou comissão.
 
-**Pendente (exige migração, não executada):** campos estruturados para condições de pagamento (entrada, financiamento, FGTS, parcelas) e para registrar cada proposta/contraproposta como item próprio. Hoje as condições ficam em "Observações e condições combinadas" e a evolução do valor vem do histórico de edições. Ver `docs/execucao-ux-comercial.md`.
+**Fluxo de pagamento (dez/2026):** coluna `vendas_negociacoes.fluxo_pagamento` (jsonb, lista de até 30 itens; migration `20261202233314`), gravada pela mesma `vendas_negociacao_salvar` — sem a chave no envio, o fluxo já gravado é mantido. Cada item tem forma (sinal, entrada, financiamento, FGTS, consórcio, intermediária, parcelas, permuta, outro), valor em centavos, data prevista, banco/administradora e detalhe. Validação, totais e filtros em `src/lib/negociacoes/fluxo.ts` (com teste). A lista filtra por forma de pagamento (também afeta os resultados do mês), o detalhe mostra a soma × valor da proposta, o histórico registra as mudanças e a exportação CSV inclui as formas e o fluxo. O fluxo não é levado ao processo na conversão (o processo não tem esses campos) e não altera VGV nem comissão.
 
 Conversão e perda são encerramentos definitivos nesta primeira versão. Cancelar posteriormente um processo não apaga a conversão comercial. Os cadastros de comprador, vendedor e imóvel do processo são criados a partir dos dados da negociação; não há associação automática por igualdade de nome/endereço com outros cadastros.
 
