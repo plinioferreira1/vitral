@@ -129,8 +129,12 @@ export function FormularioRateio({ processoId, inicial, corretores, bancoNome, v
             aria-invalid={percentualJefteInvalido}
             className={campo} />
           <span className="mt-1 block text-[11px] font-normal text-ink-muted">
-            Vazio = regra padrão. Para esta leva, informe 50. Não altera os demais processos.
+            Vazio = regra padrão. A exceção vale somente para esta operação.
           </span>
+          <button type="button" disabled={!conduziu} onClick={() => setPercentualJefte("50")}
+            className="mt-1 min-h-9 rounded-md px-2 text-xs font-semibold text-brand hover:bg-brand-soft disabled:opacity-40">
+            Aplicar 50% nesta operação
+          </button>
         </label>
         <label className={rotulo}>
           Plínio (%)
