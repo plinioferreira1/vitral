@@ -104,6 +104,13 @@ export async function sincronizarRespostasZoho(db:SupabaseClient):Promise<{statu
     contatos.set(email,[...(contatos.get(email)||[]),{tenant_id:a.tenant_id,id:a.id}]);
   }
   let novas=0,analisadas=0;
+  // Coleta primeiro, grava em poucos lotes. Antes, um request ao banco para
+  // cada e-mail fazia o botão aguardar por dezenas de chamadas sequenciais.
+  const registros=new Map<string,{
+    tenant_id:string;mensagem_id:string;solicitacao_id:string|null;
+    administradora_id:string|null;remetente:string;assunto:string;
+    resumo:string;recebido_em:string;tem_anexo:boolean;
+  }>();
   for(const m of mensagens){
     const ts=Number(m.receivedTime);
     if(!Number.isFinite(ts)||ts<corte||ts>Date.now()+3600000)continue;
@@ -132,11 +139,18 @@ export async function sincronizarRespostasZoho(db:SupabaseClient):Promise<{statu
       recebido_em:new Date(ts).toISOString(),
       tem_anexo:String(m.hasAttachment)==="1"||m.hasAttachment===true,
     };
-    const {data:gravado,error:erro}=await db.from("debitos_respostas_email")
-      .upsert(registro,{onConflict:"tenant_id,mensagem_id",ignoreDuplicates:true})
+    // A mesma mensagem pode aparecer mais de uma vez no retorno do provedor.
+    // A chave preserva a separação entre empresas.
+    registros.set(tenantId+":"+registro.mensagem_id,registro);
+  }
+  const lista=[...registros.values()];
+  for(let inicio=0;inicio<lista.length;inicio+=50){
+    const lote=lista.slice(inicio,inicio+50);
+    const {data:gravados,error:erro}=await db.from("debitos_respostas_email")
+      .upsert(lote,{onConflict:"tenant_id,mensagem_id",ignoreDuplicates:true})
       .select("id");
-    if(erro)throw new Error("Falha ao registrar a resposta de uma administradora.");
-    novas+=gravado?.length??0;
+    if(erro)throw new Error("Falha ao registrar as respostas das administradoras.");
+    novas+=gravados?.length??0;
   }
   return {status:"sincronizado",novas,analisadas};
 }
