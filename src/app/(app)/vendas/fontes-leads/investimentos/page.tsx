@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CampoMoeda } from "@/components/financeiro/campo-moeda";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getUsuarioAtual } from "@/lib/usuario-atual";
@@ -41,7 +42,7 @@ export default async function InvestimentosLeadsPage({searchParams}:{searchParam
         <label className="text-xs font-medium text-slate-600">Mês
           <input name="mes" type="month" required defaultValue={ano+"-11"} className={`${INPUT_CLASS} mt-1 w-full`}/></label>
         <label className="text-xs font-medium text-slate-600">Investimento (R$)
-          <input name="valor" required inputMode="decimal" placeholder="1250,00" className={`${INPUT_CLASS} mt-1 w-full`}/></label>
+          <CampoMoeda name="valor" required placeholder="1.250,00" className={`${INPUT_CLASS} mt-1 w-full`}/></label>
         <label className="text-xs font-medium text-slate-600">Observações
           <input name="observacoes" maxLength={500} placeholder="Ex.: assinatura anual rateada" className={`${INPUT_CLASS} mt-1 w-full`}/></label>
         <button type="submit" className={PRIMARY_BUTTON_CLASS}>Salvar</button>

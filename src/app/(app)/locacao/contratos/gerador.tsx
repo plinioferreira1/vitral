@@ -16,6 +16,7 @@ import {
   type Pessoa,
 } from "@/lib/contratos-locacao/montar";
 import { formatarCentavos, textoParaCentavos } from "@/lib/termo-entrega/extenso";
+import { formatarCpfCnpj } from "@/lib/mascaras";
 
 export type FichaOpcao = {
   id: string;
@@ -43,7 +44,7 @@ function Campo({ label, value, onChange, type = "text", largo, placeholder }: { 
   return (
     <label className={`block min-w-0 ${largo ? "sm:col-span-2" : ""}`}>
       <span className="mb-1 block text-xs font-medium text-ink-muted">{label}</span>
-      <input type={type} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className={INPUT_CLASS} />
+      <input type={type} inputMode={label.includes("CPF") ? "numeric" : undefined} autoComplete={label.includes("CPF") ? "off" : undefined} value={value} placeholder={placeholder} onChange={(e) => onChange(label.includes("CPF") ? formatarCpfCnpj(e.target.value) : e.target.value)} className={INPUT_CLASS} />
     </label>
   );
 }
