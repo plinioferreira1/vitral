@@ -68,7 +68,6 @@ export async function salvarComissaoFinanciamento(form:FormData) {
     const indicadorRaw=String(form.get("indicador_id")??"").trim();
     const indicador=indicadorRaw&&UUID.test(indicadorRaw)?indicadorRaw:null;
     if(indicadorRaw&&!indicador)throw Error("Corretor indicador inválido.");
-    if(indicador&&!conduziu)throw Error("A indicação exige que Jefté conduza a operação.");
     if(indicador) {
       const {data:corretor}=await ctx.db.from("corretores").select("id").eq("id",indicador).eq("tenant_id",ctx.usuario.tenantId).maybeSingle();
       if(!corretor)throw Error("Indicador não pertence à imobiliária.");
