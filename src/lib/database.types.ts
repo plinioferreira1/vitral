@@ -8237,6 +8237,7 @@ export type Database = {
           data_abertura: string
           data_acompanhamento: string | null
           encerrada_em: string | null
+          fluxo_pagamento: Json
           id: string
           imovel_endereco: string
           motivo_perda: string | null
@@ -8261,6 +8262,7 @@ export type Database = {
           data_abertura?: string
           data_acompanhamento?: string | null
           encerrada_em?: string | null
+          fluxo_pagamento?: Json
           id?: string
           imovel_endereco: string
           motivo_perda?: string | null
@@ -8285,6 +8287,7 @@ export type Database = {
           data_abertura?: string
           data_acompanhamento?: string | null
           encerrada_em?: string | null
+          fluxo_pagamento?: Json
           id?: string
           imovel_endereco?: string
           motivo_perda?: string | null

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { lerFluxo, resumoFluxo, rotuloPagamento } from "@/lib/negociacoes/fluxo";
 import { notFound } from "next/navigation";
 import { CheckCircle2, Circle, MessageCircle, Phone } from "lucide-react";
 import type { ReactNode } from "react";
@@ -107,6 +108,8 @@ export default async function NegociacaoPage({
   const acompanhamento = descreverAcompanhamento(n, hoje);
   const whatsapp = linkWhatsApp(n.telefone);
   const faltas = pendenciasConversao(n, opcoes.modelos.length > 0);
+  const fluxo = lerFluxo(n.fluxo_pagamento);
+  const resumo = resumoFluxo(fluxo, Math.round(n.valor * 100));
   const historico = (eventos.data ?? []).map((e) => ({ ...e, legivel: lerEvento(e.acao, e.dados, nomes) }));
   const evolucao = evolucaoDoValor(eventos.data ?? []);
   const diasAberta = diasEntre(n.data_abertura, n.encerrada_em ? n.encerrada_em.slice(0, 10) : hoje);
@@ -189,11 +192,51 @@ export default async function NegociacaoPage({
             </Info>
           )}
           {n.observacoes && (
-            <Info rotulo="Observações e condições" className="sm:col-span-2 lg:col-span-4">
+            <Info rotulo="Observações" className="sm:col-span-2 lg:col-span-4">
               <span className="whitespace-pre-wrap">{n.observacoes}</span>
             </Info>
           )}
         </dl>
+      </section>
+
+      <section className={`${CARD_CLASS} space-y-3 p-5`} aria-labelledby="titulo-fluxo">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="titulo-fluxo" className="font-semibold">Fluxo de pagamento</h2>
+          {editavel && (
+            <Link href={`/vendas/negociacoes/${n.id}?editar=1#editar`} className="text-sm font-medium text-brand hover:underline">
+              {fluxo.length ? "Alterar" : "Informar fluxo"}
+            </Link>
+          )}
+        </div>
+        {fluxo.length ? (
+          <>
+            <ul className="divide-y divide-border/70 rounded-xl border border-border/70">
+              {fluxo.map((i, k) => (
+                <li key={k} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-2.5 text-sm">
+                  <span className="min-w-0">
+                    <span className="font-medium text-ink">{rotuloPagamento(i.tipo)}</span>
+                    {(i.banco || i.observacao) && (
+                      <span className="text-ink-muted"> · {[i.banco, i.observacao].filter(Boolean).join(" · ")}</span>
+                    )}
+                    {i.data && <span className="block text-xs text-ink-muted">Previsto para {dataBR(i.data)}</span>}
+                  </span>
+                  <span className="font-semibold tabular-nums">{formatarMoedaBR(i.valor_centavos / 100)}</span>
+                </li>
+              ))}
+            </ul>
+            <p className={`text-sm ${resumo.diferenca === 0 ? "text-emerald-800" : "text-amber-900"}`}>
+              Soma: <strong className="tabular-nums">{formatarMoedaBR(resumo.total / 100)}</strong>
+              {n.valor > 0 &&
+                (resumo.diferenca === 0
+                  ? " · confere com o valor da proposta."
+                  : resumo.diferenca > 0
+                    ? ` · faltam ${formatarMoedaBR(resumo.diferenca / 100)} para o valor da proposta.`
+                    : ` · passa ${formatarMoedaBR(-resumo.diferenca / 100)} do valor da proposta.`)}
+            </p>
+          </>
+        ) : (
+          <p className="text-sm text-ink-muted">Ainda não informado. Registre entrada, financiamento, FGTS e demais formas para poder filtrar as negociações pelo pagamento.</p>
+        )}
       </section>
 
       {editavel && (

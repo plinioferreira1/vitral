@@ -32,6 +32,7 @@ const n = (dados: Partial<Negociacao>): Negociacao => ({
   observacoes: "",
   situacao: "em_andamento",
   encerrada_em: null,
+  fluxo_pagamento: [],
   motivo_perda: null,
   processo_id: null,
   criado_por: "u",
@@ -180,5 +181,18 @@ describe("histórico legível", () => {
       { acao: "Perda", criado_em: "2026-11-04", dados: { motivo: "x" } },
     ];
     expect(evolucaoDoValor(eventos).map((p) => p.valor)).toEqual([500000, 480000]);
+  });
+});
+
+describe("histórico do fluxo de pagamento", () => {
+  it("mostra a mudança do fluxo e ignora registros antigos sem a coluna", () => {
+    const antes = { valor: 500000, fluxo_pagamento: [] };
+    const depois = { valor: 500000, fluxo_pagamento: [{ tipo: "fgts", valor_centavos: 5000000 }] };
+    const e = lerEvento("Edição", { antes, depois });
+    expect(e.mudancas.map((m) => m.campo)).toEqual(["fluxo_pagamento"]);
+    expect(e.mudancas[0].antes).toBe("—");
+    expect(e.mudancas[0].depois.replace(/\s/g, " ")).toBe("FGTS R$ 50.000,00");
+    // retrato de antes da migração (sem a chave) vs. lista vazia: não é mudança
+    expect(lerEvento("Edição", { antes: { valor: 1 }, depois: { valor: 1, fluxo_pagamento: [] } }).mudancas).toEqual([]);
   });
 });

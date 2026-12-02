@@ -11,6 +11,7 @@ import {
 } from "@/lib/negociacoes/regras";
 import { hojeISO } from "@/lib/data-br";
 import { valorDaLista } from "@/lib/validacao";
+import { validarFluxo } from "@/lib/negociacoes/fluxo";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
@@ -73,11 +74,18 @@ export async function salvarNegociacao(f: FormData) {
     await avisar("erro", erro ?? "Escolha um responsável e corretor válidos.");
     return;
   }
+  // Fluxo de pagamento: só enviado quando o formulário tem o campo; sem ele a
+  // função do banco mantém o fluxo já gravado.
+  const fluxo = f.has("fluxo_pagamento") ? validarFluxo(texto(f, "fluxo_pagamento")) : null;
+  if (fluxo && "erro" in fluxo) {
+    await avisar("erro", fluxo.erro);
+    return;
+  }
   const resultado = await createAdminClient().rpc("vendas_negociacao_salvar", {
     p_id: id,
     p_tenant_id: s.tenantId,
     p_usuario_id: s.userId,
-    p_dados: dados,
+    p_dados: fluxo ? { ...dados, fluxo_pagamento: fluxo.fluxo } : dados,
     p_versao: texto(f, "versao") || undefined,
   });
   if (!(await checar(Promise.resolve(resultado), "salvar negociação"))) return;

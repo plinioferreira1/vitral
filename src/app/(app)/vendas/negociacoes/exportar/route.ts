@@ -1,5 +1,6 @@
 import { acessoNegociacoes, carregarNegociacoes, nomesComplementares, opcoesNegociacoes } from "../dados";
 import { SITUACAO_LABEL } from "@/lib/negociacoes/regras";
+import { descreverFluxo, formasUsadas, lerFluxo, resumoFluxo } from "@/lib/negociacoes/fluxo";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,8 @@ export async function GET() {
   const colunas = [
     "Cliente", "Imóvel", "Código SAN", "Valor proposto", "Situação",
     "Abertura", "Previsão de fechamento", "Próximo contato", "Próxima ação",
-    "Corretor", "Responsável", "Telefone", "Vendedor", "Motivo de perda"
+    "Corretor", "Responsável", "Telefone", "Vendedor", "Motivo de perda",
+    "Formas de pagamento", "Fluxo de pagamento", "Soma do fluxo"
   ];
   function campo(valor: unknown): string {
     let s = String(valor ?? "").replace(/\r\n?/g, " ").replace(/\n/g, " ");
@@ -29,7 +31,13 @@ export async function GET() {
     SITUACAO_LABEL[n.situacao as keyof typeof SITUACAO_LABEL] ?? n.situacao,
     n.data_abertura, n.previsao_fechamento, n.data_acompanhamento,
     n.proxima_acao, n.corretor_id ? corretores.get(n.corretor_id) : "",
-    responsaveis.get(n.responsavel_id), n.telefone, n.vendedor_nome, n.motivo_perda
+    responsaveis.get(n.responsavel_id), n.telefone, n.vendedor_nome, n.motivo_perda,
+    ...(() => {
+      const fluxo = lerFluxo(n.fluxo_pagamento);
+      return fluxo.length
+        ? [formasUsadas(fluxo).join(", "), descreverFluxo(fluxo), (resumoFluxo(fluxo, 0).total / 100).toFixed(2)]
+        : ["", "", ""];
+    })(),
   ]);
   const csv = "\uFEFF" + [colunas, ...linhas].map(l => l.map(campo).join(";")).join("\r\n");
   return new Response(csv, {

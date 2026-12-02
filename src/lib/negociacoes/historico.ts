@@ -8,6 +8,8 @@
  * abrir JSON. Função pura, só leitura: não altera nenhum dado.
  */
 
+import { descreverFluxo, lerFluxo } from "./fluxo";
+
 type Retrato = Record<string, unknown>;
 
 export type Mudanca = {
@@ -37,6 +39,7 @@ const ROTULOS: Record<string, string> = {
   previsao_fechamento: "Previsão de fechamento",
   proxima_acao: "Próxima ação",
   data_acompanhamento: "Próximo contato",
+  fluxo_pagamento: "Fluxo de pagamento",
   observacoes: "Observações",
 };
 /** Ordem de exibição: o que mais importa na negociação vem primeiro. */
@@ -62,6 +65,7 @@ function formatar(
   v: unknown,
   nomes: (campo: string, id: string) => string | undefined,
 ): string {
+  if (campo === "fluxo_pagamento") return descreverFluxo(lerFluxo(v));
   if (v === null || v === undefined || v === "") return "—";
   if (campo === "valor") return moeda(v);
   if (["data_abertura", "previsao_fechamento", "data_acompanhamento"].includes(campo))
@@ -73,6 +77,7 @@ function formatar(
 }
 
 function igual(campo: string, a: unknown, b: unknown) {
+  if (campo === "fluxo_pagamento") return JSON.stringify(lerFluxo(a)) === JSON.stringify(lerFluxo(b));
   const vazio = (v: unknown) => v === null || v === undefined || v === "";
   if (vazio(a) && vazio(b)) return true;
   if (campo === "valor") return Number(a) === Number(b);
