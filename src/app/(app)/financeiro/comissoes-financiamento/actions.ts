@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { avisar } from "@/lib/aviso";
 import { createClient } from "@/lib/supabase/server";
 import { exigirUsuario, GESTORES } from "@/lib/usuario-atual";
+import { calcularComissaoAutomatica, calcularRateioFinanciamento, type ModalidadeCaixa } from "@/lib/comissoes-financiamento-calculo";
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function data(v:FormDataEntryValue|null):string|null {
@@ -34,7 +35,7 @@ async function contexto(processoId:string) {
   if(!usuario) return null;
   if(!UUID.test(processoId)) throw Error("Processo inválido.");
   const db=await createClient();
-  const {data:processo,error}=await db.from("processos").select("id,categoria,tenant_id,status").eq("id",processoId).eq("tenant_id",usuario.tenantId).maybeSingle();
+  const {data:processo,error}=await db.from("processos").select("id,categoria,tenant_id,status,valor_financiado,bancos(nome)").eq("id",processoId).eq("tenant_id",usuario.tenantId).maybeSingle();
   if(error||!processo||processo.categoria!=="financiamento")throw Error("Processo de financiamento não encontrado.");
   return {db,usuario,processo};
 }
@@ -47,10 +48,23 @@ export async function salvarComissaoFinanciamento(form:FormData) {
     const processoId=String(form.get("processo_id")??"");
     const ctx=await contexto(processoId);
     if(!ctx)return;
-    const valor=dinheiro(form.get("comissao_banco"));
+    const modoRaw=String(form.get("modo_calculo")??"manual");
+    if(!["automatico","manual"].includes(modoRaw))throw Error("Modo de cálculo inválido.");
+    const modalidadeRaw=String(form.get("modalidade_caixa")??"");
+    if(modalidadeRaw&&!["sbpe","mcmv"].includes(modalidadeRaw))throw Error("Modalidade CAIXA inválida.");
+    const modalidade:ModalidadeCaixa=modalidadeRaw==="sbpe"||modalidadeRaw==="mcmv"?modalidadeRaw:null;
+    const modo=modoRaw as "automatico"|"manual";
+    // O valor automático é sempre recalculado no servidor: não confiar no hidden input.
+    const valor=modo==="automatico"?
+      calcularComissaoAutomatica(ctx.processo.bancos?.nome??null,
+        ctx.processo.valor_financiado===null?null:Number(ctx.processo.valor_financiado),
+        modalidade)
+      : dinheiro(form.get("comissao_banco"));
+    if(modo==="automatico"&&valor===null)throw Error("Selecione a modalidade CAIXA ou informe a comissão manualmente.");
     const contrato=data(form.get("contrato_gerado_em"));
     const conduziu=form.get("jefte_conduziu")==="on";
     const captou=conduziu&&form.get("jefte_captou")==="on";
+    const plinioDireto=form.get("plinio_direto")==="on";
     const indicadorRaw=String(form.get("indicador_id")??"").trim();
     const indicador=indicadorRaw&&UUID.test(indicadorRaw)?indicadorRaw:null;
     if(indicadorRaw&&!indicador)throw Error("Corretor indicador inválido.");
@@ -59,9 +73,11 @@ export async function salvarComissaoFinanciamento(form:FormData) {
       const {data:corretor}=await ctx.db.from("corretores").select("id").eq("id",indicador).eq("tenant_id",ctx.usuario.tenantId).maybeSingle();
       if(!corretor)throw Error("Indicador não pertence à imobiliária.");
     }
+    const percentualJefteRaw=String(form.get("jefte_percentual")??"").trim();
+    const percentualJefte=percentualJefteRaw===""?null:pct(percentualJefteRaw,20);
     const plinio=pct(form.get("plinio_percentual"),10);
     const indicacao=pct(form.get("indicacao_percentual"),20);
-    const total=(conduziu?20:0)+(captou?25:0)+(conduziu?plinio:0)+(indicador?indicacao:0);
+    const total=(conduziu?(percentualJefte??(20+(captou?25:0))):0)+((conduziu||plinioDireto)?plinio:0)+(indicador?indicacao:0);
     if(total>100)throw Error("Rateio supera 100% da comissão.");
     const {data:anterior}=await ctx.db.from("financeiro_comissoes_financiamento")
       .select("id,banco_recebido,jefte_pago,plinio_pago,indicador_pago").eq("processo_id",processoId).eq("tenant_id",ctx.usuario.tenantId).maybeSingle();
@@ -70,16 +86,17 @@ export async function salvarComissaoFinanciamento(form:FormData) {
        Number(anterior.plinio_pago)>0||Number(anterior.indicador_pago)>0))
          throw Error("Não é possível apagar a comissão bancária enquanto houver recebimentos registrados.");
       if(valor!==null) {
-        const limite=(p:number)=>Math.round(valor*p)/100;
+        const rateio=calcularRateioFinanciamento({comissao_banco:valor,jefte_conduziu:conduziu,jefte_captou:captou,jefte_percentual:percentualJefte,plinio_direto:plinioDireto,
+          indicador_id:indicador,plinio_percentual:plinio,indicacao_percentual:indicacao});
         if(Number(anterior.banco_recebido)>valor+0.005
-         ||Number(anterior.jefte_pago)>limite((conduziu?20:0)+(captou?25:0))+0.005
-         ||Number(anterior.plinio_pago)>limite(conduziu?plinio:0)+0.005
-         ||Number(anterior.indicador_pago)>limite(indicador?indicacao:0)+0.005)
+         ||Number(anterior.jefte_pago)>rateio.je+0.005
+         ||Number(anterior.plinio_pago)>rateio.pl+0.005
+         ||Number(anterior.indicador_pago)>rateio.ind+0.005)
           throw Error("O novo rateio é menor que valores já registrados como recebidos ou repassados.");
       }
     }
     const campos={
-      contrato_gerado_em:contrato,comissao_banco:valor,
+      contrato_gerado_em:contrato,comissao_banco:valor,modo_calculo:modo,modalidade_caixa:modalidade,jefte_percentual:percentualJefte,plinio_direto:plinioDireto,
       jefte_conduziu:conduziu,jefte_captou:captou,indicador_id:indicador,
       plinio_percentual:plinio,indicacao_percentual:indicacao,
       observacoes:String(form.get("observacoes")??"").trim().slice(0,3000)||null,
@@ -108,7 +125,11 @@ export async function salvarPagamentosFinanciamento(form:FormData) {
     if(erro||!p)throw Error("Cadastre o rateio antes de registrar os pagamentos.");
     if(p.comissao_banco===null)throw Error("Confirme o valor da comissão do banco antes de registrar pagamentos.");
     const bruto=Number(p.comissao_banco);
-    const limite=(taxa:number)=>Math.round(bruto*taxa)/100;
+    const rateio=calcularRateioFinanciamento({
+      comissao_banco:bruto,jefte_conduziu:p.jefte_conduziu,jefte_captou:p.jefte_captou,
+      jefte_percentual:p.jefte_percentual,plinio_direto:p.plinio_direto,indicador_id:p.indicador_id,
+      plinio_percentual:Number(p.plinio_percentual),indicacao_percentual:Number(p.indicacao_percentual),
+    });
     const valores={
       banco_recebido:obrigatorioValor(form.get("banco_recebido")),
       jefte_pago:obrigatorioValor(form.get("jefte_pago")),
@@ -117,13 +138,16 @@ export async function salvarPagamentosFinanciamento(form:FormData) {
     };
     const teto={
       banco_recebido:bruto,
-      jefte_pago:limite((p.jefte_conduziu?20:0)+(p.jefte_captou?25:0)),
-      plinio_pago:limite(p.jefte_conduziu?Number(p.plinio_percentual):0),
-      indicador_pago:limite(p.indicador_id?Number(p.indicacao_percentual):0)
+      jefte_pago:rateio.je,
+      plinio_pago:rateio.pl,
+      indicador_pago:rateio.ind
     };
     for(const key of Object.keys(valores) as (keyof typeof valores)[]) {
       if(valores[key]>teto[key]+0.005)throw Error("Valor de "+key+" supera o previsto.");
     }
+    // A comissão de Jefté nesta leva só é repassada após crédito bancário.
+    if(valores.jefte_pago>0&&valores.banco_recebido<=0)
+      throw Error("Registre primeiro o crédito da comissão pelo banco antes de pagar Jefté.");
     const datas={
       banco_recebido_em:data(form.get("banco_recebido_em")),
       jefte_pago_em:data(form.get("jefte_pago_em")),
