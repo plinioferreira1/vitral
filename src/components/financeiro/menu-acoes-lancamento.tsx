@@ -118,7 +118,7 @@ export function MenuAcoesLancamento({
   }, [aberto]);
 
   const itemClasse =
-    "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-medium text-ink-muted hover:bg-background hover:text-brand";
+    "flex min-h-11 w-full items-center gap-2 rounded-md px-3 py-2.5 text-left text-sm font-medium text-ink-muted hover:bg-background hover:text-brand focus-visible:outline-2 focus-visible:outline-brand";
 
   return (
     <>
@@ -126,7 +126,7 @@ export function MenuAcoesLancamento({
         ref={botaoRef}
         type="button"
         onClick={abrirMenu}
-        className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1.5 text-xs font-medium text-ink hover:bg-background"
+        className="inline-flex min-h-11 items-center justify-center gap-1 rounded-md border border-border px-3 py-2 text-xs font-medium text-ink hover:bg-background focus-visible:outline-2 focus-visible:outline-brand"
         aria-expanded={aberto}
         aria-haspopup="dialog"
         aria-label={`Ações para ${descricao}`}
@@ -199,7 +199,7 @@ export function MenuAcoesLancamento({
                       </option>
                     ))}
                   </select>
-                  <BotaoEnviar textoEnviando="Salvando…" className="w-full rounded-md bg-brand px-3 py-2 text-xs font-bold text-white hover:opacity-90">
+                  <BotaoEnviar textoEnviando="Salvando…" className="min-h-11 w-full rounded-md bg-brand px-3 py-2 text-xs font-bold text-white hover:opacity-90">
                     Salvar categoria
                   </BotaoEnviar>
                 </form>
@@ -223,7 +223,7 @@ export function MenuAcoesLancamento({
                   <>
                     <Link
                       href={`/financeiro/lancamentos/${id}/baixar`}
-                      className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-medium text-emerald-700 hover:bg-emerald-50"
+                      className="flex min-h-11 w-full items-center gap-2 rounded-md px-3 py-2.5 text-left text-sm font-medium text-emerald-700 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-brand"
                     >
                       <CheckCircle2 size={15} strokeWidth={2} /> {tipo === "receita" ? "Receber" : "Pagar"}
                     </Link>
