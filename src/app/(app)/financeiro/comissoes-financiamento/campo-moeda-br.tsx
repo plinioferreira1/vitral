@@ -19,7 +19,7 @@ export function CampoMoedaBR({ nome, valorInicial, titulo, limite, aoAlterar, ob
   return (
     <label className="text-xs font-semibold text-ink-muted">
       {titulo}
-      <input type="hidden" name={nome} value={invalido ? "" : decimalParaFormulario(valor)} />
+      <input type="hidden" name={nome} value={invalido ? "valor-invalido" : decimalParaFormulario(valor)} />
       <input
         type="text"
         inputMode="decimal"
