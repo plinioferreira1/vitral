@@ -166,7 +166,7 @@ export function UsuariosAcessos({
   meuId: string;
   agora: string;
 }) {
-  const [aba, setAba] = useState<Aba>("todos");
+  const [aba, setAba] = useState<Aba>("ativos");
   const [busca, setBusca] = useState("");
   const [nivel, setNivel] = useState("");
   const [area, setArea] = useState("");
@@ -192,8 +192,7 @@ export function UsuariosAcessos({
       bateArea(p.nivel_acesso, p.categorias) &&
       (!vinculo ||
         (vinculo === "com" ? fichas.has(p.id) : !fichas.has(p.id))) &&
-      (aba === "todos" ||
-        (aba === "ativos" ? p.ativo : aba === "inativos" ? !p.ativo : false)),
+      (aba === "inativos" ? !p.ativo : (aba === "todos" || aba === "ativos") ? p.ativo : false),
   );
   const convitesLista =
     (aba === "todos" || aba === "convites") && vinculo !== "com"
@@ -223,7 +222,7 @@ export function UsuariosAcessos({
     setNivel("");
     setArea("");
     setVinculo("");
-    setAba("todos");
+    setAba("ativos");
   };
   const menu = (p: Membro) => (
     <details className="relative">
@@ -330,7 +329,7 @@ export function UsuariosAcessos({
           ],
           [
             "Sem colaborador vinculado",
-            membros.filter((p) => !fichas.has(p.id)).length,
+            membros.filter((p) => p.ativo && !fichas.has(p.id)).length,
           ],
         ].map(([label, n]) => (
           <div key={label} className="px-4 py-4 sm:px-5">
@@ -345,16 +344,17 @@ export function UsuariosAcessos({
         className={`${CARD_CLASS} pb-3`}
         aria-label="Usuários e convites"
       >
+        <p className="px-4 pt-3 text-xs text-ink-muted">Usuários inativos ficam fora da lista principal. Consulte a aba Inativos para reativar um acesso ou conferir seus dados sem perder o histórico.</p>
         <div
           className="flex gap-1 overflow-x-auto border-b border-border px-3 pt-2"
           aria-label="Situação dos acessos"
         >
           {(
             [
-              ["todos", "Todos"],
-              ["ativos", "Ativos"],
+              ["todos", "Ativos e convites"],
+              ["ativos", "Usuários ativos"],
               ["convites", "Convites"],
-              ["inativos", "Inativos"],
+              ["inativos", `Inativos (${membros.filter(p => !p.ativo).length})`],
             ] as const
           ).map(([valor, label]) => (
             <button
@@ -422,7 +422,7 @@ export function UsuariosAcessos({
           <p role="status" className="text-xs text-ink-muted">
             {lista.length + convitesLista.length} resultado(s)
           </p>
-          {(busca || nivel || area || vinculo || aba !== "todos") && (
+          {(busca || nivel || area || vinculo || aba !== "ativos") && (
             <button
               type="button"
               onClick={limpar}
