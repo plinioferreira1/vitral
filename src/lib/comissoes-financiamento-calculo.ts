@@ -71,6 +71,7 @@ export type RateioEntrada = {
   jefte_conduziu: boolean;
   jefte_captou: boolean;
   jefte_percentual?: number | null;
+  plinio_direto?: boolean;
   indicador_id: string | null;
   plinio_percentual: number;
   indicacao_percentual: number;
@@ -83,7 +84,7 @@ export function calcularRateioFinanciamento(r: RateioEntrada) {
   const liquido = centavos(bruto - descontoNf);
   const conduziu = r.jefte_conduziu;
   const percentualJefte = conduziu ? (r.jefte_percentual ?? (20 + (r.jefte_captou ? 25 : 0))) : 0;
-  const percentualPlinio = conduziu ? Number(r.plinio_percentual) : 0;
+  const percentualPlinio = (conduziu || r.plinio_direto) ? Number(r.plinio_percentual) : 0;
   const percentualIndicador = r.indicador_id ? Number(r.indicacao_percentual) : 0;
   const je = centavos(liquido * percentualJefte / 100);
   const pl = centavos(liquido * percentualPlinio / 100);
