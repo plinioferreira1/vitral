@@ -20,12 +20,11 @@ describe("navegação por acesso", () => {
   it("posiciona Resultados imediatamente depois de Calendário, sem duplicar", () => {
     const menu = montarMenu(gestor);
     const indice = menu.findIndex(item => "href" in item && item.href === "/calendario");
-    expect(menu[indice + 1]).toEqual({ label: "Resultados", children: [
-      { href: "/painel-sacra", label: "Visão geral" },
-      { href: "/relatorio-semanal", label: "Resumo semanal" },
-    ] });
+    expect(menu[indice + 1]).toEqual({ href: "/painel-sacra", label: "Resultados" });
     expect(menu.some(item => item.label === "Relatórios")).toBe(false);
+    expect(destinos([menu.find(item => item.label === "Ferramentas")!])).toContain("/relatorio-semanal");
     expect(destinos(menu).filter(href => href === "/painel-sacra")).toHaveLength(1);
+    expect(destinos(menu).filter(href => href === "/relatorio-semanal")).toHaveLength(1);
   });
   it("mantém financeiro, relatórios e administração fora do menu do auxiliar", () => {
     const itens = montarMenu({ ...gestor, podeConfigurar: false });
