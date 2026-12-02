@@ -34,6 +34,7 @@ export default async function ComissoesFinanciamentoPage({searchParams}:{searchP
   const dados=new Map((registros??[]).map(r=>[r.processo_id,r]));
   const vazio={
     contrato_gerado_em:null,mes_previsao:null,comissao_banco:null,
+    modo_calculo:"automatico",modalidade_caixa:null,jefte_percentual:null,
     jefte_conduziu:false,jefte_captou:false,indicador_id:null,
     plinio_percentual:10,indicacao_percentual:20,
     banco_recebido:0,banco_recebido_em:null,
@@ -54,6 +55,8 @@ export default async function ComissoesFinanciamentoPage({searchParams}:{searchP
   const filtradas=linhas.filter(l=>(!mesValidado||l.c.mes_previsao?.slice(0,7)===mesValidado)&&(!situacao||situacao==="todos"||l.situacao===situacao));
   const totalBanco=linhas.reduce((s,l)=>s+Number(l.c.comissao_banco??0),0);
   const bancoRecebido=linhas.reduce((s,l)=>s+Number(l.c.banco_recebido),0);
+  const totalNf=linhas.reduce((s,l)=>s+l.rateio.descontoNf,0);
+  const totalLiquido=linhas.reduce((s,l)=>s+l.rateio.liquido,0);
   const previstoJ=linhas.reduce((s,l)=>s+l.rateio.je,0);
   const previstoP=linhas.reduce((s,l)=>s+l.rateio.pl,0);
   const devidoJ=linhas.reduce((s,l)=>s+l.rateio.je-Number(l.c.jefte_pago),0);
@@ -65,14 +68,16 @@ export default async function ComissoesFinanciamentoPage({searchParams}:{searchP
       <CabecalhoPagina titulo="Comissões de Financiamento" descricao="Acompanhe o recebido do banco, a previsão e os repasses do Jefté, Plínio e corretores indicadores." />
       <Link href="/financiamentos?aba=andamento" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2 text-sm font-semibold text-brand">Processos <ArrowUpRight size={16}/></Link>
     </div>
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <div className={cartao}><p className="text-xs text-ink-muted">Comissões bancárias previstas</p><p className="mt-2 text-lg font-bold tabular-nums text-ink">{dinheiro(totalBanco)}</p><p className="mt-1 text-xs text-ink-muted">{apurar} operação(ões) sem valor informado</p></div>
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className={cartao}><p className="text-xs text-ink-muted">Comissões bancárias previstas</p><p className="mt-2 text-lg font-bold tabular-nums text-ink">{dinheiro(totalBanco)}</p><p className="mt-1 text-xs text-ink-muted">{apurar} operação(ões) sem valor informado · NF (14%): {dinheiro(totalNf)}</p></div>
+      <div className={cartao}><p className="text-xs text-ink-muted">Comissão líquida após NF</p><p className="mt-2 text-lg font-bold tabular-nums text-ink">{dinheiro(totalLiquido)}</p><p className="mt-1 text-xs text-ink-muted">Banco recebido (bruto): {dinheiro(bancoRecebido)}</p></div>
       <div className={cartao}><p className="text-xs text-ink-muted">Banco já repassou</p><p className="mt-2 text-lg font-bold tabular-nums text-emerald-700">{dinheiro(bancoRecebido)}</p><p className="mt-1 text-xs text-ink-muted">Restante: {dinheiro(totalBanco-bancoRecebido)}</p></div>
       <div className={cartao}><p className="text-xs text-ink-muted">Comissões do Jefté</p><p className="mt-2 text-lg font-bold tabular-nums text-ink">{dinheiro(previstoJ)}</p><p className="mt-1 text-xs text-ink-muted">A repassar: {dinheiro(devidoJ)}</p></div>
       <div className={cartao}><p className="text-xs text-ink-muted">Minha participação · Plínio</p><p className="mt-2 text-lg font-bold tabular-nums text-ink">{dinheiro(previstoP)}</p><p className="mt-1 text-xs text-ink-muted">A repassar: {dinheiro(devidoP)}</p></div>
     </div>
     <div className="rounded-xl border border-border bg-surface p-4 text-sm text-ink-muted">
-      <p><strong className="text-ink">Regras:</strong> condução Jefté 20%; captação ativa cumulativa +25%; Plínio 10% nas operações conduzidas pelo Jefté; indicação 20% para o corretor selecionado. O saldo pertence à Sacra. A base é a comissão do correspondente bancário, não o valor financiado.</p>
+      <p><strong className="text-ink">Regras:</strong> condução Jefté 20%; captação ativa cumulativa +25%; Plínio 10% nas operações conduzidas pelo Jefté; indicação 20% para o corretor selecionado. O saldo pertence à Sacra. O banco calcula a comissão bruta sobre o valor financiado; os rateios dos participantes incidem sobre o líquido após a dedução de 14% da NF.</p>
+      <p className="mt-2">Itaú: 1% do valor financiado. CAIXA SBPE: 0,8%. CAIXA Minha Casa Minha Vida: 0,8%, limitado a R$ 2.000,00. A comissão pode ser informada manualmente. O percentual excepcional do Jefté substitui o rateio padrão da operação.</p>
       <p className="mt-2">A previsão cai no <strong>mês seguinte à geração do contrato</strong>, sem presumir dia do pagamento. A tela é de controle gerencial: não cria automaticamente lançamentos ou baixas no caixa da Sacra.</p>
     </div>
     <form className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-surface p-3">
@@ -95,7 +100,7 @@ export default async function ComissoesFinanciamentoPage({searchParams}:{searchP
           </div>
         </summary>
         <div className="space-y-4 border-t border-border p-4 sm:p-5">
-          <FormularioRateio processoId={p.id} inicial={c} corretores={corretores??[]} />
+          <FormularioRateio processoId={p.id} inicial={c} corretores={corretores??[]} bancoNome={banco} valorFinanciado={p.valor_financiado === null ? null : Number(p.valor_financiado)} />
           {c.comissao_banco!==null&&<form action={salvarPagamentosFinanciamento} className="space-y-3 rounded-xl border border-border bg-background p-4">
             <input type="hidden" name="processo_id" value={p.id}/>
             <h3 className="text-sm font-bold text-ink">2. Conciliação do banco e repasses</h3>
