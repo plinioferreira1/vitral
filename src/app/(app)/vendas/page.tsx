@@ -1,8 +1,6 @@
 import { PRIMARY_BUTTON_CLASS } from "@/components/ui/styles";
 import { LinkAjuda } from "@/components/link-ajuda";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
-import { NavegacaoContexto } from "@/components/navegacao-contexto";
-import { NAVEGACAO_VENDAS } from "@/lib/vendas/navegacao";
 import { PainelResumoProcessos } from "@/components/painel-resumo-processos";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -166,7 +164,6 @@ export default async function VendasPage({
           </>
         }
       />
-      <NavegacaoContexto nome="Vendas" links={NAVEGACAO_VENDAS} />
       {aba === "resumo" ? (
         <div className="space-y-6">
           <PainelResumoProcessos categoria="venda" ativos={emAndamento.length} encerrados={concluidos.length} atrasados={processosAtrasados.size} proximos={new Set([...processosVencemHoje, ...processosVencemEmBreve]).size} hoje={processosVencemHoje.size} volume={volumeFormatado} prioridades={prioridades} />

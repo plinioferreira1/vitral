@@ -30,16 +30,14 @@ export function montarMenu(p: PermissoesUsuario): ItemMenu[] {
       ] : []),
       { href: "/calculadora-data", label: "Cálculo de datas" },
       { href: "/cartorio", label: "Simulação de custas" },
+      ...(operacional && p.podeConfigurar ? [{ href: "/relatorio-semanal", label: "Resumo semanal" }] : []),
     ],
   };
   const itens: ItemMenu[] = [{ href: "/", label: "Início" }, { href: "/demandas", label: "Demandas" }];
   if (p.ehCorretor || p.temPapelCorretor) itens.push({ href: "/minhas-vendas", label: "Minhas vendas" });
   if (operacional) {
     itens.push({ href: "/calendario", label: "Calendário" });
-    if (p.podeConfigurar) itens.push({ label: "Resultados", children: [
-      { href: "/painel-sacra", label: "Visão geral" },
-      { href: "/relatorio-semanal", label: "Resumo semanal" },
-    ] });
+    if (p.podeConfigurar) itens.push({ href: "/painel-sacra", label: "Resultados" });
     if (p.temVenda) itens.push({
       label: "Vendas",
       children: [
