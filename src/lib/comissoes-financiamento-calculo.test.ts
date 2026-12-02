@@ -87,3 +87,29 @@ describe("participação própria do Plínio", () => {
       .toMatchObject({liquido:1720,je:0,pl:1720,ind:0,sacra:0,percentual:100});
   });
 });
+
+describe("indicação sem Jefté", () => {
+  it("calcula 20% do indicador em financiamento conduzido por Plínio", () => {
+    const v = calcularRateioFinanciamento({
+      comissao_banco: 2240,
+      jefte_conduziu: false,
+      jefte_captou: false,
+      plinio_direto: true,
+      indicador_id: "indicador-valido",
+      plinio_percentual: 10,
+      indicacao_percentual: 20,
+    });
+    expect(v).toMatchObject({
+      bruto: 2240, descontoNf: 313.60, liquido: 1926.40,
+      je: 0, pl: 192.64, ind: 385.28, sacra: 1348.48, percentual: 30,
+    });
+  });
+  it("permite indicação isolada sem condução por Jefté", () => {
+    const v = calcularRateioFinanciamento({
+      comissao_banco: 2000, jefte_conduziu: false, jefte_captou: false,
+      indicador_id: "indicador-valido", plinio_percentual: 10,
+      indicacao_percentual: 20,
+    });
+    expect(v).toMatchObject({ liquido: 1720, je: 0, pl: 0, ind: 344, sacra: 1376 });
+  });
+});
