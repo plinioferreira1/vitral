@@ -15,6 +15,10 @@ import { BotaoComConfirmacao } from "@/components/botao-com-confirmacao";
 
 export type AcompanhamentoFinanciamento = EtapaAcompanhamento & { urgencia: Urgencia };
 
+function normalizarBusca(valor: string) {
+  return valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
+}
+
 function data(iso: string | null) {
   return iso ? new Date(`${iso}T00:00:00`).toLocaleDateString("pt-BR") : "Não definido";
 }
@@ -31,12 +35,12 @@ export function ListaFinanciamentos({ rows, acompanhamento, atrasos, finalizados
   const [responsavel, setResponsavel] = useState("");
   const [ordenacao, setOrdenacao] = useState("prioridade");
   const [selecionados, setSelecionados] = useState<string[]>([]);
-  const termo = busca.trim().toLocaleLowerCase("pt-BR");
+  const termo = normalizarBusca(busca.trim());
   const responsaveis = [...new Set(rows.flatMap(p => acompanhamento[p.id]?.usuarios?.nome ?? []))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   const filtradas = rows.filter(p => {
     const atual = acompanhamento[p.id];
-    const campos = [p.numero_processo, p.codigo_san, p.numero_proposta_contrato, p.imoveis?.endereco, p.comprador?.nome, p.vendedor?.nome, p.bancos?.nome, atual?.nome, atual?.usuarios?.nome];
-    return (!termo || campos.some(c => c?.toLocaleLowerCase("pt-BR").includes(termo)))
+    const campos = [p.numero_processo, p.codigo_san, p.numero_proposta_contrato, p.imoveis?.endereco, p.comprador?.nome, p.vendedor?.nome, p.bancos?.nome, p.corretores?.nome, p.indicacao?.nome, p.modelos_processo?.nome, atual?.nome, atual?.usuarios?.nome];
+    return (!termo || campos.some(c => c && normalizarBusca(c).includes(termo)))
       && (filtro !== "atrasados" || (atrasos[p.id] ?? 0) > 0)
       && (filtro !== "hoje" || atual?.urgencia === "vence_hoje")
       && (filtro !== "breve" || atual?.urgencia === "vence_em_breve")
