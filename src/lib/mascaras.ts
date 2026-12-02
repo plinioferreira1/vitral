@@ -30,3 +30,9 @@ export function formatarTelefone(valor: unknown) {
     .replace(/^(\d{2})(\d)/, "($1) $2")
     .replace(/^(\(\d{2}\) \d{5})(\d)/, "$1-$2");
 }
+
+/** CEP brasileiro, mantendo só oito dígitos. */
+export function formatarCep(valor: unknown) {
+  const digitos = somenteDigitos(valor).slice(0, 8);
+  return digitos.replace(/^(\d{5})(\d)/, "$1-$2");
+}
