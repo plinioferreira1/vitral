@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import { BotaoEnviar } from "@/components/botao-enviar";
+import { CampoMascarado } from "@/components/financeiro/campo-mascarado";
 import { INPUT_CLASS, PRIMARY_BUTTON_CLASS } from "@/components/ui/styles";
 import {
   CHECKLIST_VISTORIA,
@@ -65,10 +66,10 @@ export function EtapaDados({ c }: Props) {
       <Cartao titulo="Solicitante e proprietário">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Campo label={`Solicitante${ptam ? " (obrigatório no PTAM)" : ""}`} name="solicitante_nome" defaultValue={d.solicitante_nome} />
-          <Campo label="CPF/CNPJ do solicitante" name="solicitante_documento" defaultValue={d.solicitante_documento} />
+          <label className="block"><span className={ROTULO_CLASS}>CPF/CNPJ do solicitante</span><CampoMascarado name="solicitante_documento" mask="cpf_cnpj" defaultValue={d.solicitante_documento} className={INPUT_CLASS} /></label>
           <Campo label="Contato do solicitante" name="solicitante_contato" defaultValue={d.solicitante_contato} />
           <Campo label={`Proprietário${ptam ? " (obrigatório no PTAM)" : ""}`} name="proprietario_nome" defaultValue={a.proprietario_nome} />
-          <Campo label="CPF/CNPJ do proprietário" name="proprietario_documento" defaultValue={d.proprietario_documento} />
+          <label className="block"><span className={ROTULO_CLASS}>CPF/CNPJ do proprietário</span><CampoMascarado name="proprietario_documento" mask="cpf_cnpj" defaultValue={d.proprietario_documento} className={INPUT_CLASS} /></label>
           <Campo label="Destinatário na capa" name="destinatario" defaultValue={d.destinatario} ajuda="Se vazio, usa o proprietário ou o solicitante." />
         </div>
       </Cartao>
@@ -146,7 +147,7 @@ export function EtapaImovel({ c, tenantId, urls }: Props) {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Campo label="Identificação (título)" name="titulo" defaultValue={a.titulo} required className="sm:col-span-2" />
             <Campo label="Subtipo" name="subtipo" defaultValue={d.subtipo} placeholder={terreno ? "Lote, chácara…" : a.tipologia === "comercial" ? "Sala, loja, galpão…" : "Apartamento, casa…"} />
-            <Campo label="CEP" name="cep" defaultValue={d.cep} />
+            <label className="block"><span className={ROTULO_CLASS}>CEP</span><CampoMascarado name="cep" mask="cep" defaultValue={d.cep} className={INPUT_CLASS} placeholder="00000-000" /></label>
             <Campo label="Endereço" name="endereco" defaultValue={d.endereco} required className="sm:col-span-2" />
             <Campo label="Complemento / condomínio" name="complemento" defaultValue={d.complemento} className="sm:col-span-2" />
             <Campo label="Bairro / região" name="bairro" defaultValue={a.bairro} required />
