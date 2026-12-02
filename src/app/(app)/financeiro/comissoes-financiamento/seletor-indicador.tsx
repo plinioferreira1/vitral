@@ -10,7 +10,7 @@ function normalizar(valor: string) {
 }
 
 /** Seletor pesquisável, sem perder o ID já gravado em rateios existentes. */
-export function SeletorIndicador({ corretores, atual }: { corretores: OpcaoIndicador[]; atual?: string | null }) {
+export function SeletorIndicador({ corretores, atual, aoAlterar }: { corretores: OpcaoIndicador[]; atual?: string | null; aoAlterar?: (id: string | null) => void }) {
   const id = useId();
   const [selecionado, setSelecionado] = useState(atual ?? "");
   const [aberto, setAberto] = useState(false);
@@ -32,6 +32,7 @@ export function SeletorIndicador({ corretores, atual }: { corretores: OpcaoIndic
   const encontrados = opcoes.filter(c => normalizar(c.nome).includes(normalizar(busca)));
   function escolher(valor: string) {
     setSelecionado(valor);
+    aoAlterar?.(valor || null);
     setBusca("");
     setAberto(false);
   }
