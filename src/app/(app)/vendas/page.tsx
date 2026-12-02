@@ -13,7 +13,7 @@ import { etapasAtuais, type EtapaAcompanhamento } from "@/lib/acompanhamento-fin
 import { CabecalhoSecao } from "@/components/cabecalho-secao";
 import { identificacaoProcesso } from "@/lib/identificacao-processo";
 import { hojeISO } from "@/lib/data-br";
-import { calcularUrgencia } from "@/lib/alertas";
+import { calcularUrgencia, formatarPrazo } from "@/lib/alertas";
 import { KanbanProcessos, type CardKanban } from "@/components/kanban-processos";
 import { colunasKanban, etapaAtualPorProcesso } from "@/lib/kanban";
 import { format } from "date-fns";
@@ -146,6 +146,13 @@ export default async function VendasPage({
         subtitulo: `${identificacaoProcesso(p, "venda")} · ${p.comprador?.nome ?? "Comprador não informado"} / ${p.vendedor?.nome ?? "Vendedor não informado"}`,
         etapaAtual: etapaAtualMap.get(p.id) ?? null,
         atrasos: atrasosPorProcesso.get(p.id) ?? 0,
+        prazoAtual: acompanhamento[p.id]?.data_prevista ? {
+          texto: formatarPrazo(calcularUrgencia({ status: acompanhamento[p.id].status as "pendente" | "em_andamento" | "concluida" | "bloqueada", data_prevista: acompanhamento[p.id].data_prevista }).dias_para_vencer),
+          tom: acompanhamento[p.id].urgencia === "atrasada" ? "atrasado" as const
+            : acompanhamento[p.id].urgencia === "vence_hoje" ? "hoje" as const
+            : acompanhamento[p.id].urgencia === "vence_em_breve" ? "proximo" as const
+            : "normal" as const,
+        } : null,
       }));
     }
   }
