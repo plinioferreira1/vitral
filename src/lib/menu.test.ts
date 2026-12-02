@@ -63,6 +63,22 @@ describe("navegação por acesso", () => {
     expect(hrefs.some((h) => h.startsWith("/vendas") || h.startsWith("/locacao"))).toBe(false);
     expect(hrefs).toContain("/financiamentos?aba=andamento");
   });
+  it("nomeia atalhos de Vendas e Financiamentos de forma clara sem duplicar rotas", () => {
+    const menu = montarMenu(gestor);
+    const vendas = menu.find(item => item.label === "Vendas");
+    const financiamentos = menu.find(item => item.label === "Financiamentos");
+    expect(vendas && "children" in vendas ? vendas.children : []).toEqual(expect.arrayContaining([
+      { href: "/vendas?aba=andamento", label: "Processos de venda" },
+      { href: "/vendas/termos-entrega", label: "Entrega de chaves" },
+    ]));
+    expect(financiamentos && "children" in financiamentos ? financiamentos.children : []).toEqual(expect.arrayContaining([
+      { href: "/financiamentos?aba=andamento", label: "Processos de financiamento" },
+      { href: "/financiamentos?aba=processos", label: "Checklists de documentos" },
+      { href: "/financiamentos?aba=custas", label: "Simulação de custas" },
+    ]));
+    expect(destinos(menu).filter(href => href === "/painel-sacra")).toHaveLength(1);
+    expect(destinos(menu).filter(href => href === "/relatorio-semanal")).toHaveLength(1);
+  });
   it("cada destino tem uma única entrada principal", () => {
     const hrefs = destinos(montarMenu(gestor));
     expect(new Set(hrefs).size).toBe(hrefs.length);
