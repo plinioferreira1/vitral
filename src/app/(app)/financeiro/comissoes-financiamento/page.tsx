@@ -5,6 +5,7 @@ import { getUsuarioAtual, GESTORES } from "@/lib/usuario-atual";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
 import { BotaoEnviar } from "@/components/botao-enviar";
 import { salvarComissaoFinanciamento, salvarPagamentosFinanciamento } from "./actions";
+import { SeletorIndicador } from "./seletor-indicador";
 import { ArrowUpRight, CircleAlert, Wallet } from "lucide-react";
 
 const dinheiro=(v:number)=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
@@ -104,7 +105,7 @@ export default async function ComissoesFinanciamentoPage({searchParams}:{searchP
             <div className="grid gap-3 sm:grid-cols-3">
               <label className={txt}>Contrato gerado em<input type="date" name="contrato_gerado_em" defaultValue={c.contrato_gerado_em??""} className={campo}/></label>
               <label className={txt}>Comissão do banco (R$)<input type="number" step="0.01" min="0" name="comissao_banco" defaultValue={c.comissao_banco??""} className={campo} placeholder="Não informada"/></label>
-              <label className={txt}>Corretor indicador<select name="indicador_id" defaultValue={c.indicador_id??""} className={campo}><option value="">Sem indicação</option>{(corretores??[]).map(cor=><option key={cor.id} value={cor.id}>{cor.nome}</option>)}</select></label>
+              <SeletorIndicador corretores={corretores??[]} atual={c.indicador_id} />
             </div>
             <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
               <label className="flex items-center gap-2"><input type="checkbox" name="jefte_conduziu" defaultChecked={c.jefte_conduziu}/>Jefté conduziu · 20%</label>
