@@ -78,6 +78,7 @@ export function KanbanProcessos({
   const [cardArrastando, setCardArrastando] = useState<string | null>(null);
   const [colunaAlvo, setColunaAlvo] = useState<string | null>(null);
   const [colunaMobile, setColunaMobile] = useState<string | null>(null);
+  const [destinosMobile, setDestinosMobile] = useState<Record<string, string>>({});
   const [pendente, startTransition] = useTransition();
 
   const cardsPorColuna = new Map<string, CardKanban[]>();
@@ -107,20 +108,30 @@ export function KanbanProcessos({
     );
   }
 
-  function soltarEm(coluna: string) {
-    if (!cardArrastando) return;
-    const card = cards.find((c) => c.id === cardArrastando);
-    setCardArrastando(null);
-    setColunaAlvo(null);
-    if (!card || pendente || card.etapaAtual === coluna || (coluna === colunaExtra && card.etapaAtual === null)) return;
-    // A coluna especial conclui todas as etapas sequenciais; não deve agir por engano.
+  function moverPara(card: CardKanban, coluna: string) {
+    if (pendente || card.etapaAtual === coluna || (coluna === colunaExtra && card.etapaAtual === null)) return;
+    if (coluna !== colunaExtra && !colunas.includes(coluna)) return;
+    // Concluir todas as etapas sequenciais exige confirmação expressa.
     if (coluna === colunaExtra && !window.confirm(
       `Mover "${card.titulo}" para "Sem etapa em aberto"? Isso concluirá todas as etapas sequenciais do processo.`
     )) return;
 
     startTransition(async () => {
       await moverProcessoParaEtapa(card.id, coluna === colunaExtra ? null : coluna);
+      setDestinosMobile((anteriores) => {
+        const proximos = { ...anteriores };
+        delete proximos[card.id];
+        return proximos;
+      });
     });
+  }
+
+  function soltarEm(coluna: string) {
+    if (!cardArrastando) return;
+    const card = cards.find((c) => c.id === cardArrastando);
+    setCardArrastando(null);
+    setColunaAlvo(null);
+    if (card) moverPara(card, coluna);
   }
 
   function cartaoProcesso(card: CardKanban, compactoMobile = false) {
@@ -177,13 +188,42 @@ export function KanbanProcessos({
             )}
           </div>
         </Link>
+        {compactoMobile && (
+          <div className="flex flex-col gap-2 border-t border-border/70 p-3.5">
+            <label htmlFor={`mover-etapa-${card.id}`} className="text-xs font-medium text-ink-muted">
+              Mover para outra etapa
+            </label>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <select
+                id={`mover-etapa-${card.id}`}
+                value={destinosMobile[card.id] ?? card.etapaAtual ?? colunaExtra}
+                disabled={pendente}
+                onChange={(evento) => setDestinosMobile((anteriores) => ({ ...anteriores, [card.id]: evento.target.value }))}
+                className="min-h-11 min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 text-sm text-ink focus:border-brand"
+              >
+                {[...colunas, colunaExtra].map((etapa) => (
+                  <option key={etapa} value={etapa}>{etapa}</option>
+                ))}
+              </select>
+              <button
+                type="button"
+                disabled={pendente || (destinosMobile[card.id] ?? card.etapaAtual ?? colunaExtra) === (card.etapaAtual ?? colunaExtra)}
+                onClick={() => moverPara(card, destinosMobile[card.id] ?? card.etapaAtual ?? colunaExtra)}
+                className="min-h-11 rounded-lg bg-brand px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {pendente ? "Salvando…" : "Atualizar etapa"}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
 
   return (
     <div aria-busy={pendente}>
-      <p className="mb-3 text-xs text-ink-muted">Arraste os cartões para mudar a etapa. A movimentação atualiza o andamento do processo; ao mover para “Sem etapa em aberto”, todas as etapas sequenciais serão concluídas.</p>
+      <p className="mb-3 hidden text-xs text-ink-muted md:block">Arraste os cartões para mudar a etapa. A movimentação atualiza o andamento do processo; ao mover para “Sem etapa em aberto”, todas as etapas sequenciais serão concluídas.</p>
+      <p className="mb-3 text-xs text-ink-muted md:hidden">Selecione a etapa no cartão e toque em “Atualizar etapa”. A opção “Sem etapa em aberto” conclui todas as etapas sequenciais e exige confirmação.</p>
       <div data-aguardando-gravacao={pendente || undefined} className={`md:hidden ${pendente ? "opacity-60" : ""}`}>
         <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-ink-muted" htmlFor="etapa-kanban-mobile">
           Etapa
