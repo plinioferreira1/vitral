@@ -23,6 +23,7 @@ type Configuracao = {
   jefte_conduziu: boolean;
   jefte_captou: boolean;
   jefte_percentual?: number | null;
+  plinio_direto?: boolean;
   indicador_id: string | null;
   plinio_percentual: number;
   indicacao_percentual: number;
@@ -44,6 +45,7 @@ export function FormularioRateio({ processoId, inicial, corretores, bancoNome, v
   const valor = modo === "automatico" ? sugerido : valorManual;
   const [conduziu, setConduziu] = useState(inicial.jefte_conduziu);
   const [captou, setCaptou] = useState(inicial.jefte_captou);
+  const [plinioDireto, setPlinioDireto] = useState(inicial.plinio_direto ?? false);
   const [percentualJefte, setPercentualJefte] = useState(inicial.jefte_percentual === null || inicial.jefte_percentual === undefined ? "" : String(inicial.jefte_percentual));
   const [indicador, setIndicador] = useState<string | null>(inicial.indicador_id);
   const [plinio, setPlinio] = useState(String(inicial.plinio_percentual));
@@ -58,6 +60,7 @@ export function FormularioRateio({ processoId, inicial, corretores, bancoNome, v
     jefte_conduziu: conduziu,
     jefte_captou: captou,
     jefte_percentual: percentualJe,
+    plinio_direto: plinioDireto,
     indicador_id: indicador,
     plinio_percentual: percentualPlinio ?? 0,
     indicacao_percentual: percentualIndicacao ?? 0,
@@ -119,6 +122,10 @@ export function FormularioRateio({ processoId, inicial, corretores, bancoNome, v
           Jefté fez captação ativa · +25%
         </label>
       </div>
+      <label className="flex min-h-10 items-center gap-2 text-sm">
+        <input type="checkbox" name="plinio_direto" checked={plinioDireto} onChange={e => setPlinioDireto(e.target.checked)} />
+        Operação própria do Plínio · permite participação sem condução de Jefté
+      </label>
       <div className="grid gap-3 sm:grid-cols-3">
         <label className={rotulo}>
           Jefté (%) · excepcional
@@ -153,7 +160,7 @@ export function FormularioRateio({ processoId, inicial, corretores, bancoNome, v
           <input name="observacoes" defaultValue={inicial.observacoes ?? ""} className={campo} placeholder="Ex.: data informada pela Caixa" />
         </label>
       </div>
-      {!conduziu && Number(percentualPlinio ?? 0) > 0 && (
+      {!conduziu && !plinioDireto && Number(percentualPlinio ?? 0) > 0 && (
         <p className="text-xs text-amber-800">
           Os {plinio}% do Plínio só entram no rateio quando "Jefté conduziu" estiver marcado, conforme a regra atual.
         </p>
