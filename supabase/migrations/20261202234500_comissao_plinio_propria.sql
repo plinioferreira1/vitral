@@ -4,7 +4,7 @@ ALTER TABLE public.financeiro_comissoes_financiamento
   ADD COLUMN IF NOT EXISTS plinio_direto boolean NOT NULL DEFAULT false;
 
 ALTER TABLE public.financeiro_comissoes_financiamento
-  DROP CONSTRAINT financeiro_comfin_repasse_plinio_liquido;
+  DROP CONSTRAINT IF EXISTS financeiro_comfin_repasse_plinio_liquido;
 
 ALTER TABLE public.financeiro_comissoes_financiamento
   ADD CONSTRAINT financeiro_comfin_repasse_plinio_liquido
