@@ -110,7 +110,7 @@ export function KanbanProcessos({
 
   function moverPara(card: CardKanban, coluna: string) {
     if (pendente || card.etapaAtual === coluna || (coluna === colunaExtra && card.etapaAtual === null)) return;
-    if (!colunasParaMostrar.includes(coluna)) return;
+    if (coluna !== colunaExtra && !colunas.includes(coluna)) return;
     // Concluir todas as etapas sequenciais exige confirmação expressa.
     if (coluna === colunaExtra && !window.confirm(
       `Mover "${card.titulo}" para "Sem etapa em aberto"? Isso concluirá todas as etapas sequenciais do processo.`
