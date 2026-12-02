@@ -38,6 +38,7 @@ export function ListaFinanciamentos({ rows, acompanhamento, atrasos, finalizados
     return (!termo || campos.some(c => c?.toLocaleLowerCase("pt-BR").includes(termo)))
       && (filtro !== "atrasados" || (atrasos[p.id] ?? 0) > 0)
       && (filtro !== "hoje" || atual?.urgencia === "vence_hoje")
+      && (filtro !== "breve" || atual?.urgencia === "vence_em_breve")
       && (!responsavel || atual?.usuarios?.nome === responsavel);
   });
   const visiveis = new Set(filtradas.map(p => p.id));
@@ -50,7 +51,7 @@ export function ListaFinanciamentos({ rows, acompanhamento, atrasos, finalizados
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
           <Search size={17} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
-          <input aria-label={categoria === "venda" ? "Buscar vendas" : "Buscar financiamentos"} value={busca} onChange={e => { setBusca(e.target.value); setSelecionados([]); }} placeholder={categoria === "venda" ? "Buscar imóvel, comprador, vendedor, SAN ou etapa" : "Buscar imóvel, cliente, proposta/contrato, banco ou etapa"} className="w-full rounded-lg border border-border bg-surface py-3 pl-10 pr-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" />
+          <input type="search" aria-label={categoria === "venda" ? "Buscar vendas" : "Buscar financiamentos"} value={busca} onChange={e => { setBusca(e.target.value); setSelecionados([]); }} onKeyDown={e => { if (e.key === "Escape") { setBusca(""); setSelecionados([]); } }} placeholder={categoria === "venda" ? "Buscar imóvel, comprador, vendedor, SAN ou etapa" : "Buscar imóvel, cliente, proposta/contrato, banco ou etapa"} className="w-full rounded-lg border border-border bg-surface py-3 pl-10 pr-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15" />
         </div>
         {!finalizados && <select aria-label="Filtrar por responsável da etapa atual" value={responsavel} onChange={e => { setResponsavel(e.target.value); setSelecionados([]); }} className="rounded-lg border border-border bg-surface px-3 py-3 text-sm text-ink outline-none focus:border-brand">
           <option value="">Todos os responsáveis</option>
@@ -59,9 +60,10 @@ export function ListaFinanciamentos({ rows, acompanhamento, atrasos, finalizados
       </div>
       {!finalizados && <div className="flex flex-wrap items-center gap-2" aria-label="Filtros de prazo">
         <SlidersHorizontal size={15} aria-hidden="true" className="text-ink-muted" />
-        {[["todos", "Todos"], ["atrasados", "Com etapas atrasadas"], ["hoje", "Etapa vence hoje"]].map(([id, label]) => <button key={id} type="button" aria-pressed={filtro === id} onClick={() => { setFiltro(id); setSelecionados([]); }} className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${filtro === id ? "border-brand bg-brand-soft text-brand" : "border-border bg-surface text-ink-muted hover:text-ink"}`}>{label}</button>)}
+        {[["todos", "Todos"], ["atrasados", "Com etapas atrasadas"], ["hoje", "Etapa vence hoje"], ["breve", "Etapa vence em breve"]].map(([id, label]) => <button key={id} type="button" aria-pressed={filtro === id} onClick={() => { setFiltro(id); setSelecionados([]); }} className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${filtro === id ? "border-brand bg-brand-soft text-brand" : "border-border bg-surface text-ink-muted hover:text-ink"}`}>{label}</button>)}
         {(busca || filtro !== "todos" || responsavel) && <button type="button" onClick={limpar} className="px-2 py-1.5 text-xs font-semibold text-brand hover:underline">Limpar filtros</button>}
       </div>}
+      {finalizados && !!busca && <button type="button" onClick={limpar} className="text-left text-xs font-semibold text-brand hover:underline">Limpar busca</button>}
       <div className="overflow-hidden rounded-xl border border-border/60 bg-surface shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-background/60 px-4 py-3">
           <label className="flex items-center gap-2 text-xs text-ink-muted">
@@ -74,8 +76,8 @@ export function ListaFinanciamentos({ rows, acompanhamento, atrasos, finalizados
           </form>}
         </div>
         {filtradas.length === 0 ? <div className="p-8 text-center">
-          <p className="text-sm font-semibold text-ink">{rows.length === 0 ? "Nenhum processo em andamento" : "Nenhum processo encontrado"}</p>
-          <p className="mt-1 text-sm text-ink-muted">{rows.length === 0 ? "Os novos processos aparecerão aqui." : "Experimente outro termo ou ajuste os filtros."}</p>
+          <p className="text-sm font-semibold text-ink">{rows.length === 0 ? (finalizados ? "Nenhum processo encerrado" : "Nenhum processo em andamento") : "Nenhum processo encontrado"}</p>
+          <p className="mt-1 text-sm text-ink-muted">{rows.length === 0 ? (finalizados ? "Os processos concluídos ou cancelados aparecerão aqui." : "Os novos processos aparecerão aqui.") : "Experimente outro termo ou ajuste os filtros."}</p>
           {rows.length > 0 && <button type="button" onClick={limpar} className="mt-3 text-sm font-semibold text-brand hover:underline">Limpar filtros</button>}
         </div> : <ul className="divide-y divide-border">
           {filtradas.map(p => {
