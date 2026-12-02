@@ -82,11 +82,11 @@ export function CanvasAssinatura({
         onPointerLeave={soltar}
         onPointerCancel={soltar}
         aria-label="Campo de assinatura: desenhe com o dedo ou uma caneta"
-        className="w-full touch-none rounded-lg border border-border bg-white"
+        className="block w-full min-w-0 min-h-[172px] touch-none rounded-lg border border-border bg-white sm:min-h-0"
         style={{ aspectRatio: "600 / 220" }}
       />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-ink-muted">Desenhe sua assinatura na área acima</p>
+        <p className="max-w-sm text-xs text-ink-muted">Desenhe sua assinatura com o dedo ou uma caneta. No celular, use a área maior acima.</p>
         <button
           type="button"
           onClick={limpar}
