@@ -9,7 +9,6 @@ export type ItemMenu = LinkMenu | { label: string; children: SubItemMenu[] };
 export function montarMenu(p: PermissoesUsuario): ItemMenu[] {
   const operacional = !p.ehCorretor && !p.ehSocialMedia;
   // telas em finalização só aparecem para a gestão (diretor/gerente)
-  const verAvaliacoes = !EM_FINALIZACAO.avaliacoes || p.podeConfigurar || p.ehCorretor;
   // Controle de Débitos já liberado também ao supervisor (nível operacional sem acesso total)
   const ehSupervisor = operacional && !p.nivelComAcessoTotal;
   const verDebitos = !EM_FINALIZACAO.debitos || p.podeConfigurar || ehSupervisor;
@@ -28,19 +27,19 @@ export function montarMenu(p: PermissoesUsuario): ItemMenu[] {
       { href: "/calculadora", label: "Cálculo proporcional" },
       ...(operacional && p.temLocacao ? [
         { href: "/locacao/multa-juros", label: "Multa e juros da locação" },
-        { href: "/locacao?aba=multa", label: "Multa rescisória" },
       ] : []),
       { href: "/calculadora-data", label: "Cálculo de datas" },
       { href: "/cartorio", label: "Simulação de custas" },
-      ...(!p.ehSocialMedia ? [{ href: "/selecao-imoveis", label: "Seleção de imóveis para cliente" }] : []),
-      ...(!p.ehSocialMedia && verAvaliacoes ? [{ href: "/avaliacoes", label: "Avaliações de imóveis" }] : []),
     ],
   };
   const itens: ItemMenu[] = [{ href: "/", label: "Início" }, { href: "/demandas", label: "Demandas" }];
   if (p.ehCorretor || p.temPapelCorretor) itens.push({ href: "/minhas-vendas", label: "Minhas vendas" });
   if (operacional) {
     itens.push({ href: "/calendario", label: "Calendário" });
-    if (p.podeConfigurar) itens.push({ href: "/painel-sacra", label: "Resultados" });
+    if (p.podeConfigurar) itens.push({ label: "Resultados", children: [
+      { href: "/painel-sacra", label: "Visão geral" },
+      { href: "/relatorio-semanal", label: "Resumo semanal" },
+    ] });
     if (p.temVenda) itens.push({
       label: "Vendas",
       children: [
@@ -89,12 +88,6 @@ export function montarMenu(p: PermissoesUsuario): ItemMenu[] {
     ],
   });
   itens.push(ferramentas);
-  if (operacional && p.podeConfigurar) itens.push({
-    label: "Relatórios",
-    children: [
-      { href: "/relatorio-semanal", label: "Resumo semanal" },
-    ],
-  });
   itens.push({ href: "/corretor", label: "Onboarding e Ajuda" });
   if (operacional && p.podeConfigurar) itens.push({
     label: "Configurações",

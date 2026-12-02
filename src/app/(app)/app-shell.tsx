@@ -106,6 +106,7 @@ function iconePara(hrefOuLabel: string): LucideIcon {
     Locação: Building2,
     Documentos: FileSignature,
     Ferramentas: Calculator,
+    Resultados: BarChart3,
     Financeiro: Wallet,
     Configurações: Settings,
     Relatórios: BarChart3,
