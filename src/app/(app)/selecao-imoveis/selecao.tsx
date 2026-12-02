@@ -66,7 +66,8 @@ export function SelecaoImoveis() {
 
   const buscas = useMemo(() => linksDeBusca(perfil), [perfil]);
   const duplicados = useMemo(() => repetidos(anuncios), [anuncios]);
-  const enviaveis = anuncios.filter((a) => !duplicados.has(a.id));
+  const enviaveis = anuncios.filter((a) => !duplicados.has(a.id) && portalDoLink(a.link));
+  const incompletos = anuncios.filter((a) => !duplicados.has(a.id) && !portalDoLink(a.link));
 
   const atualizar = (id: string, campo: keyof Anuncio, valor: string) =>
     setAnuncios((lista) =>
@@ -79,6 +80,7 @@ export function SelecaoImoveis() {
     setAviso(null);
     setGerando(true);
     try {
+      if (incompletos.length > 0 && !window.confirm(`${incompletos.length} anúncio(s) sem link válido não entrarão no PDF. Deseja continuar com os anúncios válidos?`)) return;
       const resposta = await fetch("/selecao-imoveis/pdf", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -171,7 +173,7 @@ export function SelecaoImoveis() {
 
       <section className="rounded-2xl border border-border/70 bg-surface p-4 shadow-sm sm:p-5" aria-labelledby="anuncios-titulo">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 id="anuncios-titulo" className="text-sm font-semibold text-ink">3. Anúncios escolhidos ({enviaveis.length})</h2>
+          <h2 id="anuncios-titulo" className="text-sm font-semibold text-ink">3. Anúncios escolhidos ({enviaveis.length} válidos)</h2>
           <button
             type="button"
             onClick={() => setAnuncios((l) => [...l, { id: novoId(), link: "", titulo: "", endereco: "", preco: null, condominio: null, area: null, quartos: null, vagas: null, observacao: "" }])}
@@ -182,6 +184,7 @@ export function SelecaoImoveis() {
           </button>
         </div>
         {anuncios.length === 0 && <p className="text-sm text-ink-muted">Abra um portal, escolha um anúncio, copie o link e clique em “Adicionar anúncio”.</p>}
+        {incompletos.length > 0 && <p role="status" className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">{incompletos.length} anúncio(s) sem link válido. Eles ficam salvos como rascunho e não entram no PDF.</p>}
         <ol className="space-y-3">
           {anuncios.map((a, i) => {
             const portal = a.link ? portalDoLink(a.link) : null;
