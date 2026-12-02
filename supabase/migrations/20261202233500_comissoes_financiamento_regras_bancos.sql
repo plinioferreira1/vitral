@@ -10,9 +10,14 @@ ALTER TABLE public.financeiro_comissoes_financiamento
 -- Limites de repasse calculados sobre a base líquida após 14% da NF.
 -- Percentual excepcional do Jefté substitui o padrão de 20% (+25% por captação).
 ALTER TABLE public.financeiro_comissoes_financiamento
-  DROP CONSTRAINT financeiro_comissoes_financiamento_check3,
-  DROP CONSTRAINT financeiro_comissoes_financiamento_check4,
-  DROP CONSTRAINT financeiro_comissoes_financiamento_check5;
+  DROP CONSTRAINT IF EXISTS financeiro_comissoes_financiamento_check3,
+  DROP CONSTRAINT IF EXISTS financeiro_comissoes_financiamento_check4,
+  DROP CONSTRAINT IF EXISTS financeiro_comissoes_financiamento_check5;
+
+ALTER TABLE public.financeiro_comissoes_financiamento
+  DROP CONSTRAINT IF EXISTS financeiro_comfin_repasse_jefte_liquido,
+  DROP CONSTRAINT IF EXISTS financeiro_comfin_repasse_plinio_liquido,
+  DROP CONSTRAINT IF EXISTS financeiro_comfin_repasse_indicador_liquido;
 
 ALTER TABLE public.financeiro_comissoes_financiamento
   ADD CONSTRAINT financeiro_comfin_repasse_jefte_liquido
