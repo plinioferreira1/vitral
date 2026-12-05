@@ -511,7 +511,7 @@ export default async function ProcessoDetalhePage({
               <summary className="cursor-pointer list-none rounded-md border border-border px-3 py-1.5 text-xs font-medium text-ink-muted hover:bg-background">
                 Editar linha do tempo
               </summary>
-              <div className="absolute right-0 z-10 mt-1 w-72 rounded-md border border-border bg-surface p-2 shadow-md">
+              <div className="absolute right-0 z-20 mt-1 w-[min(26rem,calc(100vw-2rem))] rounded-md border border-border bg-surface p-2 shadow-md">
                 <EditorLinhaTempo
                   processoId={p.id}
                   etapasIniciais={etapasSequenciais.map((e) => ({
@@ -533,7 +533,7 @@ export default async function ProcessoDetalhePage({
           <div className="rounded-xl border border-dashed border-border-strong bg-background p-5 text-center">
             <p className="text-sm font-semibold text-ink">Este processo ainda não tem linha do tempo</p>
             <p className="mx-auto mt-1 max-w-md text-sm text-ink-muted">
-              Crie com as etapas padrão ({etapasPadraoSequencial.filter((ep) => !ETAPAS_OPCIONAIS.includes(ep.nome)).map((ep) => ep.nome).join(", ")}). Depois é só ajustar os prazos e, se houver intermediária, ligá-la em Personalização de etapas.
+              Crie com as etapas padrão ({etapasPadraoSequencial.filter((ep) => !ETAPAS_OPCIONAIS.includes(ep.nome)).map((ep) => ep.nome).join(", ")}). Depois é só ajustar os prazos e, em “Editar linha do tempo”, incluir quantas intermediárias o contrato tiver.
             </p>
             <form action={criarLinhaTempoPadrao} className="mt-3">
               <input type="hidden" name="processo_id" value={p.id} />
