@@ -133,14 +133,14 @@ describe("gravação de negociações", () => {
     m.rpc.mockResolvedValueOnce({ data: null, error: null });
     await expect(
       encerrarNegociacao(
-        formulario({ situacao: "perdida", motivo: "Desistência" }),
+        formulario({ situacao: "perdida", motivo: "Comprador desistiu", motivo_detalhe: "mudou de cidade" }),
       ),
     ).rejects.toThrow(`redirect:/vendas/negociacoes/${id}`);
     expect(m.rpc).toHaveBeenLastCalledWith(
       "vendas_negociacao_encerrar",
       expect.objectContaining({
         p_situacao: "perdida",
-        p_motivo: "Desistência",
+        p_motivo: "Comprador desistiu — mudou de cidade",
       }),
     );
   });
