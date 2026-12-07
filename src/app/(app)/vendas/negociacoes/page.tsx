@@ -1,3 +1,4 @@
+import { categoriaMotivo } from "@/lib/negociacoes/motivos";
 import Link from "next/link";
 import { TIPOS_PAGAMENTO, filtrarPorPagamento, filtroPagamento } from "@/lib/negociacoes/fluxo";
 import { LinkAjuda } from "@/components/link-ajuda";
@@ -136,7 +137,7 @@ export default async function NegociacoesPage({
     })}`;
   const motivos = new Map<string, number>();
   for (const n of filtrarNegociacoes(base, "perdida", mes)) {
-    const motivo = n.motivo_perda ?? "Não informado";
+    const motivo = categoriaMotivo(n.motivo_perda);
     motivos.set(motivo, (motivos.get(motivo) ?? 0) + 1);
   }
   const titulo =

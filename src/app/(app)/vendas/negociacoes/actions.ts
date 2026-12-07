@@ -1,4 +1,5 @@
 "use server";
+import { montarMotivoPerda } from "@/lib/negociacoes/motivos";
 import { exigirUsuario } from "@/lib/usuario-atual";
 import { getPermissoesUsuario } from "@/lib/permissoes";
 import { createClient } from "@/lib/supabase/server";
@@ -188,6 +189,15 @@ export async function encerrarNegociacao(f: FormData) {
     await avisar("erro", "Confira a situação e o modelo de venda.");
     return;
   }
+  let motivo = "";
+  if (situacao === "perdida") {
+    const m = montarMotivoPerda(texto(f, "motivo"), texto(f, "motivo_detalhe"));
+    if (!m.ok) {
+      await avisar("erro", m.erro);
+      return;
+    }
+    motivo = m.texto;
+  }
   const resultado = await createAdminClient().rpc(
     "vendas_negociacao_encerrar",
     {
@@ -196,7 +206,7 @@ export async function encerrarNegociacao(f: FormData) {
       p_usuario_id: s.userId,
       p_situacao: situacao,
       p_modelo_id: modelo || undefined,
-      p_motivo: texto(f, "motivo"),
+      p_motivo: motivo || undefined,
       p_versao: texto(f, "versao") || undefined,
     },
   );

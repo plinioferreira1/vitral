@@ -1,3 +1,4 @@
+import { MOTIVOS_PERDA } from "@/lib/negociacoes/motivos";
 import Link from "next/link";
 import { lerFluxo, resumoFluxo, rotuloPagamento } from "@/lib/negociacoes/fluxo";
 import { notFound } from "next/navigation";
@@ -353,14 +354,24 @@ export default async function NegociacaoPage({
               <label htmlFor="motivo" className="mb-1.5 block text-sm font-medium">
                 Motivo da perda *
               </label>
+              <select id="motivo" name="motivo" required defaultValue="" className={INPUT_CLASS}>
+                <option value="" disabled>Escolha o motivo</option>
+                {MOTIVOS_PERDA.map((m) => (
+                  <option key={m} value={m}>{m}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="motivo_detalhe" className="mb-1.5 block text-sm font-medium">
+                Detalhes <span className="font-normal text-ink-muted">(obrigatório em “Outro”)</span>
+              </label>
               <textarea
-                id="motivo"
-                name="motivo"
-                rows={3}
-                required
-                maxLength={1000}
+                id="motivo_detalhe"
+                name="motivo_detalhe"
+                rows={2}
+                maxLength={500}
                 className={INPUT_CLASS}
-                placeholder="Ex.: crédito recusado, desistência, proposta não aceita"
+                placeholder="Ex.: banco recusou por renda; comprou na planta em outro bairro"
               />
             </div>
             <BotaoComConfirmacao
