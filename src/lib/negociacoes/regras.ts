@@ -258,8 +258,11 @@ export function descreverAcompanhamento(
 }
 
 /**
- * Negociações EM ANDAMENTO que parecem a mesma oportunidade: mesmo código SAN,
- * ou mesmo cliente e mesmo imóvel (sem acento/maiúsculas). Só avisa — não bloqueia.
+ * Negociações EM ANDAMENTO que parecem a mesma oportunidade: mesmo código SAN
+ * ou mesmo cliente (sem acento/maiúsculas/espaços). O imóvel não entra na
+ * comparação porque costuma ser escrito de jeitos diferentes ("Loja 62 -
+ * Mirante Center" × endereço da matrícula) — foi assim que passou um
+ * cadastro duplicado em 12/2026. Só avisa — não bloqueia.
  */
 export function possiveisDuplicidades(
   lista: Pick<
@@ -279,12 +282,8 @@ export function possiveisDuplicidades(
   return lista.filter((n) => {
     if (n.situacao !== "em_andamento" || n.id === dados.id) return false;
     if (san && textoComparavel(n.codigo_san) === san) return true;
-    return (
-      !!cliente &&
-      !!imovel &&
-      textoComparavel(n.cliente_nome) === cliente &&
-      textoComparavel(n.imovel_endereco) === imovel
-    );
+    if (cliente && textoComparavel(n.cliente_nome) === cliente) return true;
+    return !!imovel && textoComparavel(n.imovel_endereco) === imovel;
   });
 }
 

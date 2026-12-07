@@ -56,7 +56,7 @@ export function AvisoDuplicidade({
       <AlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden />
       <div className="min-w-0 space-y-1">
         <p className="font-semibold">
-          Já existe negociação em andamento parecida com esta.
+          Já existe negociação em andamento com este cliente, imóvel ou código SAN.
         </p>
         <p>
           Confira antes de salvar para não duplicar o acompanhamento:

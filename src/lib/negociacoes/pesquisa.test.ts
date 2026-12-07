@@ -128,7 +128,8 @@ describe("duplicidades", () => {
   it("não compara a negociação com ela mesma nem campos vazios", () => {
     expect(possiveisDuplicidades(lista, { id: "1", cliente_nome: "João da Silva", imovel_endereco: "SQN 210 Bloco A apto 101" })).toEqual([]);
     expect(possiveisDuplicidades(lista, { cliente_nome: "", imovel_endereco: "", codigo_san: "" })).toEqual([]);
-    expect(possiveisDuplicidades(lista, { cliente_nome: "João da Silva", imovel_endereco: "Outro endereço" })).toEqual([]);
+    // mesmo cliente com o imóvel escrito de outro jeito também avisa
+    expect(possiveisDuplicidades(lista, { cliente_nome: "JOÃO  DA SILVA", imovel_endereco: "Outro endereço" }).map((x) => x.id)).toEqual(["1"]);
   });
 });
 
