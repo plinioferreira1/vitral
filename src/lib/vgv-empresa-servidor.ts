@@ -1,4 +1,4 @@
-import { mediaCorretagem } from "./media-corretagem";
+import { contratosDeRateios, mediaCorretagem } from "./media-corretagem";
 import { CORRETAGEM_CONFERIDA } from "@/app/(app)/painel-sacra/corretagem-conferida";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -47,7 +47,7 @@ export async function obterVgvEmpresa(supabase: SupabaseClient<Database>, tenant
   const novoVgcCentavos = comissoesDaEquipe.reduce((soma, r) => soma + Math.round(Number(r.valor_previsto ?? 0) * 100), 0);
   const vgc = { ...vgcHistorico, apuradoCentavos: vgcHistorico.apuradoCentavos + novoVgcCentavos, vendasConferidas: vgcHistorico.vendasConferidas + processosComRateio.size };
   return {
-    corretagem: mediaCorretagem(ano, vendas, comissoes, CORRETAGEM_CONFERIDA, processosForaDoAno),
+    corretagem: mediaCorretagem(ano, vendas, contratosHistoricos, CORRETAGEM_CONFERIDA, processosForaDoAno, contratosDeRateios(ano, vendas, rateios, processosForaDoAno)),
     vgc,
     ...somarVgvEmpresa(ano, vendas, historico, processosForaDoAno),
     ...rankingVgvEmpresa(ano, vendas, historico, corretores, processosForaDoAno)
