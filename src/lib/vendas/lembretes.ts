@@ -1,3 +1,5 @@
+import { layoutEmailSacra, EMAIL_SACRA, botaoEmailSacra, escaparHtmlEmail } from "@/lib/email-layout-sacra";
+
 /**
  * Lembretes de Vendas (funções puras, sem banco).
  *
@@ -144,17 +146,44 @@ export function gerarLembretes(
   return novos;
 }
 
-const escapar = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
-/** E-mail diário com os lembretes de uma pessoa (intermediárias primeiro). */
-export function montarEmailLembretes(nome: string, lembretes: { titulo: string; mensagem: string; tipo: string; processo_id: string }[], siteUrl: string) {
+/** E-mail responsivo com a identidade Sacra usada nos demais comunicados do VITRAL. */
+export function montarEmailLembretes(
+  nome: string,
+  lembretes: { titulo: string; mensagem: string; tipo: string; processo_id: string }[],
+  siteUrl: string,
+) {
   const ordenados = [...lembretes].sort((a, b) => (a.tipo === b.tipo ? 0 : a.tipo === "intermediaria" ? -1 : 1));
   const n = ordenados.length;
-  const assunto = n === 1 ? `Vitral · ${ordenados[0].titulo}` : `Vitral · ${n} lembretes de vendas`;
-  const itens = ordenados
-    .map((l) => `<li style="margin:0 0 12px"><a href="${escapar(`${siteUrl}/processos/${l.processo_id}`)}" style="color:#7b1e24;font-weight:600">${escapar(l.titulo)}</a><br><span style="color:#44403c">${escapar(l.mensagem)}</span></li>`)
-    .join("");
-  const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#1c1917"><p>Olá, ${escapar(nome.split(" ")[0] || nome)}.</p><p>Lembretes de vendas para hoje:</p><ul style="padding-left:18px">${itens}</ul><p style="color:#78716c;font-size:12px">Você recebe este aviso por ser da gestão ou responsável pelo processo.</p></div>`;
-  const texto = `Olá, ${nome}.\n\nLembretes de vendas para hoje:\n\n${ordenados.map((l) => `- ${l.titulo}\n  ${l.mensagem}\n  ${siteUrl}/processos/${l.processo_id}`).join("\n\n")}`;
+  const assunto = n === 1 ? "Vitral · " + ordenados[0].titulo : "Vitral · " + n + " lembretes de vendas";
+  const baseUrl = siteUrl.replace(/\/$/, "");
+  const primeiroNome = nome.trim().split(/\s+/)[0] || "equipe";
+  const itens = ordenados.map((l) => {
+    const intermediaria = l.tipo === "intermediaria";
+    const [titulo, ...detalhes] = l.titulo.split(" · ");
+    const url = baseUrl + "/processos/" + encodeURIComponent(l.processo_id);
+    const tag = intermediaria ? "PAGAMENTO DE INTERMEDIÁRIA" : "PRAZO CONTRATUAL";
+    const corTag = intermediaria ? EMAIL_SACRA.vinho : "#926013";
+    const fundoTag = intermediaria ? "#FAEDEE" : "#FCF2DD";
+    const descricao = detalhes.length
+      ? '<p style="margin:8px 0 0;font-size:13px;line-height:21px;font-weight:700;color:' + EMAIL_SACRA.texto + ';">' + detalhes.map(escaparHtmlEmail).join(" &nbsp;·&nbsp; ") + "</p>"
+      : "";
+    return '<tr><td style="padding:0 0 14px;"><table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border:1px solid ' +
+      EMAIL_SACRA.borda + ';border-radius:12px;background:#ffffff;"><tr><td style="padding:19px 20px 20px;">' +
+      '<span style="display:inline-block;padding:6px 10px;border-radius:20px;background:' + fundoTag + ';color:' + corTag + ';font-size:10px;line-height:14px;letter-spacing:.5px;font-weight:700;">' + tag + '</span>' +
+      '<h2 style="margin:12px 0 0;color:' + EMAIL_SACRA.vinho + ';font-family:Arial,Helvetica,sans-serif;font-size:18px;line-height:25px;font-weight:700;">' + escaparHtmlEmail(titulo) + '</h2>' +
+      descricao + '<p style="margin:12px 0 17px;color:' + EMAIL_SACRA.secundario + ';font-size:13px;line-height:21px;">' + escaparHtmlEmail(l.mensagem) + '</p>' +
+      botaoEmailSacra("Abrir processo", url) + '</td></tr></table></td></tr>';
+  }).join("");
+
+  const conteudo =
+    '<p style="margin:0 0 10px;color:' + EMAIL_SACRA.texto + ';font-size:15px;line-height:23px;">Olá, <strong>' + escaparHtmlEmail(primeiroNome) + '</strong>!</p>' +
+    '<p style="margin:0 0 18px;color:' + EMAIL_SACRA.secundario + ';font-size:13px;line-height:21px;">Você tem <strong>' + n + ' ' + (n === 1 ? 'lembrete de vendas' : 'lembretes de vendas') + '</strong> para acompanhar. Confira os próximos compromissos e prazos.</p>' +
+    '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0;">' + itens + '</table>' +
+    '<p style="margin:8px 0 0;color:' + EMAIL_SACRA.secundario + ';font-size:11px;line-height:18px;">Você recebe este aviso por fazer parte da gestão ou ser responsável pelo processo. Os lembretes são gerados com base nos registros do VITRAL.</p>';
+
+  const html = layoutEmailSacra("Vendas", "Lembretes de vendas", conteudo, n + (n === 1 ? " aviso" : " avisos") + " para acompanhar", 640);
+  const texto = "Olá, " + nome + ".\n\nLembretes de vendas para hoje:\n\n" +
+    ordenados.map((l) => "- " + l.titulo + "\n  " + l.mensagem + "\n  " + baseUrl + "/processos/" + encodeURIComponent(l.processo_id)).join("\n\n") +
+    "\n\nVocê recebe este aviso por ser da gestão ou responsável pelo processo.";
   return { assunto, html, texto };
 }
