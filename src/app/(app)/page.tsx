@@ -1,6 +1,4 @@
 import { obterPrioridadesFinanceiras } from "@/lib/prioridades-inicio";
-import { podeEditarNegociacoes } from "@/lib/negociacoes/regras";
-import { carregarNegociacoes } from "./vendas/negociacoes/dados";
 import { comPrazo } from "@/lib/com-prazo";
 import { InicioOperacional } from "./inicio-operacional";
 import { ResumoMinhasVendas } from "./minhas-vendas/resumo";
@@ -20,6 +18,7 @@ import { format } from "date-fns";
 import { type CategoriaProcesso } from "@/lib/types";
 import { calcularUrgencia, type Urgencia } from "@/lib/alertas";
 import { corPrazoFinal } from "@/lib/cor-prazo-final";
+import { avaliarConclusaoVenda, filtrarAvisosInicio } from "@/lib/inicio-conclusao";
 import { CabecalhoSecao } from "@/components/cabecalho-secao";
 import { type DashboardIndicadorItem, type DashboardIndicadoresDados } from "@/components/dashboard-indicadores";
 import {
@@ -423,13 +422,17 @@ export default async function DashboardPage() {
           .map((p) => {
             const dataFinal = new Date(`${p.data_final_contrato}T00:00:00`);
             const diasRestantes = Math.round((dataFinal.getTime() - hoje.getTime()) / 86_400_000);
-            const cor = corPrazoFinal(diasRestantes);
-            const subtitulo =
-              diasRestantes < 0
-                ? `Venceu há ${Math.abs(diasRestantes)} dia${Math.abs(diasRestantes) === 1 ? "" : "s"}`
-                : diasRestantes === 0
-                  ? "Vence hoje"
-                  : `Vence em ${diasRestantes} dia${diasRestantes === 1 ? "" : "s"}`;
+            const conclusao = avaliarConclusaoVenda(
+              p.data_final_contrato,
+              (etapasRaw ?? []).filter((etapa) => etapa.processo_id === p.id),
+              hojeISO(),
+            );
+            const cor = conclusao.urgente ? corPrazoFinal(diasRestantes) : "neutro";
+            const subtitulo = conclusao.urgente
+              ? conclusao.motivo
+              : conclusao.motivo === "Entrega agendada para data futura"
+                ? "Entrega de chaves agendada — sem atraso contratual"
+                : "Sem pendência de conclusão contratual identificada";
             return {
               id: p.id,
               titulo: p.imoveis?.endereco ?? p.numero_processo,
@@ -486,25 +489,19 @@ export default async function DashboardPage() {
   const financeiroPromise = podeConfigurar
     ? obterPrioridadesFinanceiras(supabase, usuario.tenant_id!, hojeISO())
     : Promise.resolve({ data: [], error: false });
-  // A consulta de negociações agora é compartilhada com o resumo de acompanhamento.
-  const negociacoesPromise = ehOperacional && temVenda && usuario.tenant_id
-    ? carregarNegociacoes(supabase, usuario.tenant_id).catch(() => null)
-    : Promise.resolve(null);
   // As fontes independentes não bloqueiam indefinidamente o Início.
-  const [eventosResultado, tarefasResultado, quadrosResultado, debitosResultado, financeiroResultado, negociacoesResultado] = await Promise.all([
+  const [eventosResultado, tarefasResultado, quadrosResultado, debitosResultado, financeiroResultado] = await Promise.all([
     comPrazo(eventosPromise, 8000, []),
     comPrazo(tarefasPromise, 8000, []),
     comPrazo(quadrosPromise, 8000, []),
     comPrazo(avisosDebitosPromise, 8000, []),
     comPrazo(financeiroPromise, 8000, { data: [], error: true } as Awaited<typeof financeiroPromise>),
-    comPrazo(negociacoesPromise, 8000, null),
   ]);
   const eventos = eventosResultado.valor;
   const tarefasHoje = tarefasResultado.valor;
   const quadrosKanban = quadrosResultado.valor;
   const avisosDebitos = debitosResultado.valor;
   const financeiro = financeiroResultado.valor;
-  const negociacoes = negociacoesResultado.valor;
 
   const quadroPrazos = quadrosKanban.find((q) => q.colunaPrazos)?.colunaPrazos ?? null;
 
@@ -774,22 +771,18 @@ export default async function DashboardPage() {
           quadroPrazos={quadroPrazos?.cards ?? null}
           indicadores={indicadoresDashboard}
           tarefas={tarefasHoje}
-          avisosDebitos={avisosDebitos}
+          avisosDebitos={filtrarAvisosInicio(avisosDebitos, hoje)}
           financeiro={financeiro}
-          negociacoes={negociacoes}
           agenda={agendaSemana}
           hoje={hoje}
           podeConfigurar={podeConfigurar}
           temVenda={temVenda}
-          podeEditarNegociacoes={podeEditarNegociacoes(usuario.nivel_acesso, temVenda)}
-          tenantId={usuario.tenant_id}
           hrefProcessos={hrefProcessos}
           falhas={{
             prazos: !quadrosResultado.noPrazo,
             tarefas: temLocacao && !tarefasResultado.noPrazo,
             debitos: temLocacao && !debitosResultado.noPrazo,
             financeiro: podeConfigurar && (!financeiroResultado.noPrazo || financeiro.error),
-            negociacoes: temVenda && (!negociacoesResultado.noPrazo || negociacoes === null),
             agenda: !eventosResultado.noPrazo,
           }}
         />
