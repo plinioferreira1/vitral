@@ -774,9 +774,7 @@ export default async function DashboardPage() {
           avisosDebitos={filtrarAvisosInicio(avisosDebitos, hoje)}
           financeiro={financeiro}
           agenda={agendaSemana}
-          hoje={hoje}
           podeConfigurar={podeConfigurar}
-          temVenda={temVenda}
           hrefProcessos={hrefProcessos}
           falhas={{
             prazos: !quadrosResultado.noPrazo,
