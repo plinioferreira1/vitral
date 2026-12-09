@@ -11,16 +11,21 @@ import {
 import { TOM_ACOMPANHAMENTO } from "./situacao";
 import { CARD_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/ui/styles";
 import { carregarNegociacoes } from "./dados";
+import type { Negociacao } from "@/lib/negociacoes/regras";
 
 export async function ResumoNegociacoes({
   tenantId,
   podeEditar,
+  listaInicial,
 }: {
   tenantId: string;
   podeEditar: boolean;
+  listaInicial?: Negociacao[] | null;
 }) {
   const supabase = await createClient();
-  const lista = await carregarNegociacoes(supabase, tenantId).catch(() => null);
+  const lista = listaInicial === undefined
+    ? await carregarNegociacoes(supabase, tenantId).catch(() => null)
+    : listaInicial;
   if (!lista)
     return (
       <section className={`${CARD_CLASS} p-5`}>

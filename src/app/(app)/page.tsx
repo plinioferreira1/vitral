@@ -1,12 +1,12 @@
 import { obterPrioridadesFinanceiras } from "@/lib/prioridades-inicio";
-import { Suspense } from "react";
-import { ResumoNegociacoes } from "./vendas/negociacoes/resumo";
 import { podeEditarNegociacoes } from "@/lib/negociacoes/regras";
+import { carregarNegociacoes } from "./vendas/negociacoes/dados";
+import { comPrazo } from "@/lib/com-prazo";
+import { InicioOperacional } from "./inicio-operacional";
 import { ResumoMinhasVendas } from "./minhas-vendas/resumo";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getEventosCalendario } from "@/lib/queries";
-import { KanbanComAbas } from "@/components/kanban-com-abas";
 import type { CardKanban, CardPrazo } from "@/components/kanban-processos";
 import { colunasKanban, etapaAtualPorProcesso } from "@/lib/kanban";
 import { getPermissoesUsuario } from "@/lib/permissoes";
@@ -17,15 +17,11 @@ import { competenciaDe, montarAvisosDebitos, somarMeses, type AvisoDebitos } fro
 import { ocorrenciasDaTarefa, type RegraTarefa } from "@/lib/tarefas-recorrentes";
 import { alternarTarefaMensal } from "@/app/(app)/locacao/actions";
 import { format } from "date-fns";
-import { CATEGORIA_LABEL, type CategoriaProcesso } from "@/lib/types";
+import { type CategoriaProcesso } from "@/lib/types";
 import { calcularUrgencia, type Urgencia } from "@/lib/alertas";
 import { corPrazoFinal } from "@/lib/cor-prazo-final";
 import { CabecalhoSecao } from "@/components/cabecalho-secao";
-import {
-  DashboardIndicadores,
-  type DashboardIndicadorItem,
-  type DashboardIndicadoresDados,
-} from "@/components/dashboard-indicadores";
+import { type DashboardIndicadorItem, type DashboardIndicadoresDados } from "@/components/dashboard-indicadores";
 import {
   ArrowRight,
   BookOpen,
@@ -35,7 +31,6 @@ import {
   FileText,
   ListChecks,
   Check,
-  Clock,
   Calendar,
   Plus,
   WalletCards,
@@ -45,18 +40,6 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { BotaoEnviar } from "@/components/botao-enviar";
 import type { ReactNode } from "react";
-
-const COR_PRAZO_FUNDO: Record<CardPrazo["cor"], string> = {
-  vermelho: "border-rose-200 bg-rose-50",
-  amarelo: "border-amber-200 bg-amber-50",
-  neutro: "border-border bg-background",
-};
-
-const COR_PRAZO_TEXTO: Record<CardPrazo["cor"], string> = {
-  vermelho: "text-rose-700",
-  amarelo: "text-amber-700",
-  neutro: "text-ink-muted",
-};
 
 function saudacao(): string {
   const horaBrasilia = new Date().toLocaleString("en-US", {
@@ -503,13 +486,25 @@ export default async function DashboardPage() {
   const financeiroPromise = podeConfigurar
     ? obterPrioridadesFinanceiras(supabase, usuario.tenant_id!, hojeISO())
     : Promise.resolve({ data: [], error: false });
-  const [eventos, tarefasHoje, quadrosKanban, avisosDebitos, financeiro] = await Promise.all([
-    eventosPromise,
-    tarefasPromise,
-    quadrosPromise,
-    avisosDebitosPromise,
-    financeiroPromise,
+  // A consulta de negociações agora é compartilhada com o resumo de acompanhamento.
+  const negociacoesPromise = ehOperacional && temVenda && usuario.tenant_id
+    ? carregarNegociacoes(supabase, usuario.tenant_id).catch(() => null)
+    : Promise.resolve(null);
+  // As fontes independentes não bloqueiam indefinidamente o Início.
+  const [eventosResultado, tarefasResultado, quadrosResultado, debitosResultado, financeiroResultado, negociacoesResultado] = await Promise.all([
+    comPrazo(eventosPromise, 8000, []),
+    comPrazo(tarefasPromise, 8000, []),
+    comPrazo(quadrosPromise, 8000, []),
+    comPrazo(avisosDebitosPromise, 8000, []),
+    comPrazo(financeiroPromise, 8000, { data: [], error: true } as Awaited<typeof financeiroPromise>),
+    comPrazo(negociacoesPromise, 8000, null),
   ]);
+  const eventos = eventosResultado.valor;
+  const tarefasHoje = tarefasResultado.valor;
+  const quadrosKanban = quadrosResultado.valor;
+  const avisosDebitos = debitosResultado.valor;
+  const financeiro = financeiroResultado.valor;
+  const negociacoes = negociacoesResultado.valor;
 
   const quadroPrazos = quadrosKanban.find((q) => q.colunaPrazos)?.colunaPrazos ?? null;
 
@@ -584,12 +579,6 @@ export default async function DashboardPage() {
     .sort((a, b) => a.data.localeCompare(b.data))
     .slice(0, 8);
 
-  const corAgenda: Record<CategoriaProcesso, string> = {
-    venda: "bg-rose-500",
-    financiamento: "bg-indigo-400",
-    locacao: "bg-blue-500",
-    marketing: "bg-emerald-500",
-  };
 
   return (
     <div className="space-y-5">
@@ -660,7 +649,7 @@ export default async function DashboardPage() {
         </div>
       </section>
 
-      {avisosDebitos.length > 0 && (
+      {!ehOperacional && avisosDebitos.length > 0 && (
         <Painel className="px-5 py-4">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <Link href="/locacao/debitos" className="text-sm font-semibold text-ink hover:text-brand">
@@ -682,30 +671,6 @@ export default async function DashboardPage() {
       )}
 
       {ehCorretor && <ResumoMinhasVendas />}
-      {ehOperacional && (
-        <section className="space-y-4" aria-labelledby="prioridades-hoje">
-          <div>
-            <h2 id="prioridades-hoje" className="text-lg font-semibold text-ink">Prioridades de hoje</h2>
-            <p className="mt-1 text-sm text-ink-muted">Abra um indicador para conferir os processos que precisam de acompanhamento.</p>
-          </div>
-          {quadrosKanban.length > 0 && <DashboardIndicadores indicadores={indicadoresDashboard} />}
-          {podeConfigurar && (
-            <Painel className="p-5">
-              <CabecalhoSecao icon={WalletCards} titulo="Compromissos financeiros" descricao="Primeiro o que vence hoje, depois os vencidos." />
-              {financeiro.error ? <p role="alert" className="text-sm text-rose-700">Não foi possível carregar os compromissos. <Link href="/financeiro" className="underline">Abrir Financeiro</Link></p> : (
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                  {financeiro.data.map((item) => (
-                    <Link key={item.label} href={item.href} className={`flex items-center justify-between gap-3 rounded-xl border p-4 transition hover:border-brand/30 ${item.vencido && item.quantidade ? "border-rose-200 bg-rose-50 text-rose-800" : "border-border/70 bg-background text-ink"}`}>
-                      <span className="text-sm font-medium">{item.label}</span><strong className="num text-xl">{item.quantidade}</strong>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </Painel>
-          )}
-          {temLocacao && (tarefasHoje.length > 0 || quadrosKanban.length > 0) && <p className="text-sm text-ink-muted">{tarefasHoje.filter((t) => !t.concluida).length} tarefa(s) de locação pendente(s) hoje. <Link href="#tarefas-do-dia" className="font-medium text-brand hover:underline">Ver tarefas ↓</Link></p>}
-        </section>
-      )}
 
       {ehCorretor && (
         <Painel className="p-5">
@@ -806,178 +771,30 @@ export default async function DashboardPage() {
       )}
 
       {ehOperacional && (
-        <>
-          {temVenda && usuario.tenant_id && <Suspense fallback={<Painel className="p-5"><p className="text-sm text-ink-muted">Carregando negociações…</p></Painel>}>
-            <ResumoNegociacoes tenantId={usuario.tenant_id} podeEditar={podeEditarNegociacoes(usuario.nivel_acesso, temVenda)} />
-          </Suspense>}
-          {quadrosKanban.length > 0 && (
-            <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
-              <Painel className="min-w-0 self-start p-5">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <CabecalhoSecao icon={Building2} titulo="Operação em andamento" />
-                    <p className="mt-1 text-sm text-ink-muted">
-                      Kanban consolidado para enxergar gargalos sem sair do Início.
-                    </p>
-                  </div>
-                  <Link
-                    href={hrefProcessos}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs font-semibold text-ink hover:bg-background"
-                  >
-                    Ver processos <ArrowRight size={14} />
-                  </Link>
-                </div>
-                <KanbanComAbas
-                  quadros={quadrosKanban.map((q) => ({
-                    id: q.categoria,
-                    titulo: q.titulo,
-                    total: q.stats.total,
-                    colunas: q.colunas,
-                    cards: q.cards,
-                  }))}
-                />
-              </Painel>
-
-              <div className="space-y-4">
-                <Painel className="p-5">
-                  <div id="tarefas-do-dia" className="scroll-mt-20 mb-4 flex items-start justify-between gap-3">
-                    <div>
-                      <CabecalhoSecao icon={ListChecks} titulo="Tarefas do dia" />
-                      <p className="mt-1 text-sm text-ink-muted">
-                        Rotinas que vencem hoje.
-                      </p>
-                    </div>
-                    <span className="rounded-full bg-background px-2.5 py-1 text-xs font-semibold text-ink-muted">
-                      {tarefasHoje.length}
-                    </span>
-                  </div>
-                  {tarefasHoje.length === 0 ? (
-                    <LinhaVazia>Nenhuma tarefa recorrente para hoje.</LinhaVazia>
-                  ) : (
-                    <div className="space-y-2">
-                      {tarefasHoje.map((t) => (
-                        <form key={`${t.tarefaId}-${t.competencia}`} action={alternarTarefaMensal}>
-                          <input type="hidden" name="tarefa_id" value={t.tarefaId} />
-                          <input type="hidden" name="competencia" value={t.competencia} />
-                          <input type="hidden" name="concluida_atual" value={String(t.concluida)} />
-                          {t.statusId && <input type="hidden" name="status_id" value={t.statusId} />}
-                          <BotaoEnviar className="flex w-full items-center gap-2.5 rounded-lg border border-border/60 bg-background px-3 py-2 text-left text-sm hover:border-border-strong">
-                            <span
-                              className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded border ${
-                                t.concluida ? "border-brand bg-brand text-white" : "border-border-strong bg-surface"
-                              }`}
-                            >
-                              {t.concluida && <Check size={12} strokeWidth={3} />}
-                            </span>
-                            <span className={t.concluida ? "text-ink-muted line-through" : "text-ink"}>{t.nome}</span>
-                          </BotaoEnviar>
-                        </form>
-                      ))}
-                    </div>
-                  )}
-                </Painel>
-
-                {quadroPrazos && (
-                  <Painel className="p-5">
-                    <div className="mb-4 flex items-start justify-between gap-3">
-                      <div>
-                        <CabecalhoSecao icon={Clock} titulo="Prazos finais" />
-                        <p className="mt-1 text-sm text-ink-muted">
-                          Contratos de venda mais próximos do vencimento.
-                        </p>
-                        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-ink-muted" aria-label="Legenda dos prazos">
-                          <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-rose-500" />Vencido</span>
-                          <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-amber-500" />Hoje ou até 7 dias</span>
-                          <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-stone-400" />Mais de 7 dias</span>
-                        </div>
-                      </div>
-                      <span className="rounded-full bg-background px-2.5 py-1 text-xs font-semibold text-ink-muted">
-                        {quadroPrazos.cards.length}
-                      </span>
-                    </div>
-                    {quadroPrazos.cards.length === 0 ? (
-                      <LinhaVazia>Nenhum prazo cadastrado.</LinhaVazia>
-                    ) : (
-                      <div className="max-h-[420px] space-y-2 overflow-y-auto pr-1">
-                        {quadroPrazos.cards.map((card) => (
-                          <Link
-                            key={card.id}
-                            href={`/processos/${card.id}`}
-                            className={`flex items-center gap-2.5 rounded-lg border p-3 transition hover:opacity-85 ${
-                              COR_PRAZO_FUNDO[card.cor]
-                            }`}
-                          >
-                            <span
-                              className={`h-2 w-2 shrink-0 rounded-full ${
-                                card.cor === "vermelho"
-                                  ? "bg-rose-500"
-                                  : card.cor === "amarelo"
-                                    ? "bg-amber-500"
-                                    : "bg-stone-400"
-                              }`}
-                            />
-                            <span className="min-w-0 flex-1">
-                              <p className="truncate text-sm font-medium text-ink">{card.titulo}</p>
-                              <p className={`mt-0.5 text-xs font-medium ${COR_PRAZO_TEXTO[card.cor]}`}>
-                                Venda · {card.subtitulo}
-                              </p>
-                            </span>
-                          </Link>
-                        ))}
-                      </div>
-                    )}
-                  </Painel>
-                )}
-              </div>
-            </div>
-          )}
-
-          <Painel className="p-5">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <CabecalhoSecao icon={Calendar} titulo="Agenda da semana" />
-                <p className="mt-1 text-sm text-ink-muted">
-                  Próximos compromissos e prazos da operação.
-                </p>
-              </div>
-              <Link
-                href="/calendario"
-                className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs font-semibold text-ink hover:bg-background"
-              >
-                Abrir calendário <ArrowRight size={14} />
-              </Link>
-            </div>
-            {agendaSemana.length === 0 ? (
-              <LinhaVazia>Nenhum compromisso previsto para os próximos 7 dias.</LinhaVazia>
-            ) : (
-              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-                {agendaSemana.map((evento) => (
-                  <Link
-                    key={evento.id}
-                    href={evento.href}
-                    className="group flex min-w-0 items-start gap-3 rounded-lg border border-border/70 bg-background p-3 transition hover:border-border-strong hover:bg-surface"
-                  >
-                    <span className="num flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg bg-surface text-ink shadow-sm ring-1 ring-border/70">
-                      <b className="text-sm leading-none">{evento.data.slice(8, 10)}</b>
-                      <span className="mt-0.5 text-[9px] font-semibold uppercase text-ink-muted">
-                        {format(new Date(`${evento.data}T00:00:00`), "MMM")}
-                      </span>
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="line-clamp-2 text-sm font-semibold leading-5 text-ink">
-                        {evento.titulo.replaceAll("—", ":")}
-                      </span>
-                      <span className="mt-1.5 flex items-center gap-1.5 text-xs text-ink-muted">
-                        <span className={`h-1.5 w-1.5 rounded-full ${corAgenda[evento.categoria]}`} />
-                        {evento.recorrente ? "Tarefa recorrente" : CATEGORIA_LABEL[evento.categoria]}
-                      </span>
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </Painel>
-        </>
+        <InicioOperacional
+          quadros={quadrosKanban}
+          quadroPrazos={quadroPrazos?.cards ?? null}
+          indicadores={indicadoresDashboard}
+          tarefas={tarefasHoje}
+          avisosDebitos={avisosDebitos}
+          financeiro={financeiro}
+          negociacoes={negociacoes}
+          agenda={agendaSemana}
+          hoje={hoje}
+          podeConfigurar={podeConfigurar}
+          temVenda={temVenda}
+          podeEditarNegociacoes={podeEditarNegociacoes(usuario.nivel_acesso, temVenda)}
+          tenantId={usuario.tenant_id}
+          hrefProcessos={hrefProcessos}
+          falhas={{
+            prazos: !quadrosResultado.noPrazo,
+            tarefas: temLocacao && !tarefasResultado.noPrazo,
+            debitos: temLocacao && !debitosResultado.noPrazo,
+            financeiro: podeConfigurar && (!financeiroResultado.noPrazo || financeiro.error),
+            negociacoes: temVenda && (!negociacoesResultado.noPrazo || negociacoes === null),
+            agenda: !eventosResultado.noPrazo,
+          }}
+        />
       )}
     </div>
   );
