@@ -1,6 +1,4 @@
 import { obterPrioridadesFinanceiras } from "@/lib/prioridades-inicio";
-import { podeEditarNegociacoes } from "@/lib/negociacoes/regras";
-import { carregarNegociacoes } from "./vendas/negociacoes/dados";
 import { comPrazo } from "@/lib/com-prazo";
 import { InicioOperacional } from "./inicio-operacional";
 import { ResumoMinhasVendas } from "./minhas-vendas/resumo";
@@ -20,6 +18,7 @@ import { format } from "date-fns";
 import { type CategoriaProcesso } from "@/lib/types";
 import { calcularUrgencia, type Urgencia } from "@/lib/alertas";
 import { corPrazoFinal } from "@/lib/cor-prazo-final";
+import { avaliarConclusaoVenda, filtrarAvisosInicio } from "@/lib/inicio-conclusao";
 import { CabecalhoSecao } from "@/components/cabecalho-secao";
 import { type DashboardIndicadorItem, type DashboardIndicadoresDados } from "@/components/dashboard-indicadores";
 import {
@@ -73,6 +72,7 @@ function AtalhoPrincipal({
   titulo,
   descricao,
   destaque = false,
+  compacto = false,
   prefetch,
 }: {
   href: string;
@@ -80,35 +80,36 @@ function AtalhoPrincipal({
   titulo: string;
   descricao: string;
   destaque?: boolean;
+  compacto?: boolean;
   prefetch?: boolean;
 }) {
   return (
     <Link
       href={href}
       prefetch={prefetch}
-      className={`group flex min-w-[210px] flex-1 items-center gap-3 rounded-lg border p-3 text-left transition ${
+      className={`group flex items-center gap-2 rounded-lg border text-left transition ${compacto ? "min-h-11 min-w-0 px-3 py-2" : "min-w-[210px] flex-1 p-3"} ${
         destaque
           ? "border-brand bg-brand text-white hover:brightness-105"
           : "border-border/70 bg-surface hover:border-border-strong hover:bg-background"
       }`}
     >
       <span
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${
+        className={`flex shrink-0 items-center justify-center rounded-md ${compacto ? "h-7 w-7" : "h-9 w-9"} ${
           destaque ? "bg-white/15 text-white" : "bg-brand-soft text-brand"
         }`}
       >
-        <Icon size={18} strokeWidth={2.2} />
+        <Icon size={compacto ? 15 : 18} strokeWidth={2.2} />
       </span>
       <span className="min-w-0 flex-1">
         <span className={`block text-sm font-semibold ${destaque ? "text-white" : "text-ink"}`}>
           {titulo}
         </span>
-        <span className={`mt-0.5 block truncate text-xs ${destaque ? "text-white/75" : "text-ink-muted"}`}>
+        <span className={`${compacto ? "hidden" : "mt-0.5 block truncate text-xs"} ${destaque ? "text-white/75" : "text-ink-muted"}`}>
           {descricao}
         </span>
       </span>
       <ArrowRight
-        size={16}
+        size={compacto ? 13 : 16}
         className={`shrink-0 transition group-hover:translate-x-0.5 ${
           destaque ? "text-white/70" : "text-ink-muted"
         }`}
@@ -423,13 +424,17 @@ export default async function DashboardPage() {
           .map((p) => {
             const dataFinal = new Date(`${p.data_final_contrato}T00:00:00`);
             const diasRestantes = Math.round((dataFinal.getTime() - hoje.getTime()) / 86_400_000);
-            const cor = corPrazoFinal(diasRestantes);
-            const subtitulo =
-              diasRestantes < 0
-                ? `Venceu há ${Math.abs(diasRestantes)} dia${Math.abs(diasRestantes) === 1 ? "" : "s"}`
-                : diasRestantes === 0
-                  ? "Vence hoje"
-                  : `Vence em ${diasRestantes} dia${diasRestantes === 1 ? "" : "s"}`;
+            const conclusao = avaliarConclusaoVenda(
+              p.data_final_contrato,
+              (etapasRaw ?? []).filter((etapa) => etapa.processo_id === p.id),
+              hojeISO(),
+            );
+            const cor = conclusao.urgente ? corPrazoFinal(diasRestantes) : "neutro";
+            const subtitulo = conclusao.urgente
+              ? conclusao.motivo
+              : conclusao.motivo === "Entrega agendada para data futura"
+                ? "Entrega de chaves agendada — sem atraso contratual"
+                : "Sem pendência de conclusão contratual identificada";
             return {
               id: p.id,
               titulo: p.imoveis?.endereco ?? p.numero_processo,
@@ -486,25 +491,19 @@ export default async function DashboardPage() {
   const financeiroPromise = podeConfigurar
     ? obterPrioridadesFinanceiras(supabase, usuario.tenant_id!, hojeISO())
     : Promise.resolve({ data: [], error: false });
-  // A consulta de negociações agora é compartilhada com o resumo de acompanhamento.
-  const negociacoesPromise = ehOperacional && temVenda && usuario.tenant_id
-    ? carregarNegociacoes(supabase, usuario.tenant_id).catch(() => null)
-    : Promise.resolve(null);
   // As fontes independentes não bloqueiam indefinidamente o Início.
-  const [eventosResultado, tarefasResultado, quadrosResultado, debitosResultado, financeiroResultado, negociacoesResultado] = await Promise.all([
+  const [eventosResultado, tarefasResultado, quadrosResultado, debitosResultado, financeiroResultado] = await Promise.all([
     comPrazo(eventosPromise, 8000, []),
     comPrazo(tarefasPromise, 8000, []),
     comPrazo(quadrosPromise, 8000, []),
     comPrazo(avisosDebitosPromise, 8000, []),
     comPrazo(financeiroPromise, 8000, { data: [], error: true } as Awaited<typeof financeiroPromise>),
-    comPrazo(negociacoesPromise, 8000, null),
   ]);
   const eventos = eventosResultado.valor;
   const tarefasHoje = tarefasResultado.valor;
   const quadrosKanban = quadrosResultado.valor;
   const avisosDebitos = debitosResultado.valor;
   const financeiro = financeiroResultado.valor;
-  const negociacoes = negociacoesResultado.valor;
 
   const quadroPrazos = quadrosKanban.find((q) => q.colunaPrazos)?.colunaPrazos ?? null;
 
@@ -595,7 +594,7 @@ export default async function DashboardPage() {
           </div>
           <div className={ehOperacional ? "flex flex-wrap gap-1.5" : "flex flex-wrap gap-2"}>
             {(temVenda || temFinanciamento) && (
-              <AtalhoPrincipal
+              <AtalhoPrincipal compacto={ehOperacional}
                 href="/processos/novo"
                 icon={Plus}
                 titulo="Novo processo"
@@ -604,7 +603,7 @@ export default async function DashboardPage() {
               />
             )}
             {temLocacao && !temVenda && !temFinanciamento && (
-              <AtalhoPrincipal
+              <AtalhoPrincipal compacto={ehOperacional}
                 href="/locacao/novo"
                 icon={Plus}
                 titulo="Novo contrato"
@@ -613,7 +612,7 @@ export default async function DashboardPage() {
               />
             )}
             {podeConfigurar && (
-              <AtalhoPrincipal
+              <AtalhoPrincipal compacto={ehOperacional}
                 href="/financeiro/lancamentos/novo"
                 icon={WalletCards}
                 titulo="Lançar financeiro"
@@ -621,7 +620,7 @@ export default async function DashboardPage() {
               />
             )}
       {ehCorretor && (
-              <AtalhoPrincipal
+              <AtalhoPrincipal compacto={ehOperacional}
                 href="/corretor"
                 prefetch={false}
                 icon={BookOpen}
@@ -629,14 +628,14 @@ export default async function DashboardPage() {
                 descricao="Guias e materiais"
               />
             )}
-            {ehOperacional && <AtalhoPrincipal
+            {ehOperacional && <AtalhoPrincipal compacto={ehOperacional}
               href="/calendario"
               icon={Calendar}
               titulo="Calendário"
               descricao="Prazos e agenda"
             />}
             {podeConfigurar && (
-              <AtalhoPrincipal
+              <AtalhoPrincipal compacto={ehOperacional}
                 href="/configuracoes"
                 icon={UserPlus}
                 titulo="Configurações"
@@ -774,22 +773,16 @@ export default async function DashboardPage() {
           quadroPrazos={quadroPrazos?.cards ?? null}
           indicadores={indicadoresDashboard}
           tarefas={tarefasHoje}
-          avisosDebitos={avisosDebitos}
+          avisosDebitos={filtrarAvisosInicio(avisosDebitos, hoje)}
           financeiro={financeiro}
-          negociacoes={negociacoes}
           agenda={agendaSemana}
-          hoje={hoje}
           podeConfigurar={podeConfigurar}
-          temVenda={temVenda}
-          podeEditarNegociacoes={podeEditarNegociacoes(usuario.nivel_acesso, temVenda)}
-          tenantId={usuario.tenant_id}
           hrefProcessos={hrefProcessos}
           falhas={{
             prazos: !quadrosResultado.noPrazo,
             tarefas: temLocacao && !tarefasResultado.noPrazo,
             debitos: temLocacao && !debitosResultado.noPrazo,
             financeiro: podeConfigurar && (!financeiroResultado.noPrazo || financeiro.error),
-            negociacoes: temVenda && (!negociacoesResultado.noPrazo || negociacoes === null),
             agenda: !eventosResultado.noPrazo,
           }}
         />
