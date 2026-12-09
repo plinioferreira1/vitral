@@ -15,7 +15,7 @@ describe("filtros de atenção na gestão", () => {
     expect(prazosUrgentes([{ cor: "neutro" }])).toMatchObject({ total: 0, itens: [] });
   });
   it("mostra apenas negociações em andamento atrasadas ou com contato hoje", () => {
-    const lista = [
+    const lista: { situacao: "em_andamento" | "convertida"; data_acompanhamento: string | null }[] = [
       { situacao: "em_andamento", data_acompanhamento: "2026-12-08" },
       { situacao: "em_andamento", data_acompanhamento: "2026-12-09" },
       { situacao: "em_andamento", data_acompanhamento: "2026-12-10" },
