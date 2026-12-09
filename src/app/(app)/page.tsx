@@ -72,6 +72,7 @@ function AtalhoPrincipal({
   titulo,
   descricao,
   destaque = false,
+  compacto = false,
   prefetch,
 }: {
   href: string;
@@ -79,35 +80,36 @@ function AtalhoPrincipal({
   titulo: string;
   descricao: string;
   destaque?: boolean;
+  compacto?: boolean;
   prefetch?: boolean;
 }) {
   return (
     <Link
       href={href}
       prefetch={prefetch}
-      className={`group flex min-w-[210px] flex-1 items-center gap-3 rounded-lg border p-3 text-left transition ${
+      className={`group flex items-center gap-2 rounded-lg border text-left transition ${compacto ? "min-h-11 min-w-0 px-3 py-2" : "min-w-[210px] flex-1 p-3"} ${
         destaque
           ? "border-brand bg-brand text-white hover:brightness-105"
           : "border-border/70 bg-surface hover:border-border-strong hover:bg-background"
       }`}
     >
       <span
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${
+        className={`flex shrink-0 items-center justify-center rounded-md ${compacto ? "h-7 w-7" : "h-9 w-9"} ${
           destaque ? "bg-white/15 text-white" : "bg-brand-soft text-brand"
         }`}
       >
-        <Icon size={18} strokeWidth={2.2} />
+        <Icon size={compacto ? 15 : 18} strokeWidth={2.2} />
       </span>
       <span className="min-w-0 flex-1">
         <span className={`block text-sm font-semibold ${destaque ? "text-white" : "text-ink"}`}>
           {titulo}
         </span>
-        <span className={`mt-0.5 block truncate text-xs ${destaque ? "text-white/75" : "text-ink-muted"}`}>
+        <span className={`${compacto ? "hidden" : "mt-0.5 block truncate text-xs"} ${destaque ? "text-white/75" : "text-ink-muted"}`}>
           {descricao}
         </span>
       </span>
       <ArrowRight
-        size={16}
+        size={compacto ? 13 : 16}
         className={`shrink-0 transition group-hover:translate-x-0.5 ${
           destaque ? "text-white/70" : "text-ink-muted"
         }`}
@@ -592,7 +594,7 @@ export default async function DashboardPage() {
           </div>
           <div className={ehOperacional ? "flex flex-wrap gap-1.5" : "flex flex-wrap gap-2"}>
             {(temVenda || temFinanciamento) && (
-              <AtalhoPrincipal
+              <AtalhoPrincipal compacto={ehOperacional}
                 href="/processos/novo"
                 icon={Plus}
                 titulo="Novo processo"
@@ -601,7 +603,7 @@ export default async function DashboardPage() {
               />
             )}
             {temLocacao && !temVenda && !temFinanciamento && (
-              <AtalhoPrincipal
+              <AtalhoPrincipal compacto={ehOperacional}
                 href="/locacao/novo"
                 icon={Plus}
                 titulo="Novo contrato"
@@ -610,7 +612,7 @@ export default async function DashboardPage() {
               />
             )}
             {podeConfigurar && (
-              <AtalhoPrincipal
+              <AtalhoPrincipal compacto={ehOperacional}
                 href="/financeiro/lancamentos/novo"
                 icon={WalletCards}
                 titulo="Lançar financeiro"
@@ -618,7 +620,7 @@ export default async function DashboardPage() {
               />
             )}
       {ehCorretor && (
-              <AtalhoPrincipal
+              <AtalhoPrincipal compacto={ehOperacional}
                 href="/corretor"
                 prefetch={false}
                 icon={BookOpen}
@@ -626,14 +628,14 @@ export default async function DashboardPage() {
                 descricao="Guias e materiais"
               />
             )}
-            {ehOperacional && <AtalhoPrincipal
+            {ehOperacional && <AtalhoPrincipal compacto={ehOperacional}
               href="/calendario"
               icon={Calendar}
               titulo="Calendário"
               descricao="Prazos e agenda"
             />}
             {podeConfigurar && (
-              <AtalhoPrincipal
+              <AtalhoPrincipal compacto={ehOperacional}
                 href="/configuracoes"
                 icon={UserPlus}
                 titulo="Configurações"
