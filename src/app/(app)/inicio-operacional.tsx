@@ -40,7 +40,6 @@ type Props = {
   agenda: Awaited<ReturnType<typeof getEventosCalendario>>;
   podeConfigurar: boolean;
   hrefProcessos: string;
-  hoje: string;
   falhas: { prazos: boolean; tarefas: boolean; debitos: boolean; financeiro: boolean; agenda: boolean };
 };
 
@@ -81,7 +80,7 @@ function AvisoFalha({ nome }: { nome: string }) {
 
 export function InicioOperacional({
   quadros, quadroPrazos, indicadores, tarefas, avisosDebitos, financeiro,
-  agenda, podeConfigurar, hrefProcessos, hoje, falhas,
+  agenda, podeConfigurar, hrefProcessos, falhas,
 }: Props) {
   const prazos = prazosUrgentes(quadroPrazos ?? [], 3);
   const financeiros = podeConfigurar ? financeirosUrgentes(financeiro.data) : [];
