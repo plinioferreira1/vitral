@@ -1,3 +1,4 @@
+import { modalidadeFinanciamento } from "@/lib/processos/modalidade";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -24,7 +25,7 @@ export default async function ComissoesFinanciamentoPage({searchParams}:{searchP
   const db=await createClient();
   const [{data:processos,error:erroProcessos},{data:registros,error:erroRegistros},{data:corretores}] = await Promise.all([
     db.from("processos")
-      .select("id,numero_processo,valor_financiado,status,responsavel_id,numero_proposta_contrato,comprador_id,comprador:clientes!processos_comprador_id_fkey(nome),bancos(nome)")
+      .select("id,numero_processo,valor_financiado,modalidade_financiamento,status,responsavel_id,numero_proposta_contrato,comprador_id,comprador:clientes!processos_comprador_id_fkey(nome),bancos(nome)")
       .eq("tenant_id",usuario.tenant_id).eq("categoria","financiamento").neq("status","cancelado")
       .order("data_criacao",{ascending:false}).limit(180),
     db.from("financeiro_comissoes_financiamento").select("*").eq("tenant_id",usuario.tenant_id),
@@ -103,7 +104,7 @@ export default async function ComissoesFinanciamentoPage({searchParams}:{searchP
           </div>
         </summary>
         <div className="space-y-4 border-t border-border p-4 sm:p-5">
-          <FormularioRateio processoId={p.id} inicial={c} corretores={corretores??[]} bancoNome={banco} valorFinanciado={p.valor_financiado === null ? null : Number(p.valor_financiado)} />
+          <FormularioRateio processoId={p.id} inicial={{...c,modalidade_caixa:modalidadeFinanciamento(c.modalidade_caixa)??modalidadeFinanciamento(p.modalidade_financiamento)}} corretores={corretores??[]} bancoNome={banco} valorFinanciado={p.valor_financiado === null ? null : Number(p.valor_financiado)} />
           {c.comissao_banco!==null&&<form action={salvarPagamentosFinanciamento} className="space-y-3 rounded-xl border border-border bg-background p-4">
             <input type="hidden" name="processo_id" value={p.id}/>
             <h3 className="text-sm font-bold text-ink">2. Conciliação do banco e repasses</h3>

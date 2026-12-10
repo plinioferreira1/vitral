@@ -1,3 +1,5 @@
+import { INPUT_CLASS } from "@/components/ui/styles";
+import { nomeModalidade } from "@/lib/processos/modalidade";
 import { agruparFontes } from "@/lib/vendas/fontes-leads";
 import { obterFontesLead } from "@/lib/vendas/fontes-leads-server";
 import { SeletorCorretor } from "@/components/seletor-corretor";
@@ -73,7 +75,7 @@ export default async function ProcessoDetalhePage({
     supabase
       .from("processos")
       .select(
-        `id, tenant_id, numero_processo, codigo_san, numero_proposta_contrato, status, valor_total, valor_financiado, origem, fonte_lead, fonte_lead_observacoes, data_venda, mes_venda, categoria, data_criacao,
+        `id, tenant_id, numero_processo, codigo_san, numero_proposta_contrato, status, valor_total, valor_financiado, modalidade_financiamento, origem, fonte_lead, fonte_lead_observacoes, data_venda, mes_venda, categoria, data_criacao,
          data_assinatura, data_final_contrato, imovel_id, corretor_id, captador_id, responsavel_id, participacao_vgv_revisada,
          comprador:clientes!processos_comprador_id_fkey ( nome, telefone ),
          vendedor:clientes!processos_vendedor_id_fkey ( nome, telefone ),
@@ -138,6 +140,7 @@ export default async function ProcessoDetalhePage({
     indicacao: { nome: string } | null;
     categoria: string;
     valor_financiado: number | null;
+    modalidade_financiamento: string | null;
     origem: string | null;
     fonte_lead: string | null;
     fonte_lead_observacoes: string | null;
@@ -235,7 +238,7 @@ export default async function ProcessoDetalhePage({
           </form>
 
           <ModalEdicaoProcesso
-            key={`editar-${p.id}-${p.comprador?.nome}-${p.vendedor?.nome}-${p.imoveis?.endereco}-${p.bancos?.nome}-${p.corretores?.nome}-${p.usuarios?.nome}-${p.codigo_san}-${p.numero_proposta_contrato}-${p.valor_total}-${p.valor_financiado}-${p.origem}-${p.indicacao?.nome}-${p.data_assinatura}-${p.data_final_contrato}`}
+            key={`editar-${p.id}-${p.comprador?.nome}-${p.vendedor?.nome}-${p.imoveis?.endereco}-${p.bancos?.nome}-${p.corretores?.nome}-${p.usuarios?.nome}-${p.codigo_san}-${p.numero_proposta_contrato}-${p.valor_total}-${p.valor_financiado}-${p.modalidade_financiamento}-${p.origem}-${p.indicacao?.nome}-${p.data_assinatura}-${p.data_final_contrato}`}
           >
             <form
               action={salvarDadosProcesso}
@@ -323,6 +326,14 @@ export default async function ProcessoDetalhePage({
                         Valor financiado
                       </label>
                       <CampoMoeda name="valor_financiado" defaultValue={p.valor_financiado} />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-ink-muted">Modalidade</label>
+                      <select name="modalidade_financiamento" defaultValue={p.modalidade_financiamento ?? ""} className={INPUT_CLASS}>
+                        <option value="">Não informada</option>
+                        <option value="sbpe">SBPE</option>
+                        <option value="mcmv">Minha Casa Minha Vida (MCMV)</option>
+                      </select>
                     </div>
                     <CampoTexto label="Origem" name="origem" defaultValue={p.origem} />
                   </div>
@@ -436,6 +447,7 @@ export default async function ProcessoDetalhePage({
                       : undefined
                   }
                 />
+                <Info label="Modalidade" value={nomeModalidade(p.modalidade_financiamento)} />
                 <Info label="Origem" value={p.origem} />
                 <Info label="Indicação" value={p.indicacao?.nome} />
               </>

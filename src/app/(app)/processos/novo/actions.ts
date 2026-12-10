@@ -1,5 +1,6 @@
 "use server";
 
+import { modalidadeFinanciamento } from "@/lib/processos/modalidade";
 import { validarCorretores } from "@/lib/corretores-servidor";
 import { exigirUsuario } from "@/lib/usuario-atual";
 
@@ -153,6 +154,7 @@ export async function criarProcesso(formData: FormData) {
       categoria: categoria,
       valor_total: valorTotal ? Number(valorTotal) : null,
       valor_financiado: valorFinanciado ? Number(valorFinanciado) : null,
+      modalidade_financiamento: categoria === "financiamento" ? modalidadeFinanciamento(formData.get("modalidade_financiamento")) : null,
       origem,
       ...(categoria === "venda" ? {
         fonte_lead: String(formData.get("fonte_lead") ?? "").trim().slice(0, 100) || null,
