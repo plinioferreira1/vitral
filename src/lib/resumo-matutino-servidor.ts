@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hojeISO } from "@/lib/data-br";
 import { baixasParaMovimento, movimentoPorConta } from "@/lib/saldos";
+import type { EtapaConclusao } from "@/lib/inicio-conclusao";
 import { montarResumoProcessos, type EtapaResumo, type ProcessoResumo } from "@/lib/resumo-processos";
 import type { ItemDemandaMatutina, ItemFinanceiroMatutino, ItemVendaMatutina, ResumoMatutino } from "@/lib/resumo-matutino";
 
@@ -41,15 +42,33 @@ export async function carregarResumoMatutino(tenantId: string, usuarioId: string
       .eq("tenant_id",tenantId).eq("status","ativo").limit(500)
   ]);
   const idsProcessos=(processos.data??[]).map(p=>p.id);
-  const etapas=idsProcessos.length
-    ? await db.from("etapas").select("id,nome,data_prevista,processo_id,usuarios(nome)")
-      .in("processo_id",idsProcessos).in("status",["pendente","em_andamento"])
-      .not("data_prevista","is",null).lte("data_prevista",somarDias(dia,7)).limit(1000)
-    : {data:[],error:null};
-  const erro = [contas,baixas,transferencias,pendentes,tarefas,vendas,processos,etapas].find(r=>r.error)?.error;
+  const idsVendasComPrazo = (processos.data ?? []).filter(p =>
+    p.categoria === "venda" && p.data_final_contrato && p.data_final_contrato <= dia
+  ).map(p => p.id);
+  // A janela de 7 dias é só para a lista de etapas. O prazo de contrato
+  // também precisa enxergar pagamentos sem data e chaves agendadas mais adiante.
+  const [etapas, etapasConclusao] = await Promise.all([
+    idsProcessos.length
+      ? db.from("etapas").select("id,nome,data_prevista,processo_id,usuarios(nome)")
+        .in("processo_id",idsProcessos).in("status",["pendente","em_andamento"])
+        .not("data_prevista","is",null).lte("data_prevista",somarDias(dia,7)).limit(1000)
+      : {data:[],error:null},
+    idsVendasComPrazo.length
+      ? db.from("etapas").select("processo_id,nome,status,data_prevista")
+        .in("processo_id",idsVendasComPrazo).neq("status","concluida").neq("status","cancelada").limit(1000)
+      : {data:[],error:null},
+  ]);
+  const erro = [contas,baixas,transferencias,pendentes,tarefas,vendas,processos,etapas,etapasConclusao].find(r=>r.error)?.error;
   if(erro) throw new Error("Não foi possível montar o resumo diário.");
-  if((pendentes.data?.length ?? 0)>=500 || (tarefas.data?.length ?? 0)>=500 || (processos.data?.length ?? 0)>=500 || (etapas.data?.length ?? 0)>=1000)
+  if((pendentes.data?.length ?? 0)>=500 || (tarefas.data?.length ?? 0)>=500 || (processos.data?.length ?? 0)>=500 ||
+    (etapas.data?.length ?? 0)>=1000 || (etapasConclusao.data?.length ?? 0)>=1000)
     throw new Error("Há muitos itens para a prévia. A consulta precisa ser paginada.");
+  const etapasPorVenda = new Map<string, EtapaConclusao[]>();
+  for (const etapa of etapasConclusao.data ?? []) {
+    const etapasDaVenda = etapasPorVenda.get(etapa.processo_id) ?? [];
+    etapasDaVenda.push(etapa);
+    etapasPorVenda.set(etapa.processo_id, etapasDaVenda);
+  }
 
   const bankAccounts = (contas.data ?? []) as unknown as LinhaConta[];
   const pagamentos = (baixas.data ?? []) as unknown as LinhaBaixa[];
@@ -89,7 +108,7 @@ export async function carregarResumoMatutino(tenantId: string, usuarioId: string
       vencidas:demandas.filter(t=>t.prazo!==null && t.prazo<dia),
       outras:demandas.filter(t=>!t.prazo || t.prazo>dia)
     },
-    processos:montarResumoProcessos(processosResumo,etapasResumo,dia),
+    processos:montarResumoProcessos(processosResumo,etapasResumo,dia,etapasPorVenda),
     vendas:(vendas.data??[]) as unknown as ItemVendaMatutina[]
   };
 }

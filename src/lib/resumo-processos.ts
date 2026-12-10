@@ -1,3 +1,5 @@
+import { avaliarConclusaoVenda, type EtapaConclusao } from "./inicio-conclusao";
+
 /**
  * Organiza as etapas e os prazos de contrato dos processos em aberto
  * para o e-mail diário de processos. Função pura (sem banco) para poder
@@ -59,7 +61,8 @@ export function diferencaDias(deIso: string, ateIso: string): number {
 export function montarResumoProcessos(
   processos: ProcessoResumo[],
   etapas: EtapaResumo[],
-  hojeIso: string
+  hojeIso: string,
+  etapasContratosVenda?: ReadonlyMap<string, EtapaConclusao[]>,
 ): ResumoProcessos {
   const porId = new Map(processos.map((p) => [p.id, p]));
   const imovel = (p: ProcessoResumo) => p.endereco?.trim() || p.numero_processo;
@@ -83,7 +86,12 @@ export function montarResumoProcessos(
   itens.sort((a, b) => a.data.localeCompare(b.data) || a.imovel.localeCompare(b.imovel));
 
   const prazosContrato: ItemPrazo[] = processos
-    .filter((p) => p.data_final_contrato)
+    .filter((p) => {
+      const dataFinal = p.data_final_contrato;
+      if (!dataFinal) return false;
+      if (!etapasContratosVenda || p.categoria !== "venda" || dataFinal > hojeIso) return true;
+      return avaliarConclusaoVenda(dataFinal, etapasContratosVenda.get(p.id) ?? [], hojeIso).urgente;
+    })
     .map((p) => ({
       processoId: p.id,
       imovel: imovel(p),
