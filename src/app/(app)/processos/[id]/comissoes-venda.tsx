@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { CampoMoeda } from "@/components/campo-moeda";
 import { BotaoEnviar } from "@/components/botao-enviar";
+import { saldoComissao } from "@/lib/comissoes-venda-pagamento";
 import { criarPlanoComissao, salvarComissao, registrarPagamentoComissao } from "./actions";
 import { ChevronDown, Plus, Users, CalendarDays, Wallet, CircleCheck, AlertCircle } from "lucide-react";
 
@@ -57,7 +58,7 @@ function EditarLancamento({ registro, processoId }: { registro: RegistroComissao
   const [dataPagamento, setDataPagamento] = useState("");
   const previsto = Number(registro.valor_previsto ?? 0);
   const recebido = Number(registro.valor_recebido ?? 0);
-  const saldo = Math.max(0, Math.round((previsto - recebido) * 100) / 100);
+  const saldo = saldoComissao(previsto, recebido);
   const legadoSemValor = registro.status === "50% pago" && registro.valor_recebido === null;
   const podeRegistrar = registro.status !== "cancelada" && registro.status !== "100% pago" && !legadoSemValor && saldo > 0;
 
