@@ -92,7 +92,7 @@ export function InicioOperacional({
   const labelPrazosOcultos = prazos.ocultos > 0 ? "+ " + prazos.ocultos + " prazos · Ver todos" : "Ver todos os prazos";
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-screen-2xl space-y-5 overflow-x-clip">
+    <div className="mx-auto w-full min-w-0 max-w-7xl space-y-5 overflow-x-clip">
       <section aria-labelledby="atencao-gestao" className="w-full min-w-0 max-w-full space-y-3">
         <div className="flex w-full min-w-0 flex-col items-start gap-2 rounded-xl border border-border/70 bg-surface px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
           <h2 id="atencao-gestao" className="flex min-w-0 flex-wrap items-center gap-2 text-base font-semibold tracking-tight text-ink">
