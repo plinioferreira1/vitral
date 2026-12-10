@@ -580,7 +580,7 @@ export default async function DashboardPage() {
 
 
   return (
-    <div className={ehOperacional ? "mx-auto w-full min-w-0 max-w-screen-2xl space-y-5 overflow-x-clip" : "space-y-5"}>
+    <div className={ehOperacional ? "mx-auto w-full min-w-0 max-w-7xl space-y-5 overflow-x-clip" : "space-y-5"}>
       <section className={ehOperacional ? "w-full min-w-0 border-b border-border/60 bg-surface px-1 pb-4 pt-1" : "rounded-2xl border border-brand/10 bg-surface p-5 shadow-sm sm:p-6"}>
         <div className={ehOperacional ? "flex w-full min-w-0 flex-col gap-3 2xl:flex-row 2xl:items-center 2xl:justify-between" : "flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between"}>
           <div className={ehOperacional ? "min-w-0 max-w-3xl flex-1" : "max-w-3xl"}>
