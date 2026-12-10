@@ -11,10 +11,11 @@ import {
   progressoChecklists, resumoFinanciamentos, type LinhaFinanciamento,
 } from "@/lib/meus-financiamentos";
 import { INPUT_CLASS } from "@/components/ui/styles";
+import { ComissoesParticipante } from "./comissoes";
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-export default async function MeusFinanciamentosPage({ searchParams }: { searchParams: Promise<{ filtro?: string; responsavel?: string }> }) {
+export default async function MeusFinanciamentosPage({ searchParams }: { searchParams: Promise<{ filtro?: string; responsavel?: string; aba?: string; pagamento?: string }> }) {
   const [{ user, usuario }, params] = await Promise.all([getUsuarioAtual(), searchParams]);
   if (!user || !usuario?.tenant_id) redirect("/login");
   if (!usuario.ativo) redirect("/acesso-desativado");
@@ -26,6 +27,7 @@ export default async function MeusFinanciamentosPage({ searchParams }: { searchP
   const gestao = perms.podeConfigurar;
   const alvo = gestao ? (params.responsavel === "todos" ? "todos" : params.responsavel || user.id) : user.id;
   const filtro = lerFiltro(params.filtro);
+  const abaComissoes = params.aba === "comissoes";
 
   let consulta = supabase
     .from("processos")
@@ -64,7 +66,8 @@ export default async function MeusFinanciamentosPage({ searchParams }: { searchP
   const opcoes = new Map<string, string>([[user.id, usuario.nome ? `${usuario.nome} (eu)` : "Eu"]]);
   for (const r of responsaveis ?? []) if (r.responsavel_id && !opcoes.has(r.responsavel_id)) opcoes.set(r.responsavel_id, r.usuarios?.nome ?? "Sem nome");
   const nomeAlvo = alvo === "todos" ? "toda a equipe" : alvo === user.id ? null : opcoes.get(alvo) ?? "responsável";
-  const link = (f: string) => `/meus-financiamentos?filtro=${f}${gestao && alvo !== user.id ? `&responsavel=${encodeURIComponent(alvo)}` : ""}`;
+  const sufixoResponsavel = gestao && alvo !== user.id ? `&responsavel=${encodeURIComponent(alvo)}` : "";
+  const link = (f: string) => `/meus-financiamentos?filtro=${f}${sufixoResponsavel}`;
 
   return (
     <div className="mx-auto w-full min-w-0 space-y-6">
@@ -76,6 +79,7 @@ export default async function MeusFinanciamentosPage({ searchParams }: { searchP
       {gestao && (
         <form method="get" className="flex flex-wrap items-end gap-3">
           <input type="hidden" name="filtro" value={filtro} />
+          {abaComissoes && <input type="hidden" name="aba" value="comissoes" />}
           <label className="text-xs font-medium text-ink-muted">Responsável
             <select name="responsavel" defaultValue={alvo} className={`mt-1 block ${INPUT_CLASS}`}>
               {[...opcoes.entries()].map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
@@ -86,6 +90,16 @@ export default async function MeusFinanciamentosPage({ searchParams }: { searchP
         </form>
       )}
 
+      <nav aria-label="Seções de meus financiamentos" className="flex gap-2">
+        {([[false, "Financiamentos", `/meus-financiamentos?filtro=${filtro}${sufixoResponsavel}`], [true, alvo === user.id ? "Minhas comissões" : "Comissões", `/meus-financiamentos?aba=comissoes${sufixoResponsavel}`]] as const).map(([ativa, nome, href]) => (
+          <Link key={nome} href={href} aria-current={abaComissoes === ativa ? "page" : undefined}
+            className={`min-h-11 rounded-lg border px-4 py-3 text-sm ${abaComissoes === ativa ? "bg-brand text-white" : "border-border"}`}>{nome}</Link>
+        ))}
+      </nav>
+
+      {abaComissoes ? (
+        <ComissoesParticipante tenantId={usuario.tenant_id} alvo={alvo} nomes={opcoes} pagamento={params.pagamento} sufixo={sufixoResponsavel} />
+      ) : <>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-border p-4"><p className="text-2xl font-bold">{resumo.andamento}</p><p className="text-sm">Em andamento</p></div>
         <div className="rounded-xl border border-border p-4"><p className={`text-2xl font-bold ${resumo.vencidos ? "text-rose-700" : ""}`}>{resumo.vencidos}</p><p className="text-sm">Com prazo vencido</p></div>
@@ -127,6 +141,7 @@ export default async function MeusFinanciamentosPage({ searchParams }: { searchP
           })}
         </div>
       )}
+      </>}
     </div>
   );
 }
