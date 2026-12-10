@@ -6508,6 +6508,7 @@ export type Database = {
           imovel_id: string | null
           indicacao_id: string | null
           mes_venda: string | null
+          modalidade_financiamento: string | null
           modelo_processo_id: string | null
           numero_processo: string
           numero_proposta_contrato: string | null
@@ -6542,6 +6543,7 @@ export type Database = {
           imovel_id?: string | null
           indicacao_id?: string | null
           mes_venda?: string | null
+          modalidade_financiamento?: string | null
           modelo_processo_id?: string | null
           numero_processo: string
           numero_proposta_contrato?: string | null
@@ -6576,6 +6578,7 @@ export type Database = {
           imovel_id?: string | null
           indicacao_id?: string | null
           mes_venda?: string | null
+          modalidade_financiamento?: string | null
           modelo_processo_id?: string | null
           numero_processo?: string
           numero_proposta_contrato?: string | null

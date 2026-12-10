@@ -196,6 +196,14 @@ export function NovoProcessoForm({
               <CampoMoeda id="novo-valor-financiado" name="valor_financiado" placeholder="220.000,00" />
             </div>
             <div>
+              <label htmlFor="novo-modalidade" className="mb-1 block text-xs font-medium text-ink-muted">Modalidade</label>
+              <select id="novo-modalidade" name="modalidade_financiamento" defaultValue="" className={INPUT_CLASS}>
+                <option value="">Não informada</option>
+                <option value="sbpe">SBPE</option>
+                <option value="mcmv">Minha Casa Minha Vida (MCMV)</option>
+              </select>
+            </div>
+            <div>
               <label htmlFor="novo-origem" className="mb-1 block text-xs font-medium text-ink-muted">Origem</label>
               <input
                 id="novo-origem"

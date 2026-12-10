@@ -1,5 +1,6 @@
 "use server";
 
+import { modalidadeFinanciamento } from "@/lib/processos/modalidade";
 import { validarCorretores } from "@/lib/corretores-servidor";
 import { HISTORICO_VGV } from "../../painel-sacra/dados";
 import { exigirUsuario } from "@/lib/usuario-atual";
@@ -233,6 +234,7 @@ export async function salvarDatasContrato(formData: FormData) {
   revalidatePath("/vendas");
   revalidatePath("/painel-sacra");
   revalidatePath("/financiamentos");
+  revalidatePath("/financeiro/comissoes-financiamento");
 }
 
 export async function alterarDataPrevista(formData: FormData) {
@@ -312,6 +314,7 @@ export async function salvarCodigoSanProcesso(formData: FormData) {
   revalidatePath("/vendas");
   revalidatePath("/painel-sacra");
   revalidatePath("/financiamentos");
+  revalidatePath("/financeiro/comissoes-financiamento");
 }
 
 export async function salvarNumeroPropostaContratoProcesso(formData: FormData) {
@@ -431,6 +434,7 @@ export async function salvarDadosProcesso(formData: FormData) {
       ? Number(formData.get("valor_financiado"))
       : null;
     dadosProcesso.origem = campo("origem");
+    if (formData.has("modalidade_financiamento")) dadosProcesso.modalidade_financiamento = modalidadeFinanciamento(formData.get("modalidade_financiamento"));
   }
 
   if (existente.categoria === "venda" && formData.has("fonte_lead")) {

@@ -196,7 +196,12 @@ export default async function RelatoriosFinanceirosPage({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <CabecalhoPagina titulo="Relatórios financeiros" descricao={<> Visualize e exporte os dados de recebimentos e despesas da sua imobiliária.
            </>} />
-        <ImprimirRelatorio />
+        <div className="flex flex-wrap gap-2">
+          <Link href="/financeiro/demonstrativo-colaboradores" className="rounded-md border border-border px-4 py-2 text-sm font-medium text-ink hover:bg-background">
+            Pagamentos por colaborador
+          </Link>
+          <ImprimirRelatorio />
+        </div>
       </div>
 
       <form method="get" className="flex flex-wrap items-end gap-3 rounded-2xl border border-border/70 bg-surface p-4 shadow-sm">
