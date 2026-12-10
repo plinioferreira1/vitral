@@ -41,7 +41,10 @@ export default async function ComissoesFinanciamentoPage({searchParams}:{searchP
     jefte_pago:0,jefte_pago_em:null,plinio_pago:0,plinio_pago_em:null,indicador_pago:0,indicador_pago_em:null,
     observacoes:null
   };
-  const linhas=(processos??[]).map(p=>{
+  // Financiamento já concluído e sem nenhuma comissão registrada é histórico anterior ao controle
+  // (pedido da direção em 10/12/2026): sai da lista sem apagar o processo. Basta registrar algo nele
+  // (ou reabri-lo) para voltar a aparecer.
+  const linhas=(processos??[]).filter(p=>p.status!=="concluido"||dados.has(p.id)).map(p=>{
     const c=dados.get(p.id)??vazio;
     const rateio=calcularRateioFinanciamento(c);
     const falta=Number(c.comissao_banco??0)-Number(c.banco_recebido);
