@@ -35,6 +35,7 @@ export function montarMenu(p: PermissoesUsuario): ItemMenu[] {
   };
   const itens: ItemMenu[] = [{ href: "/", label: "Início" }, { href: "/demandas", label: "Demandas" }];
   if (p.ehCorretor || p.temPapelCorretor) itens.push({ href: "/minhas-vendas", label: "Minhas vendas" });
+  if (operacional && p.temFinanciamento) itens.push({ href: "/meus-financiamentos", label: "Meus financiamentos" });
   if (operacional) {
     itens.push({ href: "/calendario", label: "Calendário" });
     if (p.podeConfigurar) itens.push({ href: "/painel-sacra", label: "Resultados" });

@@ -62,6 +62,9 @@ describe("navegação por acesso", () => {
     const hrefs = destinos(montarMenu({ ...gestor, podeConfigurar: false, temVenda: false, temLocacao: false }));
     expect(hrefs.some((h) => h.startsWith("/vendas") || h.startsWith("/locacao"))).toBe(false);
     expect(hrefs).toContain("/financiamentos?aba=andamento");
+    expect(hrefs).toContain("/meus-financiamentos");
+    expect(destinos(montarMenu({ ...gestor, podeConfigurar: false, temFinanciamento: false }))).not.toContain("/meus-financiamentos");
+    expect(destinos(montarMenu({ ...gestor, ehCorretor: true }))).not.toContain("/meus-financiamentos");
   });
   it("nomeia atalhos de Vendas e Financiamentos de forma clara sem duplicar rotas", () => {
     const menu = montarMenu(gestor);
