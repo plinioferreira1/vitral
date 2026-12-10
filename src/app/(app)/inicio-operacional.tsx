@@ -92,15 +92,15 @@ export function InicioOperacional({
   const labelPrazosOcultos = prazos.ocultos > 0 ? "+ " + prazos.ocultos + " prazos · Ver todos" : "Ver todos os prazos";
 
   return (
-    <div className="w-full min-w-0 space-y-5">
-      <section aria-labelledby="atencao-gestao" className="min-w-0 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="atencao-gestao" className="flex items-center gap-2 text-base font-semibold tracking-tight text-ink">
+    <div className="mx-auto w-full min-w-0 max-w-7xl space-y-5 overflow-x-clip">
+      <section aria-labelledby="atencao-gestao" className="w-full min-w-0 max-w-full space-y-3">
+        <div className="flex w-full min-w-0 flex-col items-start gap-2 rounded-xl border border-border/70 bg-surface px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
+          <h2 id="atencao-gestao" className="flex min-w-0 flex-wrap items-center gap-2 text-base font-semibold tracking-tight text-ink">
             <AlertCircle size={18} className={totalUrgente ? "text-brand" : "text-ink-muted"} />
             Requer atenção
             {totalUrgente > 0 && <span className="ml-1 text-xs font-medium text-ink-muted">{totalUrgente} pendência(s)</span>}
           </h2>
-          <AbrirTodosPrazos texto="Consultar todos os prazos" />
+          <span className="flex max-w-full min-w-0 flex-wrap items-center sm:ml-auto"><AbrirTodosPrazos texto="Consultar todos os prazos" /></span>
         </div>
         {totalUrgente === 0 && !haFalha && (
           <div className="flex min-h-12 items-center gap-2 rounded-xl border border-border/70 bg-surface px-4 text-sm text-ink-muted">
@@ -236,7 +236,7 @@ export function InicioOperacional({
 
       </section>
 
-      <section aria-label="Consulta de processos e prazos" className="space-y-3">
+      <section aria-label="Consulta de processos e prazos" className="min-w-0 max-w-full space-y-3">
         <h2 className="text-lg font-semibold text-ink">Consulta</h2>
         <details className="group min-w-0 rounded-xl border border-border/70 bg-surface shadow-sm">
           <summary className="flex min-h-12 cursor-pointer items-center gap-2 rounded-xl p-4 font-semibold text-ink hover:bg-background">
