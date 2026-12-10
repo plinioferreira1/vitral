@@ -1,0 +1,21 @@
+import { describe, expect, it } from "vitest";
+import { classificarContratos, separarCompromissos, somarCompromissos } from "./inicio-v08";
+describe("acompanhamento preventivo do início", () => {
+  const c = (id: string, inicio: string | null, fim: string | null) => ({ id, numero: id, vigencia_inicio: inicio, vigencia_fim: fim, imoveis: null });
+  it("considera aniversários anuais, não o primeiro mês, e renovações nos próximos 60 dias inclusive", () => {
+    const r = classificarContratos([c("a","2025-12-05","2027-02-08"),c("b","2026-12-01","2027-02-09"),c("c",null,null),c("d","2024-11-01","2026-12-09")],"2026-12-10");
+    expect(r.reajustes.map(x=>x.id)).toEqual(["a"]);
+    expect(r.renovacoes.map(x=>x.id)).toEqual(["a"]);
+    expect([r.semInicio,r.semFim]).toEqual([1,1]);
+  });
+  it("ajusta aniversário de 29 de fevereiro para o último dia do mês", () => {
+    expect(classificarContratos([c("a","2024-02-29",null)],"2027-02-01").reajustes[0].data).toBe("2027-02-28");
+  });
+  it("separa vencimentos e desconta baixas parciais, sem contar lançamentos fora da janela", () => {
+    const l = (id:string,vencimento:string,valor:number,baixa=0) => ({id,descricao:id,tipo:"despesa" as const,vencimento,valor,financeiro_baixas:[{valor:baixa}]});
+    const r = separarCompromissos([l("a","2026-12-10",200,50),l("b","2026-12-09",100),l("c","2026-12-17",50),l("d","2026-12-18",20),l("e","2026-12-10",50,50)],"2026-12-10");
+    expect(somarCompromissos(r.hoje)).toBe(150);
+    expect(r.vencidos.map(x=>x.id)).toEqual(["b"]);
+    expect(r.proximos.map(x=>x.id)).toEqual(["c"]);
+  });
+});
