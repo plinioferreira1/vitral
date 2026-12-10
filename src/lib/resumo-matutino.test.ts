@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { montarHtmlResumoMatutino, type ResumoMatutino } from "./resumo-matutino";
+import { montarResumoProcessos } from "./resumo-processos";
 
 const dados: ResumoMatutino = {
   dia:"2026-11-25", nome:"Gestor Teste",
@@ -38,6 +39,43 @@ describe("resumo matutino unificado",()=>{
     const html=montarHtmlResumoMatutino(dados);
     expect(html).toContain("Recebimentos vencidos:");
     expect(html).toContain("Despesas vencidas:");
+  });
+  it("mantém registro como etapa, mas só lista atraso contratual com conclusão pendente", () => {
+    const dia = "2026-12-10";
+    const venda = (id: string, endereco: string, data_final_contrato = "2026-12-02") =>
+      ({ id, numero_processo: id, categoria: "venda", endereco, data_final_contrato });
+    const processos = montarResumoProcessos(
+      [
+        venda("registro", "Apartamento em registro"),
+        venda("chaves", "Entrega futura"),
+        venda("pagamento", "Venda com pagamento pendente"),
+        venda("hoje", "Venda com chaves hoje", dia),
+        venda("futuro", "Prazo futuro", "2026-12-21"),
+      ],
+      [{ id: "etapa", nome: "Registro", processo_id: "registro", data_prevista: dia, responsavel: null }],
+      dia,
+      new Map([
+        ["registro", [
+          { nome: "Registro", status: "pendente", data_prevista: dia },
+          { nome: "Pagamento final", status: "concluida", data_prevista: null },
+        ]],
+        ["chaves", [{ nome: "Entrega de Chaves", status: "pendente", data_prevista: "2026-12-22" }]],
+        ["pagamento", [{ nome: "Pagamento final", status: "pendente", data_prevista: null }]],
+        ["hoje", [{ nome: "Entrega de Chaves", status: "pendente", data_prevista: dia }]],
+      ]),
+    );
+
+    expect(processos.prazosContrato.map(p => p.processoId)).toEqual(["pagamento", "hoje", "futuro"]);
+    const html = montarHtmlResumoMatutino({ ...dados, dia, processos });
+    const [etapas, vencidosEProximos] = html.split("Prazos contratuais vencidos");
+    const [vencidos, proximos] = vencidosEProximos.split("Prazos contratuais de hoje e dos próximos 30 dias");
+    expect(etapas).toContain("Apartamento em registro");
+    expect(vencidosEProximos).not.toContain("Apartamento em registro");
+    expect(vencidosEProximos).not.toContain("Entrega futura");
+    expect(vencidos).toContain("Venda com pagamento pendente");
+    expect(proximos).not.toContain("Venda com pagamento pendente");
+    expect(proximos).toContain("Venda com chaves hoje");
+    expect(proximos).toContain("Prazo futuro");
   });
   it("não marca mais o resumo como versão de teste",()=>{
     expect(montarHtmlResumoMatutino(dados)).not.toContain("Versão de teste");

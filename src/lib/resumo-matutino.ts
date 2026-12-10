@@ -63,7 +63,8 @@ export function montarHtmlResumoMatutino(r: ResumoMatutino): string {
     `<p><strong>Etapas atrasadas</strong></p>${lista(p.atrasadas, linhaProcesso, "Nenhuma etapa atrasada.")}
     <p><strong>Vencem hoje</strong></p>${lista(p.hoje, linhaProcesso, "Nenhuma etapa prevista hoje.")}
     <p><strong>Próximos 7 dias</strong></p>${lista(p.proximos, linhaProcesso, "Nenhuma etapa próxima.")}
-    <p><strong>Contratos a vencer nos próximos 30 dias</strong></p>${lista(p.prazosContrato, linhaProcesso, "Nenhum prazo próximo.")}`);
+    <p><strong>Prazos contratuais vencidos</strong></p>${lista(p.prazosContrato.filter(i => i.dias < 0), linhaProcesso, "Nenhum prazo contratual vencido.")}
+    <p><strong>Prazos contratuais de hoje e dos próximos 30 dias</strong></p>${lista(p.prazosContrato.filter(i => i.dias >= 0), linhaProcesso, "Nenhum prazo próximo.")}`);
 
   const vendas = section("Lembretes de vendas", `${r.vendas.length} aviso(s) registrado(s) hoje`,
     lista(r.vendas, linhaVenda, "Nenhum lembrete de venda registrado hoje."));
