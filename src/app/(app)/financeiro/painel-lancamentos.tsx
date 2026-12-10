@@ -1,3 +1,4 @@
+import { PainelAcoesLote } from "@/components/financeiro/painel-acoes-lote";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
 import { INPUT_CLASS } from "@/components/ui/styles";
 import Link from "next/link";
@@ -514,13 +515,7 @@ export async function PainelLancamentos({ tipo, searchParams }: { tipo: "receita
       </form>
 
       {lancamentos.length > 0 && (
-        <details className="group rounded-xl border border-border/70 bg-surface">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2.5 text-sm font-semibold text-ink">
-            <SlidersHorizontal size={16} className="shrink-0 text-brand" />
-            Ações em lote
-            <span className="ml-auto text-xs font-normal text-ink-muted">Selecione as despesas na tabela</span>
-            <ChevronDown size={16} className="shrink-0 text-ink-muted transition group-open:rotate-180"/>
-          </summary>
+        <PainelAcoesLote>
           <form
             id="form-acoes-lote"
             className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-3 py-3 text-xs text-ink-muted"
@@ -549,7 +544,7 @@ export async function PainelLancamentos({ tipo, searchParams }: { tipo: "receita
               </BotaoComConfirmacao>
             </div>
           </form>
-        </details>
+        </PainelAcoesLote>
       )}
 
       <section id="lista" aria-label="Resumo dos lançamentos filtrados" className="scroll-mt-4 rounded-2xl border border-brand/20 bg-surface p-4 sm:p-5">
