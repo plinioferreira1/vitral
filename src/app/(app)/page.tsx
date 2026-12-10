@@ -1,3 +1,5 @@
+import { InicioV08 } from "./inicio-v08";
+import { obterFinanceiroHome, obterAcompanhamentoLocacao, FINANCEIRO_INDISPONIVEL, LOCACAO_INDISPONIVEL } from "@/lib/inicio-v08";
 import { obterPrioridadesFinanceiras } from "@/lib/prioridades-inicio";
 import { comPrazo } from "@/lib/com-prazo";
 import { ResumoMinhasVendas } from "./minhas-vendas/resumo";
@@ -208,9 +210,10 @@ export default async function DashboardPage() {
 
   const tarefasPromise = (async (): Promise<TarefaHoje[]> => {
     if (!temLocacao) return [];
-    const { data: tarefasRaw } = await supabase
+    const { data: tarefasRaw, error: erroTarefas } = await supabase
       .from("tarefas_mensais")
       .select("id, nome, tipo_regra, dia_fixo, periodicidade");
+    if (erroTarefas) throw erroTarefas;
 
     const ocorrenciasHoje = (tarefasRaw ?? []).flatMap((t) =>
       ocorrenciasDaTarefa(t as unknown as RegraTarefa, referencia)
@@ -219,13 +222,14 @@ export default async function DashboardPage() {
     );
 
     if (ocorrenciasHoje.length > 0) {
-      const { data: statusRaw } = await supabase
+      const { data: statusRaw, error: erroStatus } = await supabase
         .from("tarefas_mensais_status")
         .select("id, tarefa_id, competencia, concluida")
         .in(
           "tarefa_id",
           ocorrenciasHoje.map((o) => o.tarefa.id)
         );
+      if (erroStatus) throw erroStatus;
 
       return ocorrenciasHoje.map(({ tarefa, ocorrencia }) => {
         const status = (statusRaw ?? []).find(
@@ -262,13 +266,15 @@ export default async function DashboardPage() {
     if (!ehOperacional || !usuario.tenant_id) return [];
     const tenantId = usuario.tenant_id;
     async function montarQuadro(categoria: "venda" | "financiamento", titulo: string) {
-      const { data: processosRaw } = await supabase
+      const { data: processosRaw, error: erroProcessos } = await supabase
         .from("processos")
         .select(
           "id, numero_processo, status, data_final_contrato, imoveis ( endereco ), comprador:clientes!processos_comprador_id_fkey ( nome ), vendedor:clientes!processos_vendedor_id_fkey ( nome )"
         )
         .eq("categoria", categoria)
+        .eq("tenant_id", tenantId)
         .not("status", "in", "(concluido,cancelado,arquivado)");
+      if (erroProcessos) throw erroProcessos;
 
       const processos = (processosRaw ?? []) as unknown as {
         id: string;
@@ -280,13 +286,14 @@ export default async function DashboardPage() {
       }[];
 
       const idsProcessos = processos.map((p) => p.id);
-      const { data: etapasRaw } =
+      const { data: etapasRaw, error: erroEtapas } =
         idsProcessos.length > 0
           ? await supabase
               .from("etapas")
               .select("processo_id, nome, status, data_prevista")
               .in("processo_id", idsProcessos)
-          : { data: [] as { processo_id: string; nome: string; status: string; data_prevista: string | null }[] };
+          : { data: [] as { processo_id: string; nome: string; status: string; data_prevista: string | null }[], error: null };
+      if (erroEtapas) throw erroEtapas;
 
       const atrasosPorProcesso = new Map<string, number>();
       const etapasPorProcesso = new Map<
@@ -506,13 +513,19 @@ export default async function DashboardPage() {
   const financeiroPromise = podeConfigurar
     ? obterPrioridadesFinanceiras(supabase, usuario.tenant_id!, hojeISO())
     : Promise.resolve({ data: [], error: false });
+  const financeiroDetalhePromise = ehOperacional && podeConfigurar && usuario.tenant_id
+    ? obterFinanceiroHome(supabase, usuario.tenant_id, hojeISO()) : Promise.resolve(FINANCEIRO_INDISPONIVEL);
+  const acompanhamentoLocacaoPromise = ehOperacional && temLocacao && usuario.tenant_id
+    ? obterAcompanhamentoLocacao(supabase, usuario.tenant_id, hojeISO()) : Promise.resolve(LOCACAO_INDISPONIVEL);
   // As fontes independentes não bloqueiam indefinidamente o Início.
-  const [eventosResultado, tarefasResultado, quadrosResultado, debitosResultado, financeiroResultado] = await Promise.all([
+  const [eventosResultado, tarefasResultado, quadrosResultado, debitosResultado, financeiroResultado, financeiroDetalheResultado, acompanhamentoLocacaoResultado] = await Promise.all([
     comPrazo(eventosPromise, 8000, []),
     comPrazo(tarefasPromise, 8000, []),
     comPrazo(quadrosPromise, 8000, []),
     comPrazo(avisosDebitosPromise, 8000, []),
     comPrazo(financeiroPromise, 8000, { data: [], error: true } as Awaited<typeof financeiroPromise>),
+    comPrazo(financeiroDetalhePromise, 8000, FINANCEIRO_INDISPONIVEL),
+    comPrazo(acompanhamentoLocacaoPromise, 8000, LOCACAO_INDISPONIVEL),
   ]);
   const eventos = eventosResultado.valor;
   const tarefasHoje = tarefasResultado.valor;
@@ -592,6 +605,17 @@ export default async function DashboardPage() {
     )
     .sort((a, b) => a.data.localeCompare(b.data))
     .slice(0, 8);
+
+  if (ehOperacional) {
+    return <InicioV08
+      saudacao={saudacao()} nome={usuario.nome.split(" ")[0]} hoje={hoje}
+      temVenda={temVenda} temFinanciamento={temFinanciamento} temLocacao={temLocacao} podeConfigurar={podeConfigurar}
+      indicadores={indicadoresDashboard} quadroPrazos={quadroPrazos?.cards ?? []} tarefas={tarefasHoje}
+      agenda={agendaSemana} avisosDebitos={filtrarAvisosInicio(avisosDebitos, hoje)}
+      financeiro={financeiroDetalheResultado.valor} contagensFinanceiro={financeiro} locacao={acompanhamentoLocacaoResultado.valor}
+      falhas={{ processos: !quadrosResultado.noPrazo, tarefas: !tarefasResultado.noPrazo, agenda: !eventosResultado.noPrazo, debitos: !debitosResultado.noPrazo }}
+    />;
+  }
 
   const corAgenda: Record<CategoriaProcesso, string> = {
     venda: "bg-rose-500",

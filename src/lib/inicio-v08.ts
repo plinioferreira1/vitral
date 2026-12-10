@@ -1,0 +1,71 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/database.types";
+import { saldoEmAberto } from "@/lib/financeiro/baixa";
+import { lerTodasPaginas } from "@/lib/financeiro/resumo-lista";
+
+export function somarDiasISO(data: string, dias: number) {
+  const d = new Date(data + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + dias);
+  return d.toISOString().slice(0, 10);
+}
+
+type Contrato = { id: string; numero: string; vigencia_inicio: string | null; vigencia_fim: string | null; imoveis: { endereco: string } | null };
+export type RevisaoLocacao = { id: string; titulo: string; data: string };
+export type AcompanhamentoLocacao = { reajustes: RevisaoLocacao[]; renovacoes: RevisaoLocacao[]; semInicio: number; semFim: number; error: boolean };
+export const LOCACAO_INDISPONIVEL: AcompanhamentoLocacao = { reajustes: [], renovacoes: [], semInicio: 0, semFim: 0, error: true };
+
+/** Aniversário anual indicativo: sem presumir índice, valor ou se foi aplicado. */
+export function classificarContratos(contratos: Contrato[], hoje: string): AcompanhamentoLocacao {
+  const ano = Number(hoje.slice(0, 4));
+  const mes = hoje.slice(5, 7);
+  const limite = somarDiasISO(hoje, 60);
+  const reajustes: RevisaoLocacao[] = [], renovacoes: RevisaoLocacao[] = [];
+  let semInicio = 0, semFim = 0;
+  for (const c of contratos) {
+    const titulo = c.imoveis?.endereco || c.numero;
+    if (!c.vigencia_inicio) semInicio++;
+    else if (c.vigencia_inicio.slice(5, 7) === mes && Number(c.vigencia_inicio.slice(0, 4)) < ano) {
+      const ultimoDia = new Date(Date.UTC(ano, Number(mes), 0)).getUTCDate();
+      const dia = Math.min(Number(c.vigencia_inicio.slice(8, 10)), ultimoDia);
+      reajustes.push({ id: c.id, titulo, data: ano + "-" + mes + "-" + String(dia).padStart(2, "0") });
+    }
+    if (!c.vigencia_fim) semFim++;
+    else if (c.vigencia_fim >= hoje && c.vigencia_fim <= limite) renovacoes.push({ id: c.id, titulo, data: c.vigencia_fim });
+  }
+  return { reajustes: reajustes.sort((a,b) => a.data.localeCompare(b.data)), renovacoes: renovacoes.sort((a,b) => a.data.localeCompare(b.data)), semInicio, semFim, error: false };
+}
+
+export async function obterAcompanhamentoLocacao(supabase: SupabaseClient<Database>, tenantId: string, hoje: string) {
+  const { data } = await lerTodasPaginas((inicio, fim) => supabase.from("contratos_locacao")
+    .select("id, numero, vigencia_inicio, vigencia_fim, imoveis ( endereco )")
+    .eq("tenant_id", tenantId).eq("ativo", true).order("id").range(inicio, fim));
+  return classificarContratos(data, hoje);
+}
+
+export type CompromissoHome = { id: string; descricao: string; tipo: "despesa" | "receita"; vencimento: string; saldo: number };
+export type FinanceiroHome = { hoje: CompromissoHome[]; vencidos: CompromissoHome[]; proximos: CompromissoHome[]; error: boolean };
+export const FINANCEIRO_INDISPONIVEL: FinanceiroHome = { hoje: [], vencidos: [], proximos: [], error: true };
+
+type LinhaFinanceira = { id: string; descricao: string; tipo: "despesa" | "receita"; vencimento: string; valor: number; financeiro_baixas: { valor: number }[] };
+export function separarCompromissos(linhas: LinhaFinanceira[], hoje: string): FinanceiroHome {
+  const limite = somarDiasISO(hoje, 7);
+  const resultado: FinanceiroHome = { hoje: [], vencidos: [], proximos: [], error: false };
+  for (const l of linhas) {
+    const saldo = saldoEmAberto(l.valor, l.financeiro_baixas ?? []);
+    if (saldo <= 0 || l.vencimento > limite) continue;
+    const item = { id: l.id, descricao: l.descricao, tipo: l.tipo, vencimento: l.vencimento, saldo };
+    resultado[l.vencimento < hoje ? "vencidos" : l.vencimento === hoje ? "hoje" : "proximos"].push(item);
+  }
+  return resultado;
+}
+export async function obterFinanceiroHome(supabase: SupabaseClient<Database>, tenantId: string, hoje: string) {
+  const { data } = await lerTodasPaginas((inicio, fim) => supabase.from("financeiro_lancamentos")
+    .select("id, descricao, tipo, vencimento, valor, financeiro_baixas ( valor )")
+    .eq("tenant_id", tenantId).in("status", ["pendente", "pago_parcial"])
+    .lte("vencimento", somarDiasISO(hoje, 7)).order("vencimento").order("id").range(inicio, fim));
+  return separarCompromissos(data, hoje);
+}
+
+export function somarCompromissos(itens: CompromissoHome[]) {
+  return itens.reduce((s, item) => s + Math.round(item.saldo * 100), 0) / 100;
+}
