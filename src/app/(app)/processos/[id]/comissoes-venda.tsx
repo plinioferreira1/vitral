@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { CampoMoeda } from "@/components/campo-moeda";
 import { BotaoEnviar } from "@/components/botao-enviar";
+import { saldoComissao } from "@/lib/comissoes-venda-pagamento";
 import { criarPlanoComissao, salvarComissao, registrarPagamentoComissao } from "./actions";
 import { ChevronDown, Plus, Users, CalendarDays, Wallet, CircleCheck, AlertCircle } from "lucide-react";
 
@@ -52,100 +53,192 @@ const statusClass = (s: string) => s === "100% pago"
   : "bg-background text-ink-muted border-border";
 
 function EditarLancamento({ registro, processoId }: { registro: RegistroComissao; processoId: string }) {
-  return <details className="group rounded-lg border border-border/70 bg-surface">
-    <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-4 py-3">
-      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="font-medium text-sm text-ink">
-          {registro.parcela_numero && registro.parcela_total
-            ? `Parcela ${registro.parcela_numero}/${registro.parcela_total}`
-            : "Lançamento anterior"}
-        </span>
-        <span className="text-xs text-ink-muted"><CalendarDays className="mr-1 inline h-3.5 w-3.5" />{dataBR(registro.data_prevista)}</span>
-        <span className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${statusClass(registro.status)}`}>{registro.status}</span>
-      </div>
-      <div className="flex items-center gap-2">
-        <strong className="text-sm tabular-nums text-ink">{moeda(Number(registro.valor_previsto ?? 0))}</strong>
-        <ChevronDown className="h-4 w-4 text-ink-muted transition group-open:rotate-180"/>
-      </div>
-    </summary>
-    <form action={salvarComissao} className="grid gap-3 border-t border-border bg-background/50 p-4 sm:grid-cols-2">
-      <input type="hidden" name="processo_id" value={processoId} />
-      <input type="hidden" name="comissao_id" value={registro.id} />
-      <input type="hidden" name="destinatario_rateio" value={registro.tipo_beneficiario === "corretor" ? registro.beneficiario_id ?? "" : registro.tipo_beneficiario} />
-      {registro.tipo_beneficiario === "externo" && <input type="hidden" name="beneficiario_externo" value={registro.beneficiario_nome ?? ""} />}
-      <label className="block text-xs font-medium text-ink-muted">Valor desta parcela
-        <CampoMoeda name="valor_previsto" defaultValue={Number(registro.valor_previsto ?? 0)} />
-      </label>
-      <label className="block text-xs font-medium text-ink-muted">Previsão de pagamento
-        <input type="date" name="data_prevista" defaultValue={registro.data_prevista ?? ""}
-          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-sm text-ink" />
-      </label>
-      <label className="block text-xs font-medium text-ink-muted">Situação
-        <select name="status" defaultValue={registro.status} className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-sm text-ink">
-          <option value="0% pago">A receber</option>
-          <option value="50% pago" disabled={registro.status !== "50% pago"}>50% pago (legado)</option>
-          <option value="parcialmente pago" disabled={registro.status !== "parcialmente pago"}>Parcialmente pago (calculado)</option>
-          <option value="100% pago" disabled={registro.status !== "100% pago"}>Pago integralmente (via recebimento)</option>
-          <option value="cancelada">Cancelado</option>
-        </select>
-      </label>
-      <div className="space-y-3 rounded-lg border border-border bg-surface p-3 sm:col-span-2">
-        <p className="text-xs font-semibold text-ink">Recebimento efetivo</p>
-        <p className="text-xs text-ink-muted">Informe os dados reais ao marcar um pagamento como quitado. Editar outras informações não altera automaticamente um recebimento existente.</p>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block text-xs font-medium text-ink-muted">Valor recebido (R$)
-            <CampoMoeda name="valor_recebido" defaultValue={registro.valor_recebido ?? 0} />
-          </label>
-          <label className="block text-xs font-medium text-ink-muted">Data real do recebimento
-            <input type="date" name="data_recebida" defaultValue={registro.data_recebida ?? ""}
-              className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-sm text-ink"/>
-          </label>
+  const [pagamentoAberto, setPagamentoAberto] = useState(false);
+  const [modalidade, setModalidade] = useState<"integral" | "parcial">("integral");
+  const [dataPagamento, setDataPagamento] = useState("");
+  const previsto = Number(registro.valor_previsto ?? 0);
+  const recebido = Number(registro.valor_recebido ?? 0);
+  const saldo = saldoComissao(previsto, recebido);
+  const legadoSemValor = registro.status === "50% pago" && registro.valor_recebido === null;
+  const podeRegistrar = registro.status !== "cancelada" && registro.status !== "100% pago" && !legadoSemValor && saldo > 0;
+
+  function alternarPagamento() {
+    if (!pagamentoAberto) {
+      const agora = new Date();
+      const yyyy = agora.getFullYear();
+      const mm = String(agora.getMonth() + 1).padStart(2, "0");
+      const dd = String(agora.getDate()).padStart(2, "0");
+      setDataPagamento(yyyy + "-" + mm + "-" + dd);
+      setModalidade("integral");
+    }
+    setPagamentoAberto(!pagamentoAberto);
+  }
+
+  return (
+    <div className="min-w-0 rounded-xl border border-border/80 bg-surface">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 p-3 sm:p-4">
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <strong className="text-sm text-ink">
+              {registro.parcela_numero && registro.parcela_total
+                ? "Parcela " + registro.parcela_numero + "/" + registro.parcela_total
+                : "Comissão"}
+            </strong>
+            <span className={"rounded-md border px-2 py-0.5 text-[11px] font-medium " + statusClass(registro.status)}>
+              {registro.status === "0% pago" ? "A receber" :
+                registro.status === "100% pago" ? "Quitado" :
+                registro.status === "cancelada" ? "Cancelado" : registro.status}
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted">
+            <span>Previsto: {moeda(previsto)}</span>
+            {registro.data_prevista && <span><CalendarDays className="mr-1 inline h-3 w-3" />{dataBR(registro.data_prevista)}</span>}
+            {recebido > 0 && <span>Recebido: {moeda(recebido)}</span>}
+            {registro.data_recebida && <span>Última baixa: {dataBR(registro.data_recebida)}</span>}
+          </div>
         </div>
-        <label className="flex items-start gap-2 text-xs text-ink-muted">
-          <input type="checkbox" name="confirmar_retificacao" value="sim" className="mt-0.5 h-4 w-4 shrink-0 accent-brand"/>
-          Confirmo que estou corrigindo um recebimento já registrado (inclusive reversão de quitação).
-        </label>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <div className="mr-1 text-right">
+            <span className="block text-[10px] text-ink-muted">{saldo > 0 ? "Saldo a receber" : "Saldo"}</span>
+            <strong className={"block whitespace-nowrap text-base tabular-nums " + (saldo === 0 ? "text-emerald-700" : "text-ink")}>
+              {moeda(saldo)}
+            </strong>
+          </div>
+          {podeRegistrar && (
+            <button type="button" onClick={alternarPagamento} aria-expanded={pagamentoAberto}
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-white hover:opacity-90">
+              <CircleCheck className="h-4 w-4" />{pagamentoAberto ? "Fechar" : "Registrar pagamento"}
+            </button>
+          )}
+        </div>
       </div>
-      <label className="block text-xs font-medium text-ink-muted sm:col-span-2">Observações
-        <textarea name="observacoes" rows={2} defaultValue={registro.observacoes ?? ""} maxLength={500}
-          className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink" />
-      </label>
-      <div className="sm:col-span-2">
-        <BotaoEnviar className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:opacity-90">Salvar alterações</BotaoEnviar>
-      </div>
-    </form>
-    {registro.status !== "cancelada" && <div className="space-y-2 border-t border-border bg-background/40 p-4">
-      <p className="text-xs font-semibold text-ink">Conciliação deste lançamento</p>
-      <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-ink-muted">
-        <span>Valor recebido: <strong className="text-ink">{registro.valor_recebido === null ? "Não informado" : moeda(Number(registro.valor_recebido))}</strong></span>
-        <span>Saldo previsto: <strong className="text-ink">{moeda(Math.max(0, Number(registro.valor_previsto ?? 0) - Number(registro.valor_recebido ?? 0)))}</strong></span>
-        <span>Último recebimento: <strong className="text-ink">{registro.data_recebida ? dataBR(registro.data_recebida) : "Não informado"}</strong></span>
-      </div>
-      {registro.status !== "100% pago" && registro.status !== "50% pago" &&
-        <form action={registrarPagamentoComissao} className="grid gap-3 rounded-lg border border-border bg-surface p-3 sm:grid-cols-2">
+
+      {pagamentoAberto && podeRegistrar && (
+        <form action={registrarPagamentoComissao}
+          className="space-y-3 border-t border-brand/20 bg-brand-soft/15 p-3 sm:p-4">
           <input type="hidden" name="processo_id" value={processoId}/>
           <input type="hidden" name="comissao_id" value={registro.id}/>
-          <label className="text-xs font-medium text-ink-muted">Novo valor recebido (R$)
-            <CampoMoeda name="valor_recebimento" required/>
-          </label>
-          <label className="text-xs font-medium text-ink-muted">Data real do recebimento
-            <input type="date" name="data_recebimento" required
-              className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-sm text-ink"/>
-          </label>
-          <label className="text-xs font-medium text-ink-muted sm:col-span-2">Observação (opcional)
-            <input name="observacao_recebimento" maxLength={500}
-              placeholder="Ex.: transferência da primeira parcela" className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-sm text-ink"/>
-          </label>
-          <div className="sm:col-span-2">
-            <BotaoEnviar className="rounded-lg border border-brand bg-surface px-4 py-2 text-sm font-semibold text-brand hover:bg-brand-soft">
-              Registrar recebimento
+          <div className="space-y-1">
+            <h4 className="text-sm font-semibold text-ink">Registrar recebimento</h4>
+            <p className="text-xs text-ink-muted">Informe o valor realmente recebido e confirme a data. O saldo e a situação são atualizados automaticamente.</p>
+          </div>
+          <fieldset className="flex flex-wrap gap-2">
+            <legend className="mb-2 text-xs font-medium text-ink-muted">Tipo de pagamento</legend>
+            <button type="button" onClick={() => setModalidade("integral")}
+              aria-pressed={modalidade === "integral"}
+              className={"min-h-11 rounded-lg border px-3 py-2 text-xs font-semibold " +
+                (modalidade === "integral" ? "border-brand bg-brand text-white" : "border-border bg-surface text-ink")}>
+              Quitar saldo inteiro
+            </button>
+            <button type="button" onClick={() => setModalidade("parcial")}
+              aria-pressed={modalidade === "parcial"}
+              className={"min-h-11 rounded-lg border px-3 py-2 text-xs font-semibold " +
+                (modalidade === "parcial" ? "border-brand bg-brand text-white" : "border-border bg-surface text-ink")}>
+              Recebimento parcial
+            </button>
+          </fieldset>
+          <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+            <label className="block text-xs font-medium text-ink-muted">
+              Valor recebido
+              <CampoMoeda key={modalidade} name="valor_recebimento"
+                defaultValue={modalidade === "integral" ? saldo : 0} required/>
+            </label>
+            <label className="block text-xs font-medium text-ink-muted">
+              Data efetiva do recebimento
+              <input type="date" name="data_recebimento" required value={dataPagamento}
+                onChange={(e) => setDataPagamento(e.target.value)}
+                className="mt-1 min-h-11 w-full rounded-lg border border-border bg-surface px-3 py-2 text-base text-ink sm:text-sm"/>
+            </label>
+          </div>
+          <details className="rounded-lg border border-border/70 bg-surface">
+            <summary className="min-h-11 cursor-pointer px-3 py-3 text-xs font-medium text-ink-muted">
+              Adicionar observação (opcional)
+            </summary>
+            <div className="border-t border-border/60 p-3">
+              <input name="observacao_recebimento" maxLength={500}
+                placeholder="Ex.: Pix / transferência, referência do comprovante"
+                className="min-h-11 w-full rounded-lg border border-border bg-surface px-3 py-2 text-base text-ink sm:text-sm"/>
+            </div>
+          </details>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="max-w-sm text-xs text-ink-muted">
+              Esta ação registra um recebimento real e preserva o histórico. Não altera o valor previsto.
+            </p>
+            <BotaoEnviar className="min-h-11 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:opacity-90">
+              Confirmar recebimento
             </BotaoEnviar>
           </div>
-        </form>}
-      {registro.status === "50% pago" && registro.valor_recebido === null &&
-        <p className="text-xs text-amber-800">Registro antigo com pagamento parcial sem valor efetivo. Concilie o histórico antes de adicionar outro recebimento.</p>}
-    </div>}
-  </details>;
+        </form>
+      )}
+
+      {legadoSemValor && (
+        <p className="border-t border-border px-4 py-3 text-xs text-amber-800">
+          Pagamento parcial antigo sem valor recebido identificado. É necessária uma conciliação do histórico antes de lançar outra baixa.
+        </p>
+      )}
+
+      <details className="group border-t border-border/60">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-xs font-medium text-ink-muted hover:text-brand">
+          Editar previsão e dados da comissão
+          <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+        </summary>
+        <form action={salvarComissao} className="grid min-w-0 gap-3 border-t border-border/60 bg-background/50 p-4 sm:grid-cols-2">
+          <input type="hidden" name="processo_id" value={processoId}/>
+          <input type="hidden" name="comissao_id" value={registro.id}/>
+          <input type="hidden" name="destinatario_rateio" value={registro.tipo_beneficiario === "corretor" ? registro.beneficiario_id ?? "" : registro.tipo_beneficiario}/>
+          {registro.tipo_beneficiario === "externo" && <input type="hidden" name="beneficiario_externo" value={registro.beneficiario_nome ?? ""}/>}
+          <label className="text-xs font-medium text-ink-muted">Valor previsto da parcela
+            <CampoMoeda name="valor_previsto" defaultValue={previsto}/>
+          </label>
+          <label className="text-xs font-medium text-ink-muted">Previsão de pagamento
+            <input type="date" name="data_prevista" defaultValue={registro.data_prevista ?? ""}
+              className="mt-1 min-h-11 w-full rounded-lg border border-border bg-surface px-3 py-2 text-base text-ink sm:text-sm"/>
+          </label>
+          <label className="text-xs font-medium text-ink-muted">Situação administrativa
+            <select name="status" defaultValue={registro.status}
+              className="mt-1 min-h-11 w-full rounded-lg border border-border bg-surface px-3 py-2 text-base text-ink sm:text-sm">
+              <option value="0% pago">A receber</option>
+              <option value="50% pago" disabled={registro.status !== "50% pago"}>50% pago (legado)</option>
+              <option value="parcialmente pago" disabled={registro.status !== "parcialmente pago"}>Parcialmente pago (calculado)</option>
+              <option value="100% pago" disabled={registro.status !== "100% pago"}>Pago integralmente</option>
+              <option value="cancelada">Cancelado</option>
+            </select>
+          </label>
+          <label className="text-xs font-medium text-ink-muted sm:col-span-2">
+            Observações
+            <textarea name="observacoes" rows={2} defaultValue={registro.observacoes ?? ""} maxLength={500}
+              className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-base text-ink sm:text-sm"/>
+          </label>
+          <details className="sm:col-span-2 rounded-lg border border-amber-200 bg-amber-50/50">
+            <summary className="min-h-11 cursor-pointer px-3 py-3 text-xs font-medium text-amber-900">
+              Retificar pagamento registrado (avançado)
+            </summary>
+            <div className="grid gap-3 border-t border-amber-200 p-3 sm:grid-cols-2">
+              <p className="text-xs text-amber-900 sm:col-span-2">Use somente para corrigir um recebimento existente. Para novos pagamentos, utilize o botão Registrar pagamento acima.</p>
+              <label className="text-xs font-medium text-ink-muted">
+                Valor recebido registrado
+                <CampoMoeda name="valor_recebido" defaultValue={recebido}/>
+              </label>
+              <label className="text-xs font-medium text-ink-muted">
+                Data real registrada
+                <input type="date" name="data_recebida" defaultValue={registro.data_recebida ?? ""}
+                  className="mt-1 min-h-11 w-full rounded-lg border border-border bg-surface px-3 py-2 text-base text-ink sm:text-sm"/>
+              </label>
+              <label className="flex min-h-11 items-center gap-2 text-xs text-ink-muted sm:col-span-2">
+                <input type="checkbox" name="confirmar_retificacao" value="sim" className="h-4 w-4 accent-brand"/>
+                Confirmo a retificação do pagamento e de seu histórico.
+              </label>
+            </div>
+          </details>
+          <div className="sm:col-span-2">
+            <BotaoEnviar className="min-h-11 rounded-lg border border-brand bg-surface px-4 py-2 text-sm font-semibold text-brand hover:bg-brand-soft">
+              Salvar dados da parcela
+            </BotaoEnviar>
+          </div>
+        </form>
+      </details>
+    </div>
+  );
 }
 
 export function ComissoesVenda({ processoId, registros, corretores, envolvidos }: {
@@ -220,8 +313,8 @@ export function ComissoesVenda({ processoId, registros, corretores, envolvidos }
     </div>
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div>
-        <h3 className="text-base font-semibold text-ink">Distribuição e parcelas</h3>
-        <p className="mt-0.5 text-xs text-ink-muted">Um beneficiário pode ter vários pagamentos. Cada parcela tem seu próprio vencimento e status.</p>
+        <h3 className="text-base font-semibold text-ink">Comissões e recebimentos</h3>
+        <p className="mt-0.5 text-xs text-ink-muted">Para registrar um pagamento, escolha o beneficiário e clique em “Registrar pagamento”.</p>
       </div>
       <button type="button" onClick={()=>setAbrirNovo(v=>!v)}
         className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90">
@@ -316,7 +409,7 @@ export function ComissoesVenda({ processoId, registros, corretores, envolvidos }
       <p className="text-sm font-medium text-ink">Nenhuma comissão distribuída</p>
       <p className="mt-1 text-xs text-ink-muted">Use “Novo rateio” para adicionar o primeiro beneficiário.</p>
     </div> : <div className="space-y-3">
-      {grupos.map(grupo=><details key={grupo.chave} className="group overflow-hidden rounded-xl border border-border bg-surface" open={grupos.length<=3}>
+      {grupos.map(grupo=><details key={grupo.chave} className="group overflow-hidden rounded-xl border border-border bg-surface" open={grupos.length<=6}>
         <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
           <div className="flex min-w-0 items-center gap-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-sm font-bold text-brand">{grupo.nome.slice(0,1).toUpperCase()}</span>

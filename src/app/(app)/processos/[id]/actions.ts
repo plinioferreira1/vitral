@@ -15,6 +15,7 @@ import { recalcularDataDependente } from "@/lib/motor-processos";
 import { revalidatePath } from "next/cache";
 import { parseISO } from "date-fns";
 import { hojeISO } from "@/lib/data-br";
+import { dataPagamentoValida } from "@/lib/comissoes-venda-pagamento";
 import { reconciliarAgendaProcesso, removerEventosDeEtapas, reconciliarAlertaContratoFinal } from "@/lib/google-agenda";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { TablesUpdate } from "@/lib/database.types";
@@ -552,7 +553,7 @@ export async function salvarComissao(formData: FormData) {
   if (!destinatario || !situacoes.includes(status) ||
       !Number.isFinite(valorPrevisto) || valorPrevisto <= 0 || valorPrevisto > 999999999 ||
       (tipoBeneficiario === "externo" && (!beneficiarioNome || beneficiarioNome.length < 2 || beneficiarioNome.length > 120)) ||
-      (dataPrevista && !/^\\d{4}-\\d{2}-\\d{2}$/.test(dataPrevista)) || (observacoes?.length ?? 0) > 500) {
+      (dataPrevista && !dataPagamentoValida(dataPrevista)) || (observacoes?.length ?? 0) > 500) {
     await avisar("erro", "Confira beneficiário, valor, situação e datas da comissão.");
     return;
   }
@@ -609,7 +610,7 @@ export async function salvarComissao(formData: FormData) {
     // No novo fluxo de vendas a data e o valor realmente recebidos são explícitos;
     // não se deve presumir que a comissão entrou na conta só pela data de edição.
     if (processo.categoria === "venda") {
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dataRecebidaDigitada) ||
+      if (!dataPagamentoValida(dataRecebidaDigitada) ||
           !valorRecebidoDigitado || !Number.isFinite(Number(valorRecebidoDigitado)) ||
           Number(valorRecebidoDigitado) <= 0 || Number(valorRecebidoDigitado) > valorPrevisto) {
         await avisar("erro", "Informe a data e o valor efetivamente recebidos para confirmar a quitação.");
@@ -694,7 +695,7 @@ export async function registrarPagamentoComissao(formData: FormData) {
   const observacao = String(formData.get("observacao_recebimento") ?? "").trim();
   if (!/^[a-f0-9-]{36}$/i.test(processoId) || !/^[a-f0-9-]{36}$/i.test(comissaoId)
       || !valorTexto || !Number.isFinite(valor) || valor <= 0 || valor > 999999999
-      || !/^\\d{4}-\\d{2}-\\d{2}$/.test(data) || observacao.length > 500) {
+      || !dataPagamentoValida(data) || observacao.length > 500) {
     await avisar("erro", "Confira o valor e a data efetivamente recebidos."); return;
   }
   const supabase = await createClient();
@@ -755,7 +756,7 @@ export async function criarPlanoComissao(formData: FormData) {
       || valores.reduce((s, v) => s + Math.round(v * 100), 0) !== Math.round(total * 100)) {
     await avisar("erro", "A soma das parcelas precisa ser igual ao total da comissão."); return;
   }
-  if (datas.some(d => d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) || (quantidade > 1 && datas.some(d => !d))) {
+  if (datas.some(d => d && !dataPagamentoValida(d)) || (quantidade > 1 && datas.some(d => !d))) {
     await avisar("erro", "Informe datas válidas para todas as parcelas."); return;
   }
   const supabase = await createClient();
