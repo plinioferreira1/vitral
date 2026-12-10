@@ -580,10 +580,10 @@ export default async function DashboardPage() {
 
 
   return (
-    <div className="space-y-5">
-      <section className={ehOperacional ? "border-b border-border/60 bg-surface px-1 pb-4 pt-1" : "rounded-2xl border border-brand/10 bg-surface p-5 shadow-sm sm:p-6"}>
-        <div className={ehOperacional ? "flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between" : "flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between"}>
-          <div className="max-w-3xl">
+    <div className={ehOperacional ? "mx-auto w-full min-w-0 max-w-screen-2xl space-y-5 overflow-x-clip" : "space-y-5"}>
+      <section className={ehOperacional ? "w-full min-w-0 border-b border-border/60 bg-surface px-1 pb-4 pt-1" : "rounded-2xl border border-brand/10 bg-surface p-5 shadow-sm sm:p-6"}>
+        <div className={ehOperacional ? "flex w-full min-w-0 flex-col gap-3 2xl:flex-row 2xl:items-center 2xl:justify-between" : "flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between"}>
+          <div className={ehOperacional ? "min-w-0 max-w-3xl flex-1" : "max-w-3xl"}>
             {!ehOperacional && <span className="inline-flex rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold uppercase tracking-wide text-brand">Início</span>}
             <h1 className={ehOperacional ? "text-[25px] font-bold leading-tight tracking-tight text-ink sm:text-[28px]" : "mt-3 text-[30px] font-bold leading-tight tracking-tight text-ink sm:text-[34px]"}>
               {saudacao()}, {usuario.nome.split(" ")[0]}.
@@ -592,7 +592,7 @@ export default async function DashboardPage() {
               {ehCorretor ? "Acompanhe suas vendas e acesse os documentos, ferramentas e materiais de atendimento." : ehSocialMedia ? "Acesse as ferramentas e os materiais disponíveis para o seu trabalho." : "Veja o que precisa de atenção hoje: prazos, compromissos e tarefas da operação."}
             </p>
           </div>
-          <div className={ehOperacional ? "flex flex-wrap gap-1.5" : "flex flex-wrap gap-2"}>
+          <div className={ehOperacional ? "flex w-full min-w-0 flex-wrap items-center gap-1.5 2xl:w-auto 2xl:justify-end" : "flex flex-wrap gap-2"}>
             {(temVenda || temFinanciamento) && (
               <AtalhoPrincipal compacto={ehOperacional}
                 href="/processos/novo"
