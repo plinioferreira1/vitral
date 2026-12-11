@@ -140,7 +140,9 @@ describe("destino ativo", () => {
     ["/locacao", "aba=contratos", "/locacao?aba=contratos"],
     ["/financeiro/pessoas/123/editar", "", "/financeiro/contas-e-cartoes"],
     ["/financeiro/contas-a-receber", "", "/financeiro/lancamentos"],
-    ["/financeiro/extratos", "", "/financeiro/contas-e-cartoes"],
+    ["/financeiro/extratos", "", "/financeiro/extratos"],
+    ["/financeiro/comissoes-vendas", "", "/financeiro/comissoes-vendas"],
+    ["/financeiro/transferencias", "", "/financeiro/contas-e-cartoes"],
   ])("marca apenas o destino específico em %s?%s", (pathname, query, esperado) => {
     expect(hrefAtivoMenu(menu, pathname, new URLSearchParams(query))).toBe(esperado);
   });

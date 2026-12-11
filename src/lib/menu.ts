@@ -91,7 +91,14 @@ export function montarMenu(p: PermissoesUsuario): ItemMenu[] {
     children: [
       { href: "/financeiro", label: "Visão geral" },
       { href: "/financeiro/lancamentos", label: "Lançamentos" },
-      { href: "/financeiro/comissoes-financiamento", label: "Comissões de Financiamento" },
+      { href: "/financeiro/extratos", label: "Conciliação bancária" },
+      {
+        label: "Comissões",
+        children: [
+          { href: "/financeiro/comissoes-vendas", label: "Vendas" },
+          { href: "/financeiro/comissoes-financiamento", label: "Financiamento" },
+        ],
+      },
       { href: "/financeiro/contas-e-cartoes", label: "Contas e cartões" },
       { href: "/financeiro/relatorios", label: "Relatórios" },
     ],
@@ -110,7 +117,7 @@ export function hrefAtivoMenu(itens: ItemMenu[], pathname: string, query: URLSea
   // Rotas internas permanecem acessíveis, mas destacam o grupo enxuto correspondente.
   const aliases: Array<[RegExp, string]> = [
     [/^\/financeiro\/(?:contas-a-pagar|contas-a-receber)(?:\/|$)/, "/financeiro/lancamentos"],
-    [/^\/financeiro\/(?:extratos|transferencias|cartao-corporativo|contas-bancarias|pessoas|documentos-pdf)(?:\/|$)/, "/financeiro/contas-e-cartoes"],
+    [/^\/financeiro\/(?:transferencias|cartao-corporativo|contas-bancarias|pessoas|documentos-pdf)(?:\/|$)/, "/financeiro/contas-e-cartoes"],
     [ROTAS_CONFIGURACAO, "/configuracoes"],
   ];
   const urls = itens.flatMap(item => "href" in item ? [item.href] : item.children.flatMap(filho => "href" in filho ? [filho.href] : filho.children.map(neto => neto.href)));

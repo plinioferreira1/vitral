@@ -5,9 +5,10 @@ import { BotaoEnviar } from "@/components/botao-enviar";
 import { CARD_CLASS, INPUT_CLASS, PRIMARY_BUTTON_CLASS } from "@/components/ui/styles";
 import { createClient } from "@/lib/supabase/server";
 import { saldoEmAberto } from "@/lib/financeiro/baixa";
-import type { LancamentoAberto } from "@/lib/financeiro/extrato";
+import type { LancamentoAberto, PagoSemExtrato } from "@/lib/financeiro/extrato";
 import { baixasParaMovimento, movimentoPorConta } from "@/lib/saldos";
 import { importarOFX } from "./actions";
+import { hojeISO } from "@/lib/data-br";
 import { ListaExtrato, type LinhaTela } from "./lista-extrato";
 
 const STATUS = [
@@ -38,7 +39,7 @@ export default async function ExtratosPage({ searchParams }: { searchParams: Pro
   if (!conta) {
     return (
       <div className="financeiro-ui w-full min-w-0 space-y-5">
-        <CabecalhoPagina titulo="Extratos e conciliação" descricao="Cadastre uma conta bancária para importar extratos." />
+        <CabecalhoPagina titulo="Conciliação bancária" descricao="Cadastre uma conta bancária para importar extratos." />
       </div>
     );
   }
@@ -66,6 +67,7 @@ export default async function ExtratosPage({ searchParams }: { searchParams: Pro
     { data: abertosBrutos },
     { data: categorias },
     { data: unidades },
+    { data: pagosBrutos },
   ] = await Promise.all([
     consultaLinhas,
     supabase.from("financeiro_extrato_linhas").select("status, data").eq("conta_bancaria_id", conta.id).limit(10000),
@@ -89,6 +91,14 @@ export default async function ExtratosPage({ searchParams }: { searchParams: Pro
       .limit(3000),
     supabase.from("financeiro_categorias").select("id, nome, tipo").order("nome"),
     supabase.from("financeiro_unidades").select("id, nome").order("nome"),
+    // Pagamentos/recebimentos já baixados à mão e ainda sem extrato: podem ser só ligados à linha.
+    supabase
+      .from("financeiro_baixas")
+      .select("id, valor, data, financeiro_lancamentos!inner(tipo, descricao, status, financeiro_pessoas(nome))")
+      .is("extrato_linha_id", null)
+      .gte("data", new Date(Date.parse(`${hojeISO()}T12:00:00Z`) - 200 * 864e5).toISOString().slice(0, 10))
+      .order("data", { ascending: false })
+      .limit(3000),
   ]);
 
   // O que cada linha tratada gerou (para mostrar ao lado dela).
@@ -138,6 +148,13 @@ export default async function ExtratosPage({ searchParams }: { searchParams: Pro
     }))
     .filter((l) => l.saldoCentavos > 0);
 
+  const pagos: PagoSemExtrato[] = (pagosBrutos ?? []).flatMap((b) => {
+    const l = b.financeiro_lancamentos as { tipo: string; descricao: string; status: string; financeiro_pessoas: { nome?: string } | null } | null;
+    return l && l.status !== "cancelado"
+      ? [{ baixaId: b.id, tipo: l.tipo, descricao: l.descricao, pessoa: l.financeiro_pessoas?.nome ?? null, data: b.data, valorCentavos: centavos(b.valor) }]
+      : [];
+  });
+
   const linhasTela: LinhaTela[] = (linhas ?? []).map((l) => ({
     id: l.id,
     data: l.data,
@@ -157,9 +174,26 @@ export default async function ExtratosPage({ searchParams }: { searchParams: Pro
   return (
     <div className="financeiro-ui w-full min-w-0 space-y-5">
       <CabecalhoPagina
-        titulo="Extratos e conciliação"
-        descricao="Cada movimento do banco fica aqui até alguém confirmar o que ele é: um lançamento que já existe, um novo lançamento, uma transferência entre contas ou algo que fica de fora. Nada vira lançamento sozinho."
+        titulo="Conciliação bancária"
+        descricao="Confira cada movimento do banco com o que está no Vitral. Nada vira lançamento sozinho."
       />
+      <details className={`${CARD_CLASS} p-4`}>
+        <summary className="cursor-pointer text-sm font-semibold text-ink">Como conciliar</summary>
+        <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-ink-muted">
+          <li>Escolha a conta e o mês e clique em <strong className="text-ink">Mostrar</strong>.</li>
+          <li>Clique em um movimento do banco e escolha o que ele é:
+            <ul className="mt-1 list-disc space-y-1 pl-5">
+              <li><strong className="text-ink">Já pago no Vitral</strong> — o pagamento já tinha sido lançado e baixado; só liga ao banco.</li>
+              <li><strong className="text-ink">Ligar a lançamento</strong> — existe um lançamento em aberto; a baixa sai com a data do banco.</li>
+              <li><strong className="text-ink">Criar lançamento</strong> — não estava no Vitral; cria já pago, com categoria.</li>
+              <li><strong className="text-ink">Transferência entre contas</strong> — dinheiro entre contas da Sacra (Sicoob → Inter, CDB, fatura do cartão).</li>
+              <li><strong className="text-ink">Deixar de fora</strong> — não entra no financeiro (com motivo).</li>
+            </ul>
+          </li>
+          <li>Quando não sobrar nada em <strong className="text-ink">A conciliar</strong>, a diferença entre o banco e o Vitral deve ficar em <strong className="text-ink">Fechado</strong>.</li>
+          <li>Errou? Abra a linha em <strong className="text-ink">Conciliadas</strong> e clique em <strong className="text-ink">Desfazer</strong>.</li>
+        </ol>
+      </details>
 
       <div className="flex flex-wrap items-end gap-3">
         <form className="flex flex-wrap items-end gap-3">
@@ -224,6 +258,7 @@ export default async function ExtratosPage({ searchParams }: { searchParams: Pro
       <ListaExtrato
         linhas={linhasTela}
         abertos={abertos}
+        pagos={pagos}
         categorias={categorias ?? []}
         unidades={unidades ?? []}
         outrasContas={ativas.filter((c) => c.id !== conta.id).map((c) => ({ id: c.id, nome: c.nome }))}

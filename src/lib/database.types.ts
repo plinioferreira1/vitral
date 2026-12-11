@@ -4470,6 +4470,9 @@ export type Database = {
           criado_por: string | null
           data: string
           extrato_linha_id: string | null
+          extrato_conta_anterior: string | null
+          extrato_data_anterior: string | null
+          extrato_vinculo_existente: boolean
           forma_pagamento: string | null
           gerar_recibo: boolean
           id: string
@@ -4486,6 +4489,9 @@ export type Database = {
           criado_por?: string | null
           data: string
           extrato_linha_id?: string | null
+          extrato_conta_anterior?: string | null
+          extrato_data_anterior?: string | null
+          extrato_vinculo_existente?: boolean
           forma_pagamento?: string | null
           gerar_recibo?: boolean
           id?: string
@@ -4502,6 +4508,9 @@ export type Database = {
           criado_por?: string | null
           data?: string
           extrato_linha_id?: string | null
+          extrato_conta_anterior?: string | null
+          extrato_data_anterior?: string | null
+          extrato_vinculo_existente?: boolean
           forma_pagamento?: string | null
           gerar_recibo?: boolean
           id?: string

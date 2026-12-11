@@ -5,7 +5,7 @@ import { Landmark, CreditCard, ArrowLeftRight, FileCheck2, Users, FileText, Arro
 const atalhos = [
   { href: "/financeiro/contas-bancarias", titulo: "Contas bancárias", descricao: "Saldos, bancos e movimentações de cada conta.", icon: Landmark },
   { href: "/financeiro/cartao-corporativo", titulo: "Cartões e faturas", descricao: "Faturas corporativas, despesas e categorização.", icon: CreditCard },
-  { href: "/financeiro/extratos", titulo: "Extratos e conciliação", descricao: "Importar OFX e conferir movimentações bancárias.", icon: FileCheck2 },
+  { href: "/financeiro/extratos", titulo: "Conciliação bancária", descricao: "Conferir os movimentos do banco com o Vitral e importar extratos.", icon: FileCheck2 },
   { href: "/financeiro/transferencias", titulo: "Transferências", descricao: "Transferir valores entre contas.", icon: ArrowLeftRight },
   { href: "/financeiro/pessoas", titulo: "Pessoas e empresas", descricao: "Fornecedores, clientes e colaboradores financeiros.", icon: Users },
   { href: "/financeiro/documentos-pdf", titulo: "Documentos para conferir", descricao: "Organização de documentos e comprovantes PDF.", icon: FileText },
@@ -14,7 +14,7 @@ const atalhos = [
 export default function ContasECartoesPage() {
   return (
     <div className="financeiro-ui space-y-5">
-      <CabecalhoPagina titulo="Contas e cartões" descricao="Tudo sobre bancos, cartões, transferências e conciliação em um só lugar." />
+      <CabecalhoPagina titulo="Contas e cartões" descricao="Contas bancárias, cartões, transferências e cadastro de pessoas e empresas." />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {atalhos.map(({ href, titulo, descricao, icon: Icone }) => (
           <Link href={href} key={href}

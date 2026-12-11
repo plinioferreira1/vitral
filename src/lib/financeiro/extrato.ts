@@ -248,3 +248,33 @@ export function descricaoSugerida(descricao: string): string {
   const tipo = descricao.split(":")[0].trim();
   return dentro ? `${dentro}${tipo && tipo !== dentro ? ` (${tipo})` : ""}`.slice(0, 120) : descricao.slice(0, 120);
 }
+
+/** Pagamento/recebimento já registrado no Vitral (baixa) que ainda não está ligado a nenhuma linha de extrato. */
+export type PagoSemExtrato = {
+  baixaId: string;
+  tipo: string;
+  descricao: string;
+  pessoa: string | null;
+  data: string;
+  valorCentavos: number;
+};
+
+/**
+ * Baixas já lançadas que combinam com a linha: mesmo sentido, mesmo valor exato e até 20 dias
+ * de distância (pagamento lançado com data aproximada). A mais próxima vem primeiro; nome
+ * parecido desempata.
+ */
+export function sugestoesPagos(linha: { data: string; valorCentavos: number; descricao: string }, pagos: PagoSemExtrato[]) {
+  const tipo = linha.valorCentavos > 0 ? "receita" : "despesa";
+  const alvo = Math.abs(linha.valorCentavos);
+  const palavras = semAcento(linha.descricao).split(/[^a-z0-9]+/).filter((p) => p.length > 3 && !PALAVRAS_VAZIAS.has(p));
+  return pagos
+    .filter((p) => p.tipo === tipo && p.valorCentavos === alvo)
+    .map((p) => {
+      const dias = diasEntre(p.data, linha.data);
+      const texto = semAcento(`${p.descricao} ${p.pessoa ?? ""}`);
+      return { pago: p, dias, nome: palavras.some((w) => texto.includes(w)) };
+    })
+    .filter((s) => s.dias <= 20)
+    .sort((a, b) => (a.nome === b.nome ? 0 : a.nome ? -1 : 1) || a.dias - b.dias);
+}
