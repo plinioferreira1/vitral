@@ -158,19 +158,21 @@ export default async function VendasPage({
   }
 
   return (
-    <div className="space-y-6">
-      <CabecalhoPagina
-        titulo="Vendas"
-        descricao={`${emAndamento.length} em andamento · ${rows.length} no total`}
-        acao={
-          <>
-            <LinkAjuda assunto="Vendas" rotulo="Guias de Vendas" />
-            <Link href="/processos/novo" className={PRIMARY_BUTTON_CLASS}>
-              <Plus size={17} aria-hidden="true" /> Novo processo
-            </Link>
-          </>
-        }
-      />
+    <div className="space-y-4">
+      <div className="rounded-xl border border-border border-l-4 border-l-brand bg-surface p-4">
+        <CabecalhoPagina
+          titulo="Vendas"
+          descricao={`${emAndamento.length} em andamento · ${rows.length} no total`}
+          acao={
+            <>
+              <LinkAjuda assunto="Vendas" rotulo="Guias de Vendas" />
+              <Link href="/processos/novo" className={PRIMARY_BUTTON_CLASS}>
+                <Plus size={17} aria-hidden="true" /> Novo processo
+              </Link>
+            </>
+          }
+        />
+      </div>
       {aba === "resumo" ? (
         <div className="space-y-6">
           <PainelResumoProcessos categoria="venda" ativos={emAndamento.length} encerrados={concluidos.length} atrasados={processosAtrasados.size} proximos={new Set([...processosVencemHoje, ...processosVencemEmBreve]).size} hoje={processosVencemHoje.size} volume={volumeFormatado} prioridades={prioridades} />

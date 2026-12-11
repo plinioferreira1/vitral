@@ -61,7 +61,7 @@ export default async function ResumoDemandasPage({searchParams}:{
         {titulo:"Concluídas no dia",n:concluidas.length,icone:CheckCircle2},
         {titulo:"Com atualização",n:atualizadas.length,icone:Clock3},
         {titulo:"Atrasadas",n:atrasadas.length,icone:AlertTriangle},
-      ].map(({titulo,n,icone:Icon})=><div className={`${CARD_CLASS} p-4`} key={titulo}>
+      ].map(({titulo,n,icone:Icon})=><div className={`${CARD_CLASS} border-l-[3px] border-l-brand/45 px-3 py-2.5`} key={titulo}>
         <p className="flex items-center gap-2 text-xs text-ink-muted"><Icon size={15}/>{titulo}</p>
         <p className="mt-2 text-2xl font-bold tabular-nums text-ink">{n}</p>
       </div>)}

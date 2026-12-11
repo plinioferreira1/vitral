@@ -15,8 +15,8 @@ const estilos={
  urgente:"bg-rose-100 text-rose-800",alta:"bg-orange-100 text-orange-800",
  normal:"bg-sky-100 text-sky-800",baixa:"bg-slate-100 text-slate-700",
 };
-export function AvisosDeEntrada({usuarioId,notificacoes,demandas}:{
- usuarioId:string;notificacoes:AvisoEntrada[];demandas:DemandaEntrada[];
+export function AvisosDeEntrada({usuarioId,notificacoes,demandas,solicitado=false,aoFechar}:{
+ usuarioId:string;notificacoes:AvisoEntrada[];demandas:DemandaEntrada[];solicitado?:boolean;aoFechar?:()=>void;
 }){
  const [aberto,setAberto]=useState(false);
  const dia=hojeBR();
@@ -35,29 +35,30 @@ export function AvisosDeEntrada({usuarioId,notificacoes,demandas}:{
   },400);
   return ()=>window.clearTimeout(t);
  },[chave,dia,notificacoes.length,demandas.length]);
- const fechar=()=>setAberto(false);
+ const visivel=aberto||solicitado;
+ const fechar=()=>{setAberto(false);aoFechar?.();};
  useEffect(()=>{
-  if(!aberto)return;
-  const esc=(e:KeyboardEvent)=>{if(e.key==="Escape")fechar();};
+  if(!visivel)return;
+  const esc=(e:KeyboardEvent)=>{if(e.key==="Escape"){setAberto(false);aoFechar?.();}};
   document.addEventListener("keydown",esc);
   return ()=>document.removeEventListener("keydown",esc);
- },[aberto]);
- if(!aberto)return null;
+ },[visivel,aoFechar]);
+ if(!visivel)return null;
  const vencidas=demandas.filter(d=>d.prazo&&d.prazo<dia);
  const hoje=demandas.filter(d=>d.prazo===dia);
  return <div className="fixed inset-0 z-[90] flex items-start justify-center bg-black/50 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] sm:items-center sm:p-6" role="presentation">
-  <section role="dialog" aria-modal="true" aria-labelledby="vitral-boasvindas" className="flex min-w-0 w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl" style={{maxHeight:"min(88dvh,720px)"}}>
+  <section role="dialog" aria-modal="true" aria-labelledby="vitral-boasvindas" className="flex min-w-0 w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-border border-t-4 border-t-brand bg-surface shadow-2xl" style={{maxHeight:"min(88dvh,720px)"}}>
    <header className="flex shrink-0 items-start justify-between gap-3 border-b border-border p-4 sm:p-5">
     <div>
      <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand"><BellRing size={16}/> VITRAL · Sua atenção hoje</p>
-     <h2 id="vitral-boasvindas" className="mt-1 break-words text-lg font-semibold leading-snug text-ink">Bom trabalho! Veja o que precisa de você.</h2>
+     <h2 id="vitral-boasvindas" className="mt-1 break-words text-lg font-semibold leading-snug text-ink">Resumo do dia</h2>
      <p className="mt-1 text-xs text-ink-muted">Novidades e tarefas em aberto. Os avisos continuarão disponíveis no sino.</p>
     </div>
     <button type="button" onClick={fechar} autoFocus aria-label="Fechar resumo de entrada" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-background"><X size={19}/></button>
    </header>
    <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-5">
     <div className="grid grid-cols-3 gap-2">
-     {[{n:notificacoes.length,t:"Avisos",color:"text-brand"},{n:vencidas.length,t:"Vencidas",color:"text-rose-700"},{n:hoje.length,t:"Para hoje",color:"text-amber-700"}].map(c=>
+     {[{n:notificacoes.length,t:"Avisos pendentes",color:"text-brand"},{n:vencidas.length,t:"Vencidas",color:"text-rose-700"},{n:hoje.length,t:"Para hoje",color:"text-amber-700"}].map(c=>
       <div key={c.t} className="rounded-xl border border-border bg-background p-3 text-center">
        <p className={"text-xl font-bold tabular-nums "+c.color}>{c.n}</p>
        <p className="text-xs text-ink-muted">{c.t}</p>

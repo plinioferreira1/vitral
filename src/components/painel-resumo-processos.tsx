@@ -137,10 +137,10 @@ function IndicadorResumo({
   return (
     <Link
       href={href}
-      className={`group min-w-0 rounded-xl border p-4 shadow-sm transition hover:opacity-90 ${estilo}`}
+      className={`group min-w-0 rounded-xl border px-3 py-2.5 shadow-sm transition hover:opacity-90 ${estilo}`}
     >
       <div className="flex items-start justify-between gap-3">
-        <span className={`flex h-9 w-9 items-center justify-center rounded-lg ${
+        <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${
           tom === "destaque" ? "bg-white/15" : "bg-white/80"
         }`}>
           <Icone size={18} />
@@ -149,7 +149,7 @@ function IndicadorResumo({
           tom === "destaque" ? "text-white/65" : "text-current opacity-65"
         }`}>Ver detalhes</span>
       </div>
-      <p className="mt-2 break-words text-xl font-bold tracking-tight sm:text-2xl">{value}</p>
+      <p className="mt-1.5 break-words text-xl font-bold tracking-tight sm:text-2xl">{value}</p>
       <p className={`mt-0.5 text-sm font-medium ${tom === "destaque" ? "text-white/90" : "text-ink"}`}>{label}</p>
       <p className={`mt-1 text-xs ${tom === "destaque" ? "text-white/60" : "text-ink-muted"}`}>{detail}</p>
     </Link>
