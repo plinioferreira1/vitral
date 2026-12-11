@@ -1,3 +1,5 @@
+import { format } from "date-fns";
+import { proximaOcorrenciaLocacao } from "./tarefas-recorrentes";
 import { describe, expect, it } from "vitest";
 import { carregarTarefasLocacao } from "./tarefas-locacao";
 
@@ -15,7 +17,7 @@ function banco() {
       return {
         select() {
           return tabela === "tarefas_mensais"
-            ? { order: () => ({ order: async () => ({ data: tarefas, error: null }) }) }
+            ? { order: () => ({ order: async () => ({ data: tarefas, error: null }) }), not: async () => ({ data: [], error: null }) }
             : { in: () => ({ in: async () => ({ data: status, error: null }) }) };
         },
       };
@@ -37,5 +39,21 @@ describe("tarefas de Locação", () => {
     expect(mes.filter(t => !t.concluida && t.data <= hoje)).toEqual([
       expect.objectContaining({ tarefaId: "semanal", competencia: "2026-12-14" }),
     ]);
+  });
+});
+
+describe("calendário preservado nas demandas recorrentes", () => {
+  it("mantém a primeira segunda-feira de cada mês", () => {
+    const regra = { id: "1", nome: "Feedback", tipo_regra: "primeira_segunda", dia_fixo: null, periodicidade: "mensal" } as const;
+    const primeira = proximaOcorrenciaLocacao(regra, "2026-12-01");
+    expect(primeira && format(primeira.data, "yyyy-MM-dd")).toBe("2026-12-07");
+    const proxima = proximaOcorrenciaLocacao(regra, "2026-12-08");
+    expect(proxima && format(proxima.data, "yyyy-MM-dd")).toBe("2027-01-04");
+  });
+
+  it("mantém o dia fixo antecipado quando cai no fim de semana", () => {
+    const regra = { id: "2", nome: "Conferência", tipo_regra: "dia_fixo", dia_fixo: 15, periodicidade: "mensal" } as const;
+    const ocorrencia = proximaOcorrenciaLocacao(regra, "2026-11-01");
+    expect(ocorrencia && format(ocorrencia.data, "yyyy-MM-dd")).toBe("2026-11-13");
   });
 });

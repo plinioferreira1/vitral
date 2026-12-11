@@ -2,7 +2,13 @@
 
 import { exigirUsuario, GESTORES } from "@/lib/usuario-atual";
 
-import { checar } from "@/lib/aviso";
+import { after } from "next/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { format } from "date-fns";
+import { proximaOcorrenciaLocacao, type RegraTarefa } from "@/lib/tarefas-recorrentes";
+import { gerarDemandasRecorrentes } from "@/lib/demandas/recorrencias";
+import { hojeISO } from "@/lib/data-br";
+import { avisar, checar } from "@/lib/aviso";
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
@@ -101,4 +107,39 @@ export async function removerTarefaRecorrente(formData: FormData) {
 
   revalidatePath("/tarefas-recorrentes");
   revalidatePath("/locacao");
+}
+
+export async function vincularRotinaLocacao(formData: FormData) {
+  const sessao = await exigirUsuario(GESTORES);
+  if (!sessao) return;
+  const db = await createClient();
+  const id = String(formData.get("id") ?? "");
+  const responsavel = String(formData.get("responsavel_id") ?? "");
+  const { data: tarefa } = await db.from("tarefas_mensais")
+    .select("id,nome,tipo_regra,dia_fixo,periodicidade").eq("id", id).eq("tenant_id", sessao.tenantId).maybeSingle();
+  const { data: usuario } = await db.from("usuarios").select("id")
+    .eq("id", responsavel).eq("tenant_id", sessao.tenantId).eq("ativo", true).maybeSingle();
+  const ocorrencia = tarefa ? proximaOcorrenciaLocacao(tarefa as RegraTarefa, hojeISO().slice(0, 7) + "-01") : undefined;
+  if (!ocorrencia || !usuario) {
+    await avisar("erro", "Escolha um colaborador ativo para vincular a rotina.");
+    return;
+  }
+  const { error } = await (db as unknown as SupabaseClient).rpc("vincular_rotina_locacao", {
+    p_tarefa: id, p_responsavel: usuario.id, p_inicio: format(ocorrencia.data, "yyyy-MM-dd"),
+  });
+  if (error) {
+    await avisar("erro", "Não foi possível vincular a rotina a Demandas.");
+    return;
+  }
+  after(async () => {
+    try {
+      await gerarDemandasRecorrentes();
+      revalidatePath("/demandas");
+      revalidatePath("/locacao");
+    } catch (error) { console.error("Rotina de Locação vinculada; o próximo agendamento fará nova tentativa.", error); }
+  });
+  revalidatePath("/tarefas-recorrentes");
+  revalidatePath("/locacao");
+  revalidatePath("/");
+  await avisar("sucesso", "Rotina vinculada. As ocorrências serão distribuídas em Demandas.");
 }

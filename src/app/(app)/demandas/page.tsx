@@ -8,10 +8,6 @@ import { getUsuarioAtual } from "@/lib/usuario-atual";
 import { criarDemanda, criarRecorrenciaDemanda, alternarRecorrenciaDemanda, marcarNotificacaoDemandaLida, criarCategoriaDemanda, alternarCategoriaDemanda, concluirDemandaKanban } from "./actions";
 import { DitadoDemandas } from "./ditado-demandas";
 import { BotaoEnviar } from "@/components/botao-enviar";
-import { CartaoTarefasLocacao } from "@/components/cartao-tarefas-locacao";
-import { carregarTarefasLocacao } from "@/lib/tarefas-locacao";
-import { getPermissoesUsuario } from "@/lib/permissoes";
-import { comPrazo } from "@/lib/com-prazo";
 import { NotificacoesPush } from "./notificacoes-push";
 
 type Situacao = "pendente"|"em_andamento"|"aguardando"|"bloqueada"|"concluida";
@@ -40,11 +36,7 @@ export default async function DemandasPage({searchParams}:{
   const modo=sp.modo==="lista"?"lista":"kanban";
   const supabase=await createClient();
   const agora=hojeSP();
-  const lembretesLocacao = getPermissoesUsuario(supabase, user.id, usuario.nivel_acesso).then(async ({ temLocacao }) => {
-    if (!temLocacao) return [];
-    return (await carregarTarefasLocacao(supabase, agora, "mes")).filter(t => !t.concluida && t.data <= agora);
-  });
-  const [rDemandas,rAvisos,rEquipe,rRotinas,rCategorias,rotinasLocacao]=await Promise.all([
+  const [rDemandas,rAvisos,rEquipe,rRotinas,rCategorias]=await Promise.all([
     supabase.from("demandas")
       .select("id,titulo,descricao,status,prioridade,prazo,responsavel_id,solicitante_id,criada_em,concluida_em,categoria_id")
       .eq("tenant_id",usuario.tenant_id).is("excluida_em",null).order("criada_em",{ascending:false}).limit(250),
@@ -61,7 +53,6 @@ export default async function DemandasPage({searchParams}:{
       : Promise.resolve({data:[] as {id:string;titulo:string;responsavel_id:string;periodicidade:string;proxima_data:string;ativa:boolean;prioridade:string;categoria_id:string|null}[]}),
     supabase.from("demandas_categorias").select("id,nome,ativa")
       .eq("tenant_id",usuario.tenant_id).order("nome"),
-    comPrazo(lembretesLocacao, 8000, []),
   ]);
   if(rDemandas.error || rAvisos.error || rEquipe.error || rCategorias.error) {
     return <div role="alert" className="rounded-xl border border-rose-200 p-5 text-sm text-rose-800">
@@ -184,7 +175,6 @@ export default async function DemandasPage({searchParams}:{
       </div>)}
     </div>
 
-    {rotinasLocacao.valor.length > 0 && <CartaoTarefasLocacao titulo="Lembretes de Locação" tarefas={rotinasLocacao.valor} hoje={agora} href="/locacao?aba=resumo#tarefas-do-mes" vazio="" />}
 
     <NotificacoesPush/>
 
@@ -310,7 +300,7 @@ export default async function DemandasPage({searchParams}:{
         {(rRotinas.data??[]).map(rotina=><div key={rotina.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-3">
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-ink">{rotina.titulo.replaceAll("{{mes_anterior}}","mês anterior")}</p>
-            <p className="mt-1 text-xs text-ink-muted">{nomes.get(rotina.responsavel_id)??"Colaborador"} · {nomesCategoria.get(rotina.categoria_id??"")??"Sem categoria"} · {rotina.periodicidade==="mensal_primeiro_dia_util"?"Primeiro dia útil mensal":rotina.periodicidade} · Próxima: {fmt(rotina.proxima_data)}</p>
+            <p className="mt-1 text-xs text-ink-muted">{nomes.get(rotina.responsavel_id)??"Colaborador"} · {nomesCategoria.get(rotina.categoria_id??"")??"Sem categoria"} · {rotina.periodicidade==="mensal_primeiro_dia_util"?"Primeiro dia útil mensal":rotina.periodicidade==="locacao"?"Rotina de Locação":rotina.periodicidade} · Próxima: {fmt(rotina.proxima_data)}</p>
           </div>
           <form action={alternarRecorrenciaDemanda}>
             <input type="hidden" name="recorrencia_id" value={rotina.id}/>

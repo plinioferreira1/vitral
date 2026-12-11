@@ -1,4 +1,4 @@
-import { addDays, getDay, setDate, startOfMonth, endOfMonth, eachDayOfInterval, format } from "date-fns";
+import { addDays, getDay, setDate, startOfMonth, endOfMonth, eachDayOfInterval, format, parseISO, addMonths } from "date-fns";
 
 export interface RegraTarefa {
   id: string;
@@ -72,4 +72,12 @@ export function ocorrenciasDaTarefa(
     default:
       return [];
   }
+}
+
+/** Preserva o calendário das rotinas de Locação ao gerar Demandas recorrentes. */
+export function proximaOcorrenciaLocacao(tarefa: RegraTarefa, desde: string) {
+  const base = parseISO(desde);
+  return [base, addMonths(base, 1)]
+    .flatMap(referencia => ocorrenciasDaTarefa(tarefa, referencia))
+    .find(ocorrencia => format(ocorrencia.data, "yyyy-MM-dd") >= desde);
 }

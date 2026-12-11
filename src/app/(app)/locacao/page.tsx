@@ -1,14 +1,13 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { CartaoTarefasLocacao } from "@/components/cartao-tarefas-locacao";
-import { carregarTarefasLocacao } from "@/lib/tarefas-locacao";
+import { carregarVisaoLocacao, VisaoLocacao } from "./visao-locacao";
+import { getUsuarioAtual } from "@/lib/usuario-atual";
 import { comPrazo } from "@/lib/com-prazo";
 import { ListaContratosLocacao } from "@/components/lista-contratos-locacao";
 import { TIPO_CONTA_LABEL } from "@/lib/types";
 import { calcularUrgencia, URGENCIA_COR } from "@/lib/alertas";
-import { CartaoIndicador } from "@/components/cartao-indicador";
 import { CabecalhoSecao } from "@/components/cabecalho-secao";
-import { Clock, CheckCircle2, AlertTriangle, FileText, House, Plus } from "lucide-react";
+import { House, Plus } from "lucide-react";
 import { CalculadoraMultaRescisoria } from "@/components/calculadora-multa-rescisoria";
 import { hojeISO } from "@/lib/data-br";
 import { addMonths, format, parseISO } from "date-fns";
@@ -37,12 +36,11 @@ export default async function LocacaoPage({
 
   const supabase = await createClient();
   const hojeTarefas = hojeISO();
+  const sessao = aba === "resumo" ? await getUsuarioAtual() : null;
 
-  const mesReferencia = mes ? parseISO(`${mes}-01`) : new Date(`${hojeISO()}T00:00:00`);
+  const mesReferencia = mes && /^\d{4}-(0[1-9]|1[0-2])$/.test(mes) ? parseISO(`${mes}-01`) : new Date(`${hojeISO()}T00:00:00`);
   const inicioMes = format(mesReferencia, "yyyy-MM-01");
   const fimMes = format(addMonths(mesReferencia, 1), "yyyy-MM-01");
-  const mesAnterior = format(addMonths(mesReferencia, -1), "yyyy-MM");
-  const proximoMes = format(addMonths(mesReferencia, 1), "yyyy-MM");
   const mesLabel = format(mesReferencia, "MMMM yyyy", { locale: ptBR });
 
   // As fontes independentes carregam em paralelo.
@@ -50,7 +48,7 @@ export default async function LocacaoPage({
     { data: contratos },
     { data: contasPendentesRaw },
     { data: contasPagasNoMesRaw },
-    tarefasDoMes,
+    visao,
   ] = await Promise.all([
     supabase
       .from("contratos_locacao")
@@ -73,7 +71,7 @@ export default async function LocacaoPage({
       .gte("competencia", inicioMes)
       .lt("competencia", fimMes)
       .order("competencia", { ascending: false }),
-    aba === "resumo" ? comPrazo(carregarTarefasLocacao(supabase, inicioMes, "mes"), 8000, []) : null,
+    sessao?.user && sessao.usuario?.tenant_id ? comPrazo(carregarVisaoLocacao(supabase, sessao.usuario.tenant_id, sessao.user.id, sessao.usuario.nivel_acesso, hojeTarefas), 8000, null) : null,
   ]);
 
   type ContaLinha = {
@@ -165,60 +163,7 @@ export default async function LocacaoPage({
           </details>}
         </div>
       ) : aba === "resumo" ? (
-        <div className="space-y-6">
-          {/* Visão geral do mês */}
-          <div>
-            <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm font-semibold capitalize text-ink">Visão geral · {mesLabel}</p>
-              <nav aria-label="Navegação entre meses" className="flex flex-wrap gap-1.5">
-                <Link
-                  href={`/locacao?aba=resumo&mes=${mesAnterior}`}
-                  className="rounded-md border border-border px-2.5 py-1 text-xs text-ink-muted hover:bg-surface"
-                >
-                  ← Mês anterior
-                </Link>
-                <Link
-                  href={`/locacao?aba=resumo&mes=${proximoMes}`}
-                  className="rounded-md border border-border px-2.5 py-1 text-xs text-ink-muted hover:bg-surface"
-                >
-                  Próximo mês →
-                </Link>
-              </nav>
-            </div>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <CartaoIndicador compacto
-                icon={Clock}
-                valor={pendentesNoMes.length}
-                label="Contas pendentes no mês"
-                tom="alerta"
-                href={`/locacao?aba=inadimplencias&mes=${format(mesReferencia, "yyyy-MM")}&filtro=mes`}
-              />
-              <CartaoIndicador compacto
-                icon={CheckCircle2}
-                valor={contasPagasNoMes.length}
-                label="Contas pagas no mês"
-                tom="sucesso"
-                href={`/locacao?aba=inadimplencias&mes=${format(mesReferencia, "yyyy-MM")}&filtro=pagas`}
-              />
-              <CartaoIndicador compacto
-                icon={AlertTriangle}
-                valor={atrasadasLista.length}
-                label="Atrasadas (todos os meses)"
-                tom="perigo"
-                href={`/locacao?aba=inadimplencias&mes=${format(mesReferencia, "yyyy-MM")}&filtro=atrasadas`}
-              />
-              <CartaoIndicador compacto
-                icon={FileText}
-                valor={listaContratos.filter((c) => c.ativo).length}
-                label="Contratos ativos"
-                href="/locacao?aba=contratos"
-              />
-            </div>
-          </div>
-
-          <CartaoTarefasLocacao id="tarefas-do-mes" titulo="Tarefas do mês" tarefas={tarefasDoMes?.valor ?? []}
-            hoje={hojeTarefas} agrupar erro={!tarefasDoMes?.noPrazo} vazio="Nenhuma tarefa pendente até hoje neste mês." />
-        </div>
+        <VisaoLocacao visao={visao?.valor ?? null} ativos={totalContratosAtivos} gestor={["diretor", "gerente"].includes(sessao?.usuario?.nivel_acesso ?? "")} />
       ) : aba === "inadimplencias" ? (
         <div className="space-y-6">
           <div className="rounded-xl border border-border/60 bg-surface shadow-sm p-5">

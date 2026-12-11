@@ -1,4 +1,5 @@
 import { format, parseISO } from "date-fns";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { createClient } from "@/lib/supabase/server";
 import { ocorrenciasDaTarefa, type RegraTarefa } from "./tarefas-recorrentes";
 
@@ -21,7 +22,11 @@ export async function carregarTarefasLocacao(
     .order("ordem").order("id");
   if (error) throw error;
 
-  const previstas = (data ?? []).flatMap(tarefa =>
+  const { data: vinculadas, error: erroVinculos } = await (supabase as unknown as SupabaseClient)
+    .from("tarefas_mensais").select("id").not("recorrencia_demanda_id", "is", null);
+  if (erroVinculos && !["42703", "PGRST204"].includes(erroVinculos.code)) throw erroVinculos;
+  const vinculadasIds = new Set((vinculadas ?? []).map(t => t.id));
+  const previstas = (data ?? []).filter(t => !vinculadasIds.has(t.id)).flatMap(tarefa =>
     ocorrenciasDaTarefa(tarefa as RegraTarefa, parseISO(referencia)).map(ocorrencia => ({
       tarefaId: tarefa.id, nome: tarefa.nome, competencia: ocorrencia.competencia,
       data: format(ocorrencia.data, "yyyy-MM-dd"),
