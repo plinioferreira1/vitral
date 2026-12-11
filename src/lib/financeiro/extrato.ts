@@ -3,6 +3,7 @@
  *
  * - lerOFX: OFX 1.x (SGML) e 2.x (XML), como os bancos exportam.
  * - lerExtratoInter: texto do PDF de extrato do Banco Inter (pdftotext -layout).
+ * - lerExtratoSicoob: texto do PDF de extrato do Sicoob/SISBR (pdftotext -layout).
  * - sugestoes: lançamentos em aberto que combinam com uma linha do extrato.
  * - conferirConciliacao: a soma dos saldos escolhidos tem de bater com a linha.
  */
@@ -103,6 +104,62 @@ export function lerExtratoInter(texto: string): ExtratoLido {
     inicio: periodo ? `${periodo[3]}-${periodo[2]}-${periodo[1]}` : linhas[0].data,
     fim: periodo ? `${periodo[6]}-${periodo[5]}-${periodo[4]}` : linhas.at(-1)!.data,
     saldo: ultimoSaldo === null ? null : { valorCentavos: ultimoSaldo, data: linhas.at(-1)!.data },
+    linhas,
+  };
+}
+
+/**
+ * Texto do PDF de extrato do Sicoob (SISBR, "pdftotext -layout"). O extrato vem do
+ * dia mais recente para o mais antigo; cada movimento é "DD/MM  HISTÓRICO  1.234,56C|D"
+ * seguido de linhas de detalhe (Pix enviado, nome, documento, "DOC.: ..."). Linhas de
+ * saldo ficam de fora. A chave usa a ordem cronológica dentro do dia, como no Inter.
+ */
+export function lerExtratoSicoob(texto: string): ExtratoLido & { saldoAnterior: number | null } {
+  const periodo = texto.match(/PER[IÍ]ODO:\s*(\d{2})\/(\d{2})\/(\d{4})\s*-\s*(\d{2})\/(\d{2})\/(\d{4})/);
+  if (!periodo) throw new ErroExtrato("Não encontrei o período do extrato do Sicoob.");
+  const [, di, mi, ai, df, mf, af] = periodo;
+  const conta = texto.match(/CONTA:\s*([\d.-]+)/)?.[1] ?? "";
+  const ano = (mes: string) => (ai !== af && mes < mi ? af : ai);
+  type Mov = { data: string; valorCentavos: number; historico: string; detalhes: string[] };
+  const movs: Mov[] = [];
+  let atual: Mov | null = null;
+  let saldoFinal: number | null = null;
+  let saldoAnterior: number | null = null;
+  for (const bruta of texto.replace(/\f/g, "\n").split(/\r?\n/)) {
+    if (/^\s*RESUMO\s*$/.test(bruta)) break;
+    const m = bruta.match(/^\s*(\d{2})\/(\d{2})\s{2,}(.+?)\s{2,}([\d.]+,\d{2})([CD]?)\*?\s*$/);
+    if (m) {
+      const [, dia, mes, historico, valorTxt, sinal] = m;
+      const valor = centavosDe(valorTxt) * (sinal === "D" ? -1 : 1);
+      const data = `${ano(mes)}-${mes}-${dia}`;
+      atual = null;
+      if (/^SALDO DO DIA/i.test(historico)) { if (saldoFinal === null) saldoFinal = valor; continue; }
+      if (/^SALDO ANTERIOR/i.test(historico)) { saldoAnterior = valor; continue; }
+      if (/^SALDO/i.test(historico) || !sinal) continue;
+      atual = { data, valorCentavos: valor, historico: historico.trim(), detalhes: [] };
+      movs.push(atual);
+      continue;
+    }
+    const det = bruta.trim();
+    if (atual && det && !/^DOC\.:\s*(Pix)?$/i.test(det)) atual.detalhes.push(det);
+  }
+  if (!movs.length) throw new ErroExtrato("Não encontrei movimentos neste extrato.");
+  const cronologicos = [...movs].reverse();
+  const ordem = new Map<string, number>();
+  const linhas: LinhaExtrato[] = cronologicos.map((mv) => {
+    const n = (ordem.get(mv.data) ?? 0) + 1;
+    ordem.set(mv.data, n);
+    const descricao = [mv.historico, ...mv.detalhes].join(" · ").slice(0, 300);
+    return { chave: `sicoob|${mv.data}|${n}|${mv.valorCentavos}`, data: mv.data, valorCentavos: mv.valorCentavos, descricao };
+  });
+  const fim = `${af}-${mf}-${df}`;
+  return {
+    banco: "Sicoob",
+    conta,
+    inicio: `${ai}-${mi}-${di}`,
+    fim,
+    saldo: saldoFinal === null ? null : { valorCentavos: saldoFinal, data: linhas.at(-1)!.data },
+    saldoAnterior,
     linhas,
   };
 }
