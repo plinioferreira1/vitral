@@ -32,6 +32,9 @@ import {
   X,
   ChevronRight,
   Wallet,
+  ListTodo,
+  BadgeDollarSign,
+  PiggyBank,
   type LucideIcon,
 } from "lucide-react";
 import { hrefAtivoMenu } from "@/lib/menu";
@@ -100,6 +103,9 @@ function iconePara(hrefOuLabel: string): LucideIcon {
   if (hrefOuLabel === "/") return Home;
   if (hrefOuLabel === "/corretor") return HelpCircle;
   if (hrefOuLabel === "/calendario") return CalendarDays;
+  if (hrefOuLabel === "/demandas") return ListTodo;
+  if (hrefOuLabel === "/minhas-vendas") return BadgeDollarSign;
+  if (hrefOuLabel === "/meus-financiamentos") return PiggyBank;
   const porLabel: Record<string, LucideIcon> = {
     Vendas: Tag,
     Financiamentos: Landmark,
