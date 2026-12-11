@@ -39,4 +39,6 @@ export async function alternarTarefaMensal(formData: FormData) {
   }
 
   revalidatePath("/locacao");
+  revalidatePath("/");
+  revalidatePath("/demandas");
 }

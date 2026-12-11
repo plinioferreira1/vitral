@@ -8,6 +8,10 @@ import { getUsuarioAtual } from "@/lib/usuario-atual";
 import { criarDemanda, criarRecorrenciaDemanda, alternarRecorrenciaDemanda, marcarNotificacaoDemandaLida, criarCategoriaDemanda, alternarCategoriaDemanda, concluirDemandaKanban } from "./actions";
 import { DitadoDemandas } from "./ditado-demandas";
 import { BotaoEnviar } from "@/components/botao-enviar";
+import { CartaoTarefasLocacao } from "@/components/cartao-tarefas-locacao";
+import { carregarTarefasLocacao } from "@/lib/tarefas-locacao";
+import { getPermissoesUsuario } from "@/lib/permissoes";
+import { comPrazo } from "@/lib/com-prazo";
 import { NotificacoesPush } from "./notificacoes-push";
 
 type Situacao = "pendente"|"em_andamento"|"aguardando"|"bloqueada"|"concluida";
@@ -35,7 +39,12 @@ export default async function DemandasPage({searchParams}:{
   const sp=await searchParams;
   const modo=sp.modo==="lista"?"lista":"kanban";
   const supabase=await createClient();
-  const [rDemandas,rAvisos,rEquipe,rRotinas,rCategorias]=await Promise.all([
+  const agora=hojeSP();
+  const lembretesLocacao = getPermissoesUsuario(supabase, user.id, usuario.nivel_acesso).then(async ({ temLocacao }) => {
+    if (!temLocacao) return [];
+    return (await carregarTarefasLocacao(supabase, agora, "mes")).filter(t => !t.concluida && t.data <= agora);
+  });
+  const [rDemandas,rAvisos,rEquipe,rRotinas,rCategorias,rotinasLocacao]=await Promise.all([
     supabase.from("demandas")
       .select("id,titulo,descricao,status,prioridade,prazo,responsavel_id,solicitante_id,criada_em,concluida_em,categoria_id")
       .eq("tenant_id",usuario.tenant_id).is("excluida_em",null).order("criada_em",{ascending:false}).limit(250),
@@ -52,6 +61,7 @@ export default async function DemandasPage({searchParams}:{
       : Promise.resolve({data:[] as {id:string;titulo:string;responsavel_id:string;periodicidade:string;proxima_data:string;ativa:boolean;prioridade:string;categoria_id:string|null}[]}),
     supabase.from("demandas_categorias").select("id,nome,ativa")
       .eq("tenant_id",usuario.tenant_id).order("nome"),
+    comPrazo(lembretesLocacao, 8000, []),
   ]);
   if(rDemandas.error || rAvisos.error || rEquipe.error || rCategorias.error) {
     return <div role="alert" className="rounded-xl border border-rose-200 p-5 text-sm text-rose-800">
@@ -65,7 +75,6 @@ export default async function DemandasPage({searchParams}:{
   const nomesCategoria=new Map(categorias.map(c=>[c.id,c.nome]));
   const categoriaFiltro=categorias.some(c=>c.id===sp.categoria)?sp.categoria??"":"";
   const nomes=new Map(equipe.map(u=>[u.id,u.nome]));
-  const agora=hojeSP();
   const buscar=(sp.q??"").trim().toLocaleLowerCase("pt-BR");
   const statusValido=sp.status==="todas"?"todas":Object.prototype.hasOwnProperty.call(LABEL,sp.status??"") ? sp.status! : "";
   const escopo=sp.escopo==="minhas"||!gestor?"minhas":"todas";
@@ -174,6 +183,8 @@ export default async function DemandasPage({searchParams}:{
         <p className={`mt-2 text-2xl font-bold tabular-nums ${cor}`}>{n}</p>
       </div>)}
     </div>
+
+    {rotinasLocacao.valor.length > 0 && <CartaoTarefasLocacao titulo="Lembretes de Locação" tarefas={rotinasLocacao.valor} hoje={agora} href="/locacao?aba=resumo#tarefas-do-mes" vazio="" />}
 
     <NotificacoesPush/>
 

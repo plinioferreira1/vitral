@@ -1,26 +1,18 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { alternarTarefaMensal } from "./actions";
+import { CartaoTarefasLocacao } from "@/components/cartao-tarefas-locacao";
+import { carregarTarefasLocacao } from "@/lib/tarefas-locacao";
+import { comPrazo } from "@/lib/com-prazo";
 import { ListaContratosLocacao } from "@/components/lista-contratos-locacao";
 import { TIPO_CONTA_LABEL } from "@/lib/types";
 import { calcularUrgencia, URGENCIA_COR } from "@/lib/alertas";
 import { CartaoIndicador } from "@/components/cartao-indicador";
 import { CabecalhoSecao } from "@/components/cabecalho-secao";
-import { Clock, CheckCircle2, AlertTriangle, FileText, ListChecks, House, Plus } from "lucide-react";
+import { Clock, CheckCircle2, AlertTriangle, FileText, House, Plus } from "lucide-react";
 import { CalculadoraMultaRescisoria } from "@/components/calculadora-multa-rescisoria";
 import { hojeISO } from "@/lib/data-br";
-import { addMonths, format, parseISO, startOfWeek } from "date-fns";
+import { addMonths, format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { BotaoEnviar } from "@/components/botao-enviar";
-
-function primeiroDiaDoMes(): string {
-  return `${hojeISO().slice(0, 7)}-01`;
-}
-
-function segundaFeiraDaSemana(): string {
-  return format(startOfWeek(parseISO(hojeISO()), { weekStartsOn: 1 }), "yyyy-MM-dd");
-}
-
 type Aba = "resumo" | "contratos" | "inadimplencias" | "multa";
 type Filtro = "mes" | "atrasadas" | "pagas" | undefined;
 
@@ -44,8 +36,7 @@ export default async function LocacaoPage({
       : undefined;
 
   const supabase = await createClient();
-  const competenciaAtual = primeiroDiaDoMes();
-  const competenciaSemanaAtual = segundaFeiraDaSemana();
+  const hojeTarefas = hojeISO();
 
   const mesReferencia = mes ? parseISO(`${mes}-01`) : new Date(`${hojeISO()}T00:00:00`);
   const inicioMes = format(mesReferencia, "yyyy-MM-01");
@@ -54,13 +45,12 @@ export default async function LocacaoPage({
   const proximoMes = format(addMonths(mesReferencia, 1), "yyyy-MM");
   const mesLabel = format(mesReferencia, "MMMM yyyy", { locale: ptBR });
 
-  // As 5 consultas da tela são independentes — carregam em paralelo.
+  // As fontes independentes carregam em paralelo.
   const [
     { data: contratos },
     { data: contasPendentesRaw },
     { data: contasPagasNoMesRaw },
-    { data: tarefas },
-    { data: tarefasStatus },
+    tarefasDoMes,
   ] = await Promise.all([
     supabase
       .from("contratos_locacao")
@@ -83,14 +73,7 @@ export default async function LocacaoPage({
       .gte("competencia", inicioMes)
       .lt("competencia", fimMes)
       .order("competencia", { ascending: false }),
-    supabase
-      .from("tarefas_mensais")
-      .select("id, nome, regra, ordem, periodicidade")
-      .order("ordem", { ascending: true }),
-    supabase
-      .from("tarefas_mensais_status")
-      .select("id, tarefa_id, competencia, concluida")
-      .in("competencia", [competenciaAtual, competenciaSemanaAtual]),
+    aba === "resumo" ? comPrazo(carregarTarefasLocacao(supabase, inicioMes, "mes"), 8000, []) : null,
   ]);
 
   type ContaLinha = {
@@ -233,52 +216,8 @@ export default async function LocacaoPage({
             </div>
           </div>
 
-          <div className="rounded-xl border border-border/60 bg-surface shadow-sm p-5">
-            <CabecalhoSecao icon={ListChecks} titulo="Tarefas do mês" />
-            <div className="space-y-2">
-              {(tarefas ?? []).map((t) => {
-                const competenciaDaTarefa =
-                  t.periodicidade === "semanal" ? competenciaSemanaAtual : competenciaAtual;
-                const statusExistente = (tarefasStatus ?? []).find(
-                  (s) => s.tarefa_id === t.id && s.competencia === competenciaDaTarefa
-                );
-                const concluida = statusExistente?.concluida ?? false;
-                return (
-                  <form key={t.id} action={alternarTarefaMensal}>
-                    <input type="hidden" name="tarefa_id" value={t.id} />
-                    <input type="hidden" name="competencia" value={competenciaDaTarefa} />
-                    <input type="hidden" name="concluida_atual" value={String(concluida)} />
-                    {statusExistente && (
-                      <input type="hidden" name="status_id" value={statusExistente.id} />
-                    )}
-                    <BotaoEnviar className="flex w-full items-center gap-2.5 text-left text-sm">
-                      <span
-                        className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded border ${
-                          concluida ? "border-brand bg-brand text-white" : "border-border-strong bg-surface"
-                        }`}
-                      >
-                        {concluida && (
-                          <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
-                            <path
-                              d="M2 6.5L4.5 9L10 3"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                        )}
-                      </span>
-                      <span className={concluida ? "text-ink-muted line-through" : "text-ink"}>
-                        {t.nome}
-                      </span>
-                      {t.regra && <span className="text-xs text-ink-muted">· {t.regra}</span>}
-                    </BotaoEnviar>
-                  </form>
-                );
-              })}
-            </div>
-          </div>
+          <CartaoTarefasLocacao id="tarefas-do-mes" titulo="Tarefas do mês" tarefas={tarefasDoMes?.valor ?? []}
+            hoje={hojeTarefas} agrupar erro={!tarefasDoMes?.noPrazo} vazio="Nenhuma tarefa pendente até hoje neste mês." />
         </div>
       ) : aba === "inadimplencias" ? (
         <div className="space-y-6">

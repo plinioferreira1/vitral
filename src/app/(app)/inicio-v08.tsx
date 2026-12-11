@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, Building2, Calendar, Check, FileClock, House, ListChecks, Plus, Settings, WalletCards } from "lucide-react";
+import { AlertTriangle, ArrowRight, Building2, Calendar, FileClock, House, Plus, Settings, WalletCards } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { BotaoEnviar } from "@/components/botao-enviar";
+import { CartaoTarefasLocacao } from "@/components/cartao-tarefas-locacao";
 import { AbrirTodosPrazos } from "@/components/abrir-todos-prazos";
 import { PanoramaV08, DetalheFinanceiroV08, ListaLocacaoV08 } from "@/components/inicio-v08-interativos";
-import { alternarTarefaMensal } from "@/app/(app)/locacao/actions";
+import type { TarefaLocacao } from "@/lib/tarefas-locacao";
 import { prazosUrgentes } from "@/lib/inicio-atencao";
 import { somarCompromissos, type FinanceiroHome, type AcompanhamentoLocacao } from "@/lib/inicio-v08";
 import type { DashboardIndicadoresDados } from "@/components/dashboard-indicadores";
@@ -17,10 +17,9 @@ import type { obterPrioridadesFinanceiras } from "@/lib/prioridades-inicio";
 import { CATEGORIA_LABEL } from "@/lib/types";
 import type { ReactNode } from "react";
 
-type Tarefa = { tarefaId:string; nome:string; competencia:string; statusId:string|null; concluida:boolean };
 type Props = {
   saudacao:string; nome:string; hoje:string; temVenda:boolean; temFinanciamento:boolean; temLocacao:boolean; podeConfigurar:boolean;
-  indicadores:DashboardIndicadoresDados; quadroPrazos:CardPrazo[]; tarefas:Tarefa[]; agenda:Awaited<ReturnType<typeof getEventosCalendario>>;
+  indicadores:DashboardIndicadoresDados; quadroPrazos:CardPrazo[]; tarefas:TarefaLocacao[]; agenda:Awaited<ReturnType<typeof getEventosCalendario>>;
   avisosDebitos:AvisoDebitos[]; financeiro:FinanceiroHome; contagensFinanceiro:Awaited<ReturnType<typeof obterPrioridadesFinanceiras>>;
   locacao:AcompanhamentoLocacao; falhas:{processos:boolean; tarefas:boolean; agenda:boolean; debitos:boolean};
 };
@@ -45,8 +44,6 @@ export function InicioV08(p:Props) {
   const atrasos=p.financeiro.vencidos.filter(i=>i.tipo==="despesa");
   const receitasVencidas=p.financeiro.vencidos.filter(i=>i.tipo==="receita");
   const avisos=p.avisosDebitos;
-  const tarefas=[...p.tarefas].sort((a,b)=>Number(a.concluida)-Number(b.concluida));
-  const totalConcluidas=tarefas.filter(t=>t.concluida).length;
   const totais=[
     {label:"A pagar hoje",itens:pagamentos,tom:"bg-amber-50 border-amber-200 text-amber-800",href:"/financeiro/contas-a-pagar?referencia=hoje&status=em_aberto#lista"},
     {label:"A receber hoje",itens:recebimentos,tom:"bg-emerald-50 border-emerald-200 text-emerald-700",href:"/financeiro/contas-a-receber?referencia=hoje&status=em_aberto#lista"},
@@ -83,15 +80,7 @@ export function InicioV08(p:Props) {
         {p.falhas.debitos&&<Falha>Não foi possível conferir o controle de débitos.</Falha>}
         {!prazos.total&&!avisos.length&&!p.falhas.processos&&!p.falhas.debitos&&<Vazio>Sem alertas de conclusão ou débitos identificados.</Vazio>}
       </Card>
-      {p.temLocacao?<Card id="tarefas-do-dia">
-        <Cabecalho icon={ListChecks} titulo="Tarefas do dia" extra={<span className="rounded-full bg-white/70 px-2 py-1 text-xs font-medium">{totalConcluidas} de {tarefas.length} concluídas</span>}/>
-        {p.falhas.tarefas&&<Falha>Não foi possível carregar as tarefas.</Falha>}
-        {!tarefas.length&&!p.falhas.tarefas&&<Vazio>Nenhuma tarefa recorrente para hoje.</Vazio>}
-        {tarefas.map(t=><form key={t.tarefaId+":"+t.competencia} action={alternarTarefaMensal} className="border-t border-border">
-          <input type="hidden" name="tarefa_id" value={t.tarefaId}/><input type="hidden" name="competencia" value={t.competencia}/><input type="hidden" name="concluida_atual" value={String(t.concluida)}/>{t.statusId&&<input type="hidden" name="status_id" value={t.statusId}/>}
-          <BotaoEnviar aria-label={(t.concluida?"Reabrir tarefa: ":"Concluir tarefa: ")+t.nome} className="flex min-h-[54px] w-full min-w-0 items-center gap-3 bg-transparent px-3 py-2.5 text-left text-xs hover:bg-background"><span className={`grid size-[18px] shrink-0 place-items-center rounded border ${t.concluida?"border-brand bg-brand text-white":"border-border-strong bg-surface"}`}>{t.concluida&&<Check size={12}/>}</span><span className={t.concluida?"break-words text-ink-muted line-through":"break-words font-semibold text-ink"}>{t.nome}</span></BotaoEnviar>
-        </form>)}
-      </Card>:<Card tom="gold"><Cabecalho icon={Calendar} titulo="Agenda da semana" tom="gold" extra={<LinkCurto href="/calendario">Abrir</LinkCurto>}/><Agenda p={p}/></Card>}
+      {p.temLocacao?<CartaoTarefasLocacao id="tarefas-do-dia" titulo="Tarefas do dia" tarefas={p.tarefas} erro={p.falhas.tarefas} vazio="Nenhuma tarefa recorrente para hoje." />:<Card tom="gold"><Cabecalho icon={Calendar} titulo="Agenda da semana" tom="gold" extra={<LinkCurto href="/calendario">Abrir</LinkCurto>}/><Agenda p={p}/></Card>}
       {p.temLocacao&&<>
         <Card><Cabecalho icon={House} titulo="Acompanhamento de locação" extra={<span className="text-xs capitalize text-brand">{format(data,"MMMM",{locale:ptBR})}</span>}/>
           {p.locacao.error?<Falha>Não foi possível consultar os contratos. <Link href="/locacao?aba=contratos" className="underline">Abrir contratos</Link></Falha>:<>

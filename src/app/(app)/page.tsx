@@ -14,7 +14,7 @@ import { getUsuarioAtual } from "@/lib/usuario-atual";
 import { hojeISO } from "@/lib/data-br";
 import { liberadoParaNivel } from "@/lib/em-finalizacao";
 import { competenciaDe, montarAvisosDebitos, somarMeses, type AvisoDebitos } from "@/lib/debitos/regras";
-import { ocorrenciasDaTarefa, type RegraTarefa } from "@/lib/tarefas-recorrentes";
+import { carregarTarefasLocacao } from "@/lib/tarefas-locacao";
 import { alternarTarefaMensal } from "@/app/(app)/locacao/actions";
 import { format } from "date-fns";
 import { CATEGORIA_LABEL, type CategoriaProcesso } from "@/lib/types";
@@ -198,54 +198,7 @@ export default async function DashboardPage() {
   // Calendário, tarefas do dia e quadros do kanban não dependem um do
   // outro — carregam em paralelo em vez de um após o outro.
   const eventosPromise = getEventosCalendario();
-  const referencia = new Date(`${hojeISO()}T00:00:00`);
-
-  type TarefaHoje = {
-    tarefaId: string;
-    nome: string;
-    competencia: string;
-    statusId: string | null;
-    concluida: boolean;
-  };
-
-  const tarefasPromise = (async (): Promise<TarefaHoje[]> => {
-    if (!temLocacao) return [];
-    const { data: tarefasRaw, error: erroTarefas } = await supabase
-      .from("tarefas_mensais")
-      .select("id, nome, tipo_regra, dia_fixo, periodicidade");
-    if (erroTarefas) throw erroTarefas;
-
-    const ocorrenciasHoje = (tarefasRaw ?? []).flatMap((t) =>
-      ocorrenciasDaTarefa(t as unknown as RegraTarefa, referencia)
-        .filter((oc) => oc.data.toISOString().slice(0, 10) === hojeISO())
-        .map((oc) => ({ tarefa: t, ocorrencia: oc }))
-    );
-
-    if (ocorrenciasHoje.length > 0) {
-      const { data: statusRaw, error: erroStatus } = await supabase
-        .from("tarefas_mensais_status")
-        .select("id, tarefa_id, competencia, concluida")
-        .in(
-          "tarefa_id",
-          ocorrenciasHoje.map((o) => o.tarefa.id)
-        );
-      if (erroStatus) throw erroStatus;
-
-      return ocorrenciasHoje.map(({ tarefa, ocorrencia }) => {
-        const status = (statusRaw ?? []).find(
-          (s) => s.tarefa_id === tarefa.id && s.competencia === ocorrencia.competencia
-        );
-        return {
-          tarefaId: tarefa.id,
-          nome: tarefa.nome,
-          competencia: ocorrencia.competencia,
-          statusId: status?.id ?? null,
-          concluida: status?.concluida ?? false,
-        };
-      });
-    }
-    return [];
-  })();
+  const tarefasPromise = temLocacao ? carregarTarefasLocacao(supabase, hojeISO(), "dia") : Promise.resolve([]);
 
   type QuadroKanban = {
     categoria: CategoriaProcesso;
