@@ -44,8 +44,8 @@ export default async function MultaJurosPage({ searchParams }: { searchParams: P
   }));
 
   return (
-    <div className="w-full min-w-0 space-y-6">
-      <CabecalhoPagina
+    <div className="w-full min-w-0 space-y-4">
+      <CabecalhoPagina destaque
         titulo="Multa e juros por atraso"
         descricao="Atualize os débitos do locatário com multa, juros e correção do contrato e gere a memória de cálculo em PDF para enviar ao seguro fiança."
       />

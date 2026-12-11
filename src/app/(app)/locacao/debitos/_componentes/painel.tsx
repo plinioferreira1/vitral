@@ -52,7 +52,15 @@ function prioridade(linha: Linha): number {
 }
 
 function proximaAcao(linha: Linha) {
-  if (linha.fila.confirmado) return { texto: "Reconsultar a origem e conferir a guia", tom: "debito" } as const;
+  if (linha.fila.origem.some(p => p.situacao === "sacra_a_pagar")) {
+    return { texto: "Pagar pela Sacra e registrar comprovante", tom: "debito" } as const;
+  }
+  if (linha.fila.origem.some(p => p.situacao === "guia_enviada")) {
+    return { texto: "Guia enviada · conferir se houve pagamento", tom: "debito" } as const;
+  }
+  if (linha.fila.confirmado) {
+    return { texto: linha.fila.faltaValor ? "Confirmar valor e referência do débito" : "Conferir débito e preparar guia", tom: "debito" } as const;
+  }
   if (linha.fila.recuperar.some(p => p.situacao === "sacra_paga")) return { texto: "Registrar lançamento no boleto", tom: "pendente" } as const;
   if (linha.fila.recuperar.length) return { texto: "Acompanhar recebimento", tom: "pendente" } as const;
   if (linha.fila.emDia) return { texto: "Em dia", tom: "ok" } as const;
@@ -88,12 +96,14 @@ function Indicador({
   detalhe,
   href,
   tom,
+  ativo,
 }: {
   rotulo: string;
   valor: number;
   detalhe: string;
   href: string;
   tom: "alerta" | "espera" | "debito" | "ok";
+  ativo: boolean;
 }) {
   const estilo = {
     alerta: "bg-amber-50/70 text-amber-900 ring-amber-200",
@@ -105,7 +115,8 @@ function Indicador({
     <Link
       href={href}
       scroll={false}
-      className={`rounded-xl px-3 py-2.5 ring-1 ring-inset transition hover:-translate-y-0.5 hover:shadow-sm ${estilo}`}
+      aria-current={ativo ? "page" : undefined}
+      className={`rounded-lg px-3 py-2.5 ring-1 ring-inset transition hover:shadow-sm aria-[current=page]:outline-2 aria-[current=page]:outline-brand ${estilo}`}
     >
       <p className="text-xs font-semibold">{rotulo}</p>
       <p className="num mt-1 text-2xl font-bold">{valor}</p>
@@ -230,36 +241,33 @@ export function Painel({
   ] as const;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <section className={CARD_CLASS + " space-y-3 p-3 sm:p-4"} aria-label="Resumo da competência">
         <div className="flex flex-wrap justify-between gap-2 text-xs text-ink-muted">
-          <strong className="text-ink">{rotuloCompetencia(competencia)}</strong>
+          <strong className="text-ink">Posição da carteira</strong>
           <span>Última conferência: {ultima ? dataBR(ultima.slice(0, 10)) : "sem registro"}</span>
           <span>Cobertura: {conferidos} de {ativos.length} contratos ativos</span>
         </div>
-        <p className="text-sm font-semibold">{confirmadas.length} imóveis com débito confirmado · {pendentes.length} imóveis a conferir</p>
         {dados.saldosDisponiveis ? (
-          <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted">
+          <p className="flex flex-wrap gap-x-4 gap-y-1 border-t border-border pt-2 text-xs text-ink-muted">
+            <strong className="text-ink">Em aberto na origem: {moeda(valorCondominio + valorIptu)}{confirmadoSemValor && " + valores a apurar"}</strong>
             <span>Condomínio: {moeda(valorCondominio)}</span>
             <span>IPTU/TLP: {moeda(valorIptu)}{!iptuPrevisto && " · Sem parcela prevista no mês"}</span>
-            <strong className="text-ink">Total confirmado: {moeda(valorCondominio + valorIptu)}{confirmadoSemValor && " + valores a apurar"}</strong>
           </p>
         ) : <p role="alert" className="text-sm text-amber-800">Não foi possível carregar os valores em aberto.</p>}
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-          <Indicador rotulo="Com débito confirmado" valor={confirmadas.length} detalhe="Imóveis" href={hrefPainel(base, { situacao: "confirmado" })} tom={confirmadas.length ? "debito" : "espera"} />
-          <Indicador rotulo="A conferir / aguardando retorno" valor={pendentes.length} detalhe="Imóveis" href={hrefPainel(base, { situacao: "conferir" })} tom="alerta" />
-          <Indicador rotulo="Pago pela Sacra, a recuperar" valor={recuperar.length} detalhe={dados.saldosDisponiveis ? moeda(recuperar.reduce((n, l) => n + l.fila.valorRecuperar, 0)) : "Saldo indisponível"} href={hrefPainel(base, { situacao: "recuperar" })} tom="espera" />
-          <Indicador rotulo="Em dia" valor={emDia.length} detalhe="Imóveis" href={hrefPainel(base, { situacao: "em_dia" })} tom="ok" />
+          <Indicador rotulo="Com débito confirmado" valor={confirmadas.length} detalhe="Imóveis" ativo={params.situacao === "confirmado"} href={hrefPainel(params, { situacao: "confirmado", detalhe: null })} tom={confirmadas.length ? "debito" : "espera"} />
+          <Indicador rotulo="A conferir / aguardando retorno" valor={pendentes.length} detalhe="Imóveis" ativo={params.situacao === "conferir"} href={hrefPainel(params, { situacao: "conferir", detalhe: null })} tom="alerta" />
+          <Indicador rotulo="Pago pela Sacra, a recuperar" valor={recuperar.length} detalhe={dados.saldosDisponiveis ? moeda(recuperar.reduce((n, l) => n + l.fila.valorRecuperar, 0)) : "Saldo indisponível"} ativo={params.situacao === "recuperar"} href={hrefPainel(params, { situacao: "recuperar", detalhe: null })} tom="espera" />
+          <Indicador rotulo="Em dia" valor={emDia.length} detalhe="Imóveis" ativo={params.situacao === "em_dia"} href={hrefPainel(params, { situacao: "em_dia", detalhe: null })} tom="ok" />
         </div>
-        <p className="text-xs text-ink-muted">Dia 15: confirme pendências e registre o envio das guias. Fechamento em {dataBR(ultimoDiaUtilFinanceiro(competencia))}: reconsulte a origem.</p>
+        <details className="text-xs text-ink-muted"><summary className="cursor-pointer font-medium">Rotina de fechamento</summary><p className="mt-2">Dia 15: confirme pendências e registre o envio das guias. Fechamento em {dataBR(ultimoDiaUtilFinanceiro(competencia))}: reconsulte a origem.</p></details>
       </section>
 
       {semAdministradora > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface px-3 py-2 text-xs text-ink-muted">
           <p>
-            <b>{semAdministradora}</b>{" "}
-            {semAdministradora === 1 ? "imóvel precisa" : "imóveis precisam"} de
-            administradora vinculada.
+            <strong>{semAdministradora}</strong> sem administradora vinculada.
           </p>
           <Link
             href={hrefPainel(base, { adm: "sem", situacao: null })}
@@ -270,7 +278,11 @@ export function Painel({
         </div>
       )}
 
-      <section className={`${CARD_CLASS} p-4`}>
+      <section className={CARD_CLASS + " p-3"} aria-label="Fila por imóvel">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-semibold text-ink">Fila por imóvel</h2>
+          <span className="text-xs text-ink-muted">{linhasOrdenadas.length} de {dados.linhas.length} imóveis</span>
+        </div>
         <div className="flex flex-wrap gap-2" aria-label="Filtrar por situação">
           {situacoes.map(([valor, rotulo]) => {
             const ativo = (params.situacao ?? null) === valor;
@@ -291,7 +303,7 @@ export function Painel({
           })}
         </div>
 
-        <form method="get" className="mt-4 grid gap-3 lg:grid-cols-[1fr_auto]">
+        <form method="get" className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
           {params.mes && <input type="hidden" name="mes" value={params.mes} />}
           {params.situacao && (
             <input type="hidden" name="situacao" value={params.situacao} />
@@ -315,7 +327,7 @@ export function Painel({
             Buscar
           </button>
 
-          <details open={temFiltroAvancado} className="group lg:col-span-2">
+          <details open={temFiltroAvancado} className="group sm:col-span-2">
             <summary className="flex cursor-pointer list-none items-center gap-2 text-xs font-semibold text-ink-muted hover:text-ink">
               <SlidersHorizontal size={14} aria-hidden="true" />
               Mais filtros
@@ -325,7 +337,7 @@ export function Painel({
                 aria-hidden="true"
               />
             </summary>
-            <div className="mt-3 grid gap-3 border-t border-border pt-3 sm:grid-cols-3">
+            <div className="mt-3 grid gap-3 border-t border-border pt-3 sm:grid-cols-2 xl:grid-cols-4">
               <label>
                 <span className={ROTULO}>Tipo</span>
                 <select
@@ -374,7 +386,7 @@ export function Painel({
                   {[...responsaveis].map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
                 </select>
               </label>
-              <div className="flex items-center gap-3 sm:col-span-3">
+              <div className="flex items-center gap-3 sm:col-span-2 xl:col-span-4">
                 <button type="submit" className={SECONDARY_BUTTON_CLASS}>
                   Aplicar filtros
                 </button>
@@ -448,18 +460,6 @@ export function Painel({
         </details>
       )}
 
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold text-ink">Fila do mês</h2>
-          <p className="text-xs text-ink-muted">
-            Pendências e débitos aparecem primeiro.
-          </p>
-        </div>
-        <span className="text-xs text-ink-muted">
-          {linhasOrdenadas.length} de {dados.linhas.length} imóveis
-        </span>
-      </div>
-
       {linhasOrdenadas.length === 0 ? (
         <div className={`${CARD_CLASS} px-6 py-12 text-center`}>
           <Check size={28} className="mx-auto text-emerald-600" />
@@ -472,9 +472,9 @@ export function Painel({
         </div>
       ) : (
         <>
-          <div className={`${CARD_CLASS} hidden overflow-x-auto md:block`}>
+          <div className={`${CARD_CLASS} hidden overflow-x-auto lg:block`}>
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-border text-xs uppercase tracking-wide text-ink-muted">
+              <thead className="border-b border-border bg-background/70 text-xs font-semibold text-ink-muted">
                 <tr>
                   {perms.operar && (
                     <th className="w-10 px-3 py-3">
@@ -499,7 +499,7 @@ export function Painel({
                       className="hover:bg-background/60"
                     >
                       {perms.operar && (
-                        <td className="px-3 py-4 align-top">
+                        <td className="px-3 py-3 align-top">
                           <input
                             type="checkbox"
                             name="contratos"
@@ -509,7 +509,7 @@ export function Painel({
                           />
                         </td>
                       )}
-                      <td className="max-w-[330px] px-3 py-4 align-top">
+                      <td className="max-w-[330px] px-3 py-3 align-top">
                         <Link
                           href={hrefDetalhe(linha)}
                           scroll={false}
@@ -523,14 +523,14 @@ export function Painel({
                             .join(" · ") || "Sem informações complementares"}
                         </p>
                       </td>
-                      <td className="px-3 py-4 align-top">
+                      <td className="px-3 py-3 align-top">
                         <SituacaoEncargo linha={linha} tipo="condominio" />
                       </td>
-                      <td className="px-3 py-4 align-top">
+                      <td className="px-3 py-3 align-top">
                         <SituacaoEncargo linha={linha} tipo="iptu_tlp" semParcela={!iptuPrevisto} />
                       </td>
-                      <td className="px-3 py-4 align-top"><Saldo linha={linha} disponivel={dados.saldosDisponiveis} /></td>
-                      <td className="px-3 py-4 align-top">
+                      <td className="px-3 py-3 align-top"><Saldo linha={linha} disponivel={dados.saldosDisponiveis} /></td>
+                      <td className="px-3 py-3 align-top">
                         <p className={`mb-2 text-xs ${TOM_ACAO[acao.tom]}`}>
                           {acao.texto}
                         </p>
@@ -557,7 +557,7 @@ export function Painel({
             </table>
           </div>
 
-          <ul className="space-y-3 md:hidden">
+          <ul className="space-y-2 lg:hidden">
             {perms.operar && (
               <li className="flex items-center gap-2 px-1 text-xs text-ink-muted">
                 <SelecionarTodos formId="lote-debitos" /> Selecionar todos
@@ -566,7 +566,7 @@ export function Painel({
             {linhasOrdenadas.map((linha) => {
               const acao = proximaAcao(linha);
               return (
-                <li key={linha.contratoId} className={`${CARD_CLASS} p-4`}>
+                <li key={linha.contratoId} className={CARD_CLASS + " p-3"}>
                   <div className="flex items-start gap-3">
                     {perms.operar && (
                       <input

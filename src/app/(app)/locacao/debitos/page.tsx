@@ -116,22 +116,9 @@ export default async function ControleDebitosPage({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <CabecalhoPagina destaque titulo="Inadimplências" descricao="Conferência mensal de condomínio, IPTU/TLP e acompanhamento das respostas das administradoras." />
-        <details className="group w-full rounded-xl border border-border bg-surface sm:order-3">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-semibold text-brand focus-visible:outline-2 focus-visible:outline-brand">
-            Ferramentas da locação
-            <span className="ml-auto text-xs font-normal text-ink-muted">E-mails · Contas · Administradoras · CSV</span>
-            <ChevronRight size={16} className="shrink-0 transition-transform group-open:rotate-90"/>
-          </summary>
-        <div className="grid gap-2 border-t border-border p-3 sm:grid-cols-2">
-          <Link href="/locacao/emails" className="flex min-h-11 items-center rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink-muted hover:border-brand/30 hover:text-brand">E-mails da Locação</Link>
-          <Link href="/locacao?aba=inadimplencias" className="flex min-h-11 items-center rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink-muted hover:border-brand/30 hover:text-brand">Consultar contas da locação</Link>
-          <Link href="/locacao/debitos/administradoras-sem-resposta" className="flex min-h-11 items-center rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink-muted hover:border-brand/30 hover:text-brand">Administradoras sem resposta recorrente</Link>
-          <Link href="/locacao/debitos/relatorio-administradoras" className="flex min-h-11 items-center rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink-muted hover:border-brand/30 hover:text-brand">Exportar contratos, administradoras e telefones (CSV)</Link>
-        </div>
-        </details>
-        <div className="flex items-center gap-1 rounded-xl border border-border bg-surface p-1">
+      <div className="grid gap-2 xl:grid-cols-[1fr_auto] xl:items-center">
+        <CabecalhoPagina destaque titulo="Inadimplências" descricao="Condomínio e IPTU/TLP por imóvel." />
+        <div className="flex w-fit max-w-full flex-wrap items-center gap-1 rounded-xl border border-border bg-surface px-2 py-1">
           <Link href={mesHref(somarMeses(competencia, -1))} aria-label="Mês anterior" className="rounded-lg p-2 text-ink-muted hover:bg-background">
             <ChevronLeft size={16} />
           </Link>
@@ -147,10 +134,11 @@ export default async function ControleDebitosPage({
         </div>
       </div>
 
-      <nav className="-mx-1 flex gap-1 overflow-x-auto border-b border-border px-1">
+      <nav aria-label="Inadimplências" className="flex flex-wrap gap-x-2 border-b border-border">
         {ABAS.map(([id, rotulo]) => (
           <Link
             key={id}
+            aria-current={aba === id ? "page" : undefined}
             href={hrefPainel({ mes: params.mes }, { aba: id === "painel" ? null : id })}
             className={`whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium ${aba === id ? "border-brand text-brand" : "border-transparent text-ink-muted hover:text-ink"}`}
           >
@@ -193,6 +181,19 @@ export default async function ControleDebitosPage({
           </section>
         </div>
       )}
+
+        <details className="group w-full rounded-xl border border-border bg-surface">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-semibold text-brand focus-visible:outline-2 focus-visible:outline-brand">
+            Consultas e exportação
+            <ChevronRight size={16} className="shrink-0 transition-transform group-open:rotate-90"/>
+          </summary>
+        <div className="grid gap-2 border-t border-border p-3 sm:grid-cols-2">
+          <Link href="/locacao/emails" className="flex min-h-11 items-center rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink-muted hover:border-brand/30 hover:text-brand">E-mails da Locação</Link>
+          <Link href="/locacao?aba=inadimplencias" className="flex min-h-11 items-center rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink-muted hover:border-brand/30 hover:text-brand">Consultar contas da locação</Link>
+          <Link href="/locacao/debitos/administradoras-sem-resposta" className="flex min-h-11 items-center rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink-muted hover:border-brand/30 hover:text-brand">Administradoras sem resposta recorrente</Link>
+          <Link href="/locacao/debitos/relatorio-administradoras" className="flex min-h-11 items-center rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink-muted hover:border-brand/30 hover:text-brand">Exportar contratos, administradoras e telefones (CSV)</Link>
+        </div>
+        </details>
 
       {linhaDetalhe && detalhe && (
         <ModalDetalhe key={linhaDetalhe.contratoId} titulo={linhaDetalhe.imovel} subtitulo={`Conferência de ${rotuloCompetencia(competencia)}`} hrefFechar={hrefPainel(params, {})}>

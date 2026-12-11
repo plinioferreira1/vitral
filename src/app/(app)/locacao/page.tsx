@@ -155,7 +155,7 @@ export default async function LocacaoPage({
         <div className="flex items-center gap-3">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand"><House size={22} aria-hidden="true" /></div>
           <div>
-          <h1 className="text-[28px] font-bold leading-tight tracking-tight text-ink">Locação</h1>
+          <h1 className="text-[28px] font-bold leading-tight tracking-tight text-ink">{aba === "contratos" ? "Contratos de locação" : "Locação"}</h1>
           <p className="mt-1 text-sm text-ink-muted">
             {totalContratosAtivos} contratos ativos · {contasPendentes.length} contas
             pendentes
@@ -171,18 +171,6 @@ export default async function LocacaoPage({
           </Link>
         )}
       </div>
-
-      <details className="group rounded-xl border border-border/60 bg-surface">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm font-semibold text-ink">
-          Ferramentas da locação
-          <span className="ml-auto text-xs font-normal text-ink-muted">E-mails e cálculos</span>
-        </summary>
-        <div className="flex flex-wrap gap-x-6 gap-y-2 border-t border-border px-4 py-3">
-          <Link href="/locacao/emails" className="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline">E-mails da Locação</Link>
-          <Link href="/locacao/multa-juros" className="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline">Multa e juros por atraso</Link>
-          <Link href="/locacao?aba=multa" className="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline">Cálculo de multa rescisória</Link>
-        </div>
-      </details>
 
       {aba === "contratos" ? (
         <div className="space-y-6">
@@ -353,6 +341,18 @@ export default async function LocacaoPage({
       ) : aba === "multa" ? (
         <CalculadoraMultaRescisoria />
       ) : null}
+      <details className="group rounded-xl border border-border/60 bg-surface">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm font-semibold text-ink">
+          Ferramentas da locação
+          <span className="ml-auto text-xs font-normal text-ink-muted">E-mails e cálculos</span>
+        </summary>
+        <div className="flex flex-wrap gap-x-6 gap-y-2 border-t border-border px-4 py-3">
+          <Link href="/locacao/emails" className="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline">E-mails da Locação</Link>
+          <Link href="/locacao/multa-juros" className="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline">Multa e juros por atraso</Link>
+          <Link href="/locacao?aba=multa" className="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline">Cálculo de multa rescisória</Link>
+        </div>
+      </details>
+
     </div>
   );
 }

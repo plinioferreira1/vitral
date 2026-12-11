@@ -9,8 +9,8 @@ import { criarFichaLocacao } from "../actions";
 const campo = `${INPUT_CLASS} mt-1.5 min-h-11 text-base sm:text-sm`;
 
 export default function NovaFichaLocacaoPage() {
-  return <div className="mx-auto w-full min-w-0 space-y-6">
-    <div><VoltarLink href="/locacao/ficha-cadastral" label="Fichas cadastrais" /><CabecalhoPagina titulo="Nova ficha cadastral" descricao="Gere um link individual sem cadastrar o cliente. Ele informa os próprios dados e assina a ficha." /></div>
+  return <div className="mx-auto w-full min-w-0 space-y-4">
+    <div><VoltarLink href="/locacao/ficha-cadastral" label="Fichas cadastrais" /><CabecalhoPagina destaque titulo="Nova ficha cadastral" descricao="Gere um link individual sem cadastrar o cliente. Ele informa os próprios dados e assina a ficha." /></div>
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_260px]">
       <form action={criarFichaLocacao} className={`${CARD_CLASS} space-y-5 p-5 sm:p-6`}>
         <div className="flex items-center gap-3 border-b border-border pb-4"><span className="rounded-lg bg-brand-soft p-2 text-brand"><Link2 size={20} /></span><div><h2 className="font-semibold text-ink">Link para preenchimento</h2><p className="mt-0.5 text-sm text-ink-muted">Você não precisa informar nome nem e-mail para gerar o link.</p></div></div>

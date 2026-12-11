@@ -51,8 +51,8 @@ export default async function CaucoesPage() {
   ]);
 
   return (
-    <div className="w-full min-w-0 space-y-5">
-      <CabecalhoPagina
+    <div className="w-full min-w-0 space-y-4">
+      <CabecalhoPagina destaque
         titulo="Cauções da Locação"
         descricao="Contratos com garantia em caução e valores contratualmente previstos. Conferir depósitos e rendimentos bancários."
         acao={

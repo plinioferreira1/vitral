@@ -18,8 +18,8 @@ export default async function FichasCadastraisLocacaoPage() {
   const concluidas = fichas.filter((f) => f.status === "concluida").length;
   const pendentes = fichas.filter((f) => ["aguardando", "em_preenchimento"].includes(f.status)).length;
   const podeExcluir = !!usuario?.ativo && GESTORES.includes(usuario.nivel_acesso);
-  return <div className="mx-auto w-full min-w-0 space-y-6">
-    <CabecalhoPagina titulo="Fichas cadastrais" descricao="Acompanhe o preenchimento, confira os dados e baixe o PDF assinado das fichas recebidas." />
+  return <div className="mx-auto w-full min-w-0 space-y-4">
+    <CabecalhoPagina destaque titulo="Fichas cadastrais" descricao="Acompanhe o preenchimento, confira os dados e baixe o PDF assinado das fichas recebidas." />
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-4">
       <div><p className="font-semibold text-ink">Link público para todos os interessados</p><p className="mt-1 break-all text-sm text-ink-muted">{siteUrl}/cadastro/locacao</p><p className="mt-1 text-xs text-ink-muted">Locatário e fiadores acessam o mesmo link. Cada pessoa gera sua própria ficha.</p></div>
       <BotaoCopiarLink texto={siteUrl+"/cadastro/locacao"} rotulo="Copiar link público"/>
