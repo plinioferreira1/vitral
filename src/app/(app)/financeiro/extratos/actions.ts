@@ -3,7 +3,7 @@
 import { avisar } from "@/lib/aviso";
 import type { TablesInsert } from "@/lib/database.types";
 import { saldoEmAberto } from "@/lib/financeiro/baixa";
-import { conferirConciliacao, descricaoSugerida, ErroExtrato, lerOFX, triagemConciliacao, type LancamentoAberto } from "@/lib/financeiro/extrato";
+import { conferirConciliacao, descricaoSugerida, ErroExtrato, lerOFX, sugestoesPagos, triagemConciliacao, type LancamentoAberto, type PagoSemExtrato } from "@/lib/financeiro/extrato";
 import { createClient } from "@/lib/supabase/server";
 import { exigirUsuario, GESTORES } from "@/lib/usuario-atual";
 import { revalidatePath } from "next/cache";
@@ -114,6 +114,86 @@ export async function conciliarLinha(fd: FormData) {
   await recalcularStatus(supabase, ids);
   await avisar("sucesso", ids.length > 1 ? `Linha conciliada com ${ids.length} lançamentos.` : "Linha conciliada.");
   revalidarFinanceiro();
+}
+
+/**
+ * Liga a linha a um pagamento/recebimento que já estava lançado e baixado no Vitral (sem extrato).
+ * Não cria nada: a baixa passa a ter a data e a conta do banco, guardando as anteriores para o
+ * "Desfazer" devolver como estava.
+ */
+export async function ligarBaixaExistente(fd: FormData) {
+  const sessao = await exigirUsuario(GESTORES);
+  if (!sessao) return;
+  const supabase = await createClient();
+  const linhaId = texto(fd, "linha_id");
+  const baixaId = texto(fd, "baixa_id");
+  if (!linhaId || !baixaId) {
+    await avisar("erro", "Escolha o pagamento já lançado.");
+    return;
+  }
+  const { data: baixa } = await supabase
+    .from("financeiro_baixas")
+    .select("id, valor, data, conta_bancaria_id, extrato_linha_id, financeiro_lancamentos!inner(tipo, status, tenant_id)")
+    .eq("id", baixaId)
+    .eq("tenant_id", sessao.tenantId)
+    .maybeSingle();
+  const lanc = baixa?.financeiro_lancamentos as { tipo: string; status: string } | null | undefined;
+  if (!baixa || !lanc || baixa.extrato_linha_id || lanc.status === "cancelado") {
+    await avisar("erro", "Este pagamento não está mais disponível. Atualize a tela.");
+    revalidarFinanceiro();
+    return;
+  }
+  const linha = await reservarLinha(supabase, sessao.tenantId, linhaId, sessao.userId);
+  if (!linha) {
+    await avisar("erro", "Esta linha já foi tratada.");
+    revalidarFinanceiro();
+    return;
+  }
+  const tipoLinha = Number(linha.valor) > 0 ? "receita" : "despesa";
+  if (lanc.tipo !== tipoLinha || centavos(baixa.valor) !== Math.abs(centavos(linha.valor))) {
+    await liberarLinha(supabase, linhaId);
+    await avisar("erro", "O valor ou o tipo (receita/despesa) não bate com a linha do extrato.");
+    return;
+  }
+  const { data: ligada, error } = await supabase
+    .from("financeiro_baixas")
+    .update({
+      extrato_linha_id: linha.id,
+      extrato_vinculo_existente: true,
+      extrato_data_anterior: baixa.data,
+      extrato_conta_anterior: baixa.conta_bancaria_id,
+      data: linha.data,
+      conta_bancaria_id: linha.conta_bancaria_id,
+    })
+    .eq("id", baixa.id)
+    .is("extrato_linha_id", null)
+    .select("id");
+  if (error || !ligada?.length) {
+    console.error("Falha ao ligar baixa existente ao extrato:", error);
+    await liberarLinha(supabase, linhaId);
+    await avisar("erro", "Não foi possível ligar este pagamento. Nada foi alterado.");
+    return;
+  }
+  await avisar("sucesso", "Linha conciliada com o pagamento que já estava lançado.");
+  revalidarFinanceiro();
+}
+
+/** Baixas já lançadas e ainda sem extrato, para não deixar criar outro lançamento igual. */
+async function pagosParaTriagem(supabase: Supabase, tenantId: string): Promise<PagoSemExtrato[]> {
+  const desde = new Date(Date.now() - 200 * 864e5).toISOString().slice(0, 10);
+  const { data } = await supabase
+    .from("financeiro_baixas")
+    .select("id, valor, data, financeiro_lancamentos!inner(tipo, descricao, status)")
+    .eq("tenant_id", tenantId)
+    .is("extrato_linha_id", null)
+    .gte("data", desde)
+    .limit(3000);
+  return (data ?? []).flatMap((b) => {
+    const l = b.financeiro_lancamentos as { tipo: string; descricao: string; status: string } | null;
+    return l && l.status !== "cancelado"
+      ? [{ baixaId: b.id, tipo: l.tipo, descricao: l.descricao, pessoa: null, data: b.data, valorCentavos: centavos(b.valor) }]
+      : [];
+  });
 }
 
 async function criarLancamentoDaLinha(
@@ -228,6 +308,11 @@ export async function criarDaLinha(fd: FormData) {
     await avisar("erro",triagem.motivo+". Revise a linha e confirme conscientemente antes de criar outro lançamento.");
     return;
   }
+  const jaPago=sugestoesPagos({data:previa.data,valorCentavos:centavos(previa.valor),descricao:previa.descricao},await pagosParaTriagem(supabase,sessao.tenantId));
+  if(jaPago.length&&texto(fd,"confirmar_criacao")!=="sim"){
+    await avisar("erro","Já existe pagamento lançado com este valor e data próxima. Use \"Já pago no Vitral\" ou confirme antes de criar outro.");
+    return;
+  }
   const linha = await reservarLinha(supabase, sessao.tenantId, linhaId, sessao.userId);
   if (!linha) {
     await avisar("erro", "Esta linha já foi tratada.");
@@ -267,7 +352,7 @@ export async function criarEmLote(fd: FormData) {
   if (!(await empresaValida(supabase,sessao.tenantId,unidadeId))){
     await avisar("erro","Escolha uma empresa válida para os lançamentos.");return;
   }
-  const [categorias,abertos,{data:linhas,error:erroLinhas}]=await Promise.all([
+  const [categorias,abertos,{data:linhas,error:erroLinhas},pagos]=await Promise.all([
     Promise.all(["receita","despesa"].map(async tipo=>{
       const id=texto(fd,"categoria_"+tipo+"_id");
       const cat=await categoriaValida(supabase,sessao.tenantId,id);
@@ -275,7 +360,8 @@ export async function criarEmLote(fd: FormData) {
     })),
     lancamentosParaTriagem(supabase,sessao.tenantId),
     supabase.from("financeiro_extrato_linhas").select("id,data,valor,descricao")
-      .eq("tenant_id",sessao.tenantId).eq("status","pendente").in("id",ids)
+      .eq("tenant_id",sessao.tenantId).eq("status","pendente").in("id",ids),
+    pagosParaTriagem(supabase,sessao.tenantId),
   ]);
   if(!abertos||erroLinhas){
     await avisar("erro","Não foi possível conferir os lançamentos e extratos. Nenhum lançamento foi criado.");return;
@@ -293,6 +379,7 @@ export async function criarEmLote(fd: FormData) {
       data:previa.data,valorCentavos:centavos(previa.valor),descricao:previa.descricao
     },abertos);
     if(triagem.situacao!=="sem_correspondencia"){revisao++;continue;}
+    if(sugestoesPagos({data:previa.data,valorCentavos:centavos(previa.valor),descricao:previa.descricao},pagos).length){revisao++;continue;}
     const linha=await reservarLinha(supabase,sessao.tenantId,id,sessao.userId);
     if(!linha){indisponiveis++;continue;}
     const tipo=Number(linha.valor)>0?"receita":"despesa";
@@ -396,12 +483,36 @@ export async function desfazerLinha(fd: FormData) {
     revalidarFinanceiro();
     return;
   }
-  const { data: baixas } = await supabase.from("financeiro_baixas").select("id, lancamento_id").eq("extrato_linha_id", linha.id);
-  const afetados = [...new Set((baixas ?? []).map((b) => b.lancamento_id))];
-  if (baixas?.length) {
-    const { error } = await supabase.from("financeiro_baixas").delete().eq("extrato_linha_id", linha.id);
+  const { data: baixas } = await supabase
+    .from("financeiro_baixas")
+    .select("id, lancamento_id, data, conta_bancaria_id, extrato_vinculo_existente, extrato_data_anterior, extrato_conta_anterior")
+    .eq("extrato_linha_id", linha.id);
+  // Baixa que já existia antes da conciliação só é desligada (volta a data/conta de antes);
+  // as criadas pela conciliação são apagadas.
+  const existentes = (baixas ?? []).filter((b) => b.extrato_vinculo_existente);
+  const criadas = (baixas ?? []).filter((b) => !b.extrato_vinculo_existente);
+  const afetados = [...new Set(criadas.map((b) => b.lancamento_id))];
+  for (const b of existentes) {
+    const { error } = await supabase
+      .from("financeiro_baixas")
+      .update({
+        extrato_linha_id: null,
+        extrato_vinculo_existente: false,
+        extrato_data_anterior: null,
+        extrato_conta_anterior: null,
+        data: b.extrato_data_anterior ?? b.data,
+        conta_bancaria_id: b.extrato_data_anterior ? b.extrato_conta_anterior : b.conta_bancaria_id,
+      })
+      .eq("id", b.id);
     if (error) {
       await avisar("erro", "Não foi possível desfazer. Nada foi alterado.");
+      return;
+    }
+  }
+  if (criadas.length) {
+    const { error } = await supabase.from("financeiro_baixas").delete().in("id", criadas.map((b) => b.id));
+    if (error) {
+      await avisar("erro", "Não foi possível desfazer. Revise a linha antes de continuar.");
       return;
     }
   }

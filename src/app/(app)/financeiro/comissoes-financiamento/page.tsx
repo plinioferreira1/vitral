@@ -1,3 +1,4 @@
+import { AbasComissoes } from "@/components/financeiro/abas-comissoes";
 import { modalidadeFinanciamento } from "@/lib/processos/modalidade";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -72,6 +73,7 @@ export default async function ComissoesFinanciamentoPage({searchParams}:{searchP
       <CabecalhoPagina titulo="Comissões de Financiamento" descricao="Acompanhe o recebido do banco, a previsão e os repasses do Jefté, Plínio e corretores indicadores." />
       <Link href="/financiamentos?aba=andamento" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2 text-sm font-semibold text-brand">Processos <ArrowUpRight size={16}/></Link>
     </div>
+    <AbasComissoes atual="financiamento" />
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
       <div className={cartao}><p className="text-xs text-ink-muted">Comissões bancárias previstas</p><p className="mt-2 text-lg font-bold tabular-nums text-ink">{dinheiro(totalBanco)}</p><p className="mt-1 text-xs text-ink-muted">{apurar} operação(ões) sem valor informado · NF (14%): {dinheiro(totalNf)}</p></div>
       <div className={cartao}><p className="text-xs text-ink-muted">Comissão líquida após NF</p><p className="mt-2 text-lg font-bold tabular-nums text-ink">{dinheiro(totalLiquido)}</p><p className="mt-1 text-xs text-ink-muted">Banco recebido (bruto): {dinheiro(bancoRecebido)}</p></div>

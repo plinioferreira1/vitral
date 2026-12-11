@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { centavosDe, conferirConciliacao, conferirSaldos, descricaoSugerida, lerExtratoInter, lerExtratoSicoob, lerOFX, sugestoes, triagemConciliacao, type LancamentoAberto } from "./extrato";
+import { centavosDe, conferirConciliacao, conferirSaldos, descricaoSugerida, lerExtratoInter, lerExtratoSicoob, lerOFX, sugestoesPagos, sugestoes, triagemConciliacao, type LancamentoAberto } from "./extrato";
 
 const OFX = `OFXHEADER:100
 <OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><BANKACCTFROM><BANKID>077<ACCTID>20527527</BANKACCTFROM>
@@ -130,5 +130,22 @@ describe("extrato do Sicoob (PDF)", () => {
   });
   it("recusa texto sem período", () => {
     expect(() => lerExtratoSicoob("qualquer coisa")).toThrow();
+  });
+});
+
+describe("pagamentos já lançados (sem extrato)", () => {
+  const pagos = [
+    { baixaId: "b1", tipo: "despesa", descricao: "Diária de Limpeza", pessoa: "Robelha Pereira de Souza", data: "2026-11-11", valorCentavos: 21000 },
+    { baixaId: "b2", tipo: "despesa", descricao: "Diária de Limpeza", pessoa: "Robelha Pereira de Souza", data: "2026-11-18", valorCentavos: 21000 },
+    { baixaId: "b3", tipo: "despesa", descricao: "Outra coisa", pessoa: null, data: "2026-11-10", valorCentavos: 21000 },
+    { baixaId: "b4", tipo: "receita", descricao: "Comissão", pessoa: null, data: "2026-11-10", valorCentavos: 21000 },
+    { baixaId: "b5", tipo: "despesa", descricao: "Diária", pessoa: "Robelha", data: "2026-10-01", valorCentavos: 21000 },
+  ];
+  it("só sugere mesmo sentido e valor, até 20 dias, nome parecido e data mais perto primeiro", () => {
+    const s = sugestoesPagos({ data: "2026-11-17", valorCentavos: -21000, descricao: 'Pix enviado: "Cp :18236120-Robelha Pereira de Souza"' }, pagos);
+    expect(s.map((x) => x.pago.baixaId)).toEqual(["b2", "b1", "b3"]);
+  });
+  it("não sugere valor diferente", () => {
+    expect(sugestoesPagos({ data: "2026-11-17", valorCentavos: -21001, descricao: "x" }, pagos)).toEqual([]);
   });
 });

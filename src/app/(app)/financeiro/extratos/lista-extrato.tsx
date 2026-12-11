@@ -6,8 +6,8 @@ import { BuscaOpcaoFinanceira } from "@/components/financeiro/busca-opcao";
 import { SelecaoPesquisavel } from "@/components/ui/selecao-pesquisavel";
 import { BotaoComConfirmacao } from "@/components/botao-com-confirmacao";
 import { CARD_CLASS, INPUT_CLASS, PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/ui/styles";
-import { descricaoSugerida, sugestoes, triagemConciliacao, type LancamentoAberto } from "@/lib/financeiro/extrato";
-import { conciliarLinha, criarDaLinha, criarEmLote, desfazerLinha, ignorarLinha, transferirDaLinha } from "./actions";
+import { descricaoSugerida, sugestoes, sugestoesPagos, triagemConciliacao, type LancamentoAberto, type PagoSemExtrato } from "@/lib/financeiro/extrato";
+import { conciliarLinha, criarDaLinha, criarEmLote, desfazerLinha, ignorarLinha, ligarBaixaExistente, transferirDaLinha } from "./actions";
 
 export type LinhaTela = {
   id: string;
@@ -26,11 +26,12 @@ const brl = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency"
 const dataBR = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
 const dataLonga = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short" });
 
-type Modo = "conciliar" | "criar" | "transferir" | "ignorar";
+type Modo = "pago" | "conciliar" | "criar" | "transferir" | "ignorar";
 
 export function ListaExtrato({
   linhas,
   abertos,
+  pagos,
   categorias,
   unidades,
   outrasContas,
@@ -38,6 +39,7 @@ export function ListaExtrato({
 }: {
   linhas: LinhaTela[];
   abertos: LancamentoAberto[];
+  pagos: PagoSemExtrato[];
   categorias: Categoria[];
   unidades: Opcao[];
   outrasContas: Opcao[];
@@ -49,7 +51,12 @@ export function ListaExtrato({
   const [filtro, setFiltro] = useState<"todas"|"correspondencia"|"revisar"|"sem_correspondencia">("todas");
   const [confirmouLote, setConfirmouLote] = useState(false);
   const pendentes = status === "pendente";
-  const triagens = useMemo(() => new Map(linhas.map(l => [l.id, triagemConciliacao(l, abertos)])), [linhas, abertos]);
+  // Linha com pagamento já lançado (mesmo valor, data próxima) também vai para revisão, nunca para o lote.
+  const triagens = useMemo(() => new Map(linhas.map(l => {
+    const t = triagemConciliacao(l, abertos);
+    const jaPago = t.situacao === "sem_correspondencia" && sugestoesPagos(l, pagos).length > 0;
+    return [l.id, jaPago ? { situacao: "correspondencia" as const, motivo: "Já pago no Vitral", quantidade: 1 } : t];
+  })), [linhas, abertos, pagos]);
   const elegiveis = linhas.filter(l => l.status === "pendente" && triagens.get(l.id)?.situacao === "sem_correspondencia");
   const visiveis = linhas.filter(l => {
     if (l.status !== status) return false;
@@ -210,6 +217,7 @@ export function ListaExtrato({
                       <Tratar
                         linha={l}
                         abertos={abertos}
+                        pagos={pagos}
                         categorias={categorias}
                         unidades={unidades}
                         outrasContas={outrasContas}
@@ -221,7 +229,7 @@ export function ListaExtrato({
                         <p className="flex-1 text-sm text-ink-muted">
                           {l.status === "ignorado"
                             ? "Esta linha ficou de fora."
-                            : "Desfazer apaga a baixa (ou a transferência) gerada por esta linha; se o lançamento foi criado a partir dela, ele também é apagado."}
+                            : "Desfazer volta a linha para \"a conciliar\": pagamento que já estava lançado só é desligado; baixa, transferência ou lançamento criados por esta linha são apagados."}
                         </p>
                         <BotaoComConfirmacao mensagem="Voltar esta linha para 'a conciliar'?" className={SECONDARY_BUTTON_CLASS}>
                           Desfazer
@@ -242,6 +250,7 @@ export function ListaExtrato({
 function Tratar({
   linha,
   abertos,
+  pagos,
   categorias,
   unidades,
   outrasContas,
@@ -249,6 +258,7 @@ function Tratar({
 }: {
   linha: LinhaTela;
   abertos: LancamentoAberto[];
+  pagos: PagoSemExtrato[];
   categorias: Categoria[];
   unidades: Opcao[];
   outrasContas: Opcao[];
@@ -257,7 +267,18 @@ function Tratar({
   const tipo = linha.valorCentavos > 0 ? "receita" : "despesa";
   const sugeridos = useMemo(() => sugestoes(linha, abertos), [linha, abertos]);
   const triagem = useMemo(() => triagemConciliacao(linha, abertos), [linha, abertos]);
-  const [modo, setModo] = useState<Modo>(sugeridos.length ? "conciliar" : triagem.situacao==="revisar"&&outrasContas.length ? "transferir" : "criar");
+  const pagosSugeridos = useMemo(() => sugestoesPagos(linha, pagos), [linha, pagos]);
+  const [pagoEscolhido, setPagoEscolhido] = useState<string>(pagosSugeridos[0]?.pago.baixaId ?? "");
+  const [buscaPago, setBuscaPago] = useState("");
+  const pagosLista = useMemo(() => {
+    const t = buscaPago.trim().toLowerCase();
+    if (t.length < 2) return pagosSugeridos.map((s) => s.pago);
+    return pagos
+      .filter((p) => p.tipo === tipo && `${p.descricao} ${p.pessoa ?? ""} ${(p.valorCentavos / 100).toFixed(2).replace(".", ",")}`.toLowerCase().includes(t))
+      .slice(0, 15);
+  }, [buscaPago, pagos, pagosSugeridos, tipo]);
+  const pagoOk = pagos.find((p) => p.baixaId === pagoEscolhido)?.valorCentavos === Math.abs(linha.valorCentavos);
+  const [modo, setModo] = useState<Modo>(pagosSugeridos.length ? "pago" : sugeridos.length ? "conciliar" : triagem.situacao==="revisar"&&outrasContas.length ? "transferir" : "criar");
   const [confirmouCriacao, setConfirmouCriacao] = useState(false);
   const [escolhidos, setEscolhidos] = useState<Set<string>>(new Set(sugeridos[0]?.exato ? [sugeridos[0].lancamento.id] : []));
   const [busca, setBusca] = useState("");
@@ -275,6 +296,7 @@ function Tratar({
   const fecha = soma === Math.abs(linha.valorCentavos);
 
   const abas: { valor: Modo; rotulo: string }[] = [
+    { valor: "pago", rotulo: "Já pago no Vitral" },
     { valor: "conciliar", rotulo: "Ligar a lançamento" },
     { valor: "criar", rotulo: "Criar lançamento" },
     ...(outrasContas.length ? [{ valor: "transferir" as Modo, rotulo: "Transferência entre contas" }] : []),
@@ -297,6 +319,41 @@ function Tratar({
           </button>
         ))}
       </div>
+
+      {modo === "pago" && (
+        <form action={async (fd) => { await ligarBaixaExistente(fd); aoConcluir(); }} className="space-y-3">
+          <input type="hidden" name="linha_id" value={linha.id} />
+          <input type="hidden" name="baixa_id" value={pagoEscolhido} />
+          <p className="text-xs text-ink-muted">Pagamentos e recebimentos que já foram lançados e baixados no Vitral, mas ainda não estão ligados ao banco. Ligar não cria nada novo.</p>
+          <input
+            value={buscaPago}
+            onChange={(e) => setBuscaPago(e.target.value)}
+            placeholder="Buscar outro pagamento já lançado por nome ou valor"
+            className={INPUT_CLASS}
+          />
+          {pagosLista.length === 0 ? (
+            <p className="text-sm text-ink-muted">Nenhum pagamento já lançado com este valor perto desta data. Use as outras opções.</p>
+          ) : (
+            <ul className="space-y-1.5">
+              {pagosLista.map((p) => (
+                <li key={p.baixaId}>
+                  <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-border/70 bg-surface px-3 py-2.5">
+                    <input type="radio" name="_pago" checked={pagoEscolhido === p.baixaId} onChange={() => setPagoEscolhido(p.baixaId)} className="mt-0.5 size-5 shrink-0" />
+                    <span className="min-w-0 flex-1 text-sm">
+                      <span className="block break-words text-ink">{p.descricao}{p.pessoa ? ` · ${p.pessoa}` : ""}</span>
+                      <span className="block text-xs text-ink-muted">Baixado em {dataBR(p.data)}{p.valorCentavos !== Math.abs(linha.valorCentavos) && " · valor diferente"}</span>
+                    </span>
+                    <span className={"num shrink-0 text-sm font-semibold "+(p.tipo==="despesa"?"text-rose-700":"text-emerald-700")}>{brl(p.valorCentavos)}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex justify-end">
+            <BotaoEnviar disabled={!pagoOk} className={PRIMARY_BUTTON_CLASS}>Ligar ao banco</BotaoEnviar>
+          </div>
+        </form>
+      )}
 
       {modo === "conciliar" && (
         <form action={async (fd) => { await conciliarLinha(fd); aoConcluir(); }} className="space-y-3">
