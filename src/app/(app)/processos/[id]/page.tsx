@@ -44,20 +44,16 @@ import { FormularioNativo } from "@/components/formulario-nativo";
 import { BotaoEnviar } from "@/components/botao-enviar";
 import { ETAPAS_OPCIONAIS, ehEtapaIntermediaria, mesmaEtapa } from "@/lib/vendas/lembretes";
 import { ModalEdicaoProcesso } from "@/components/modal-edicao-processo";
-import { CertidoesProcesso } from "./certidoes";
 import { ChecklistProcesso } from "./checklist-processo";
 import { opcoesBancos } from "@/lib/processos/bancos";
 import { ComissoesVenda, type RegistroComissao } from "./comissoes-venda";
 
 export default async function ProcessoDetalhePage({
   params,
-  searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ certidoes?: string }>;
 }) {
   const { id } = await params;
-  const abrirCertidoes = (await searchParams).certidoes === "1";
   const supabase = await createClient();
 
   // 1ª rodada: tudo que só depende do id do processo, em paralelo
@@ -180,7 +176,6 @@ export default async function ProcessoDetalhePage({
         { id: "resumo-processo", label: "Resumo" }, { id: "dados-processo", label: "Dados e responsáveis" },
         { id: "prazos-processo", label: "Prazos" }, { id: "etapas-processo", label: "Etapas e checklist" },
         ...(ehFinanciamento ? [{ id: "checklist-processo", label: "Checklist de conformidade" }] : []),
-        ...(!ehFinanciamento && p.categoria === "venda" ? [{ id: "certidoes-processo", label: "Certidões" }] : []),
         { id: "comissao-processo", label: "Comissão" },
         ...(!ehFinanciamento && p.categoria === "venda" ? [{ id: "atualizacoes-corretor", label: "Atualizações ao corretor" }] : []),
         { id: "comunicacao-processo", label: "Comentários internos" },
@@ -840,7 +835,6 @@ export default async function ProcessoDetalhePage({
 
       {ehFinanciamento && <ChecklistProcesso processoId={p.id} />}
 
-      {!ehFinanciamento && p.categoria === "venda" && <CertidoesProcesso processoId={p.id} aberto={abrirCertidoes} />}
 
       {/* Comissão */}
       <details id="comissao-processo" className="scroll-mt-20 group rounded-xl border border-border/70 bg-surface shadow-sm">
