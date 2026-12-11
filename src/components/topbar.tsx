@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { Search, Bell, Calendar, X, AlertTriangle, Clock3, CheckCircle2 } from "lucide-react";
+import { useRef, useState } from "react";
+import { Search, Bell, Calendar, X, AlertTriangle, Clock3, CheckCircle2, Users } from "lucide-react";
 import { BotaoEnviar } from "@/components/botao-enviar";
 import { AvisosDeEntrada, type DemandaEntrada } from "@/components/avisos-de-entrada";
 
@@ -36,24 +36,23 @@ export function TopBar({
   const router = useRouter();
   const [termo, setTermo] = useState("");
   const [notificacoesAbertas, setNotificacoesAbertas] = useState(false);
-  const notificacoesRef = useRef<HTMLDivElement>(null);
+  const notificacoesRef = useRef<HTMLDialogElement>(null);
+  const [filtro, setFiltro] = useState<"todas" | "prazos" | "equipe">("todas");
+  const [resumoSolicitado, setResumoSolicitado] = useState(false);
+  const visiveis = notificacoes.filter(aviso => {
+    const equipe = aviso.href?.startsWith("/demandas/");
+    return filtro === "todas" || (filtro === "equipe" ? equipe : !equipe);
+  });
 
-  useEffect(() => {
-    function fecharAoClicarFora(evento: MouseEvent) {
-      if (!notificacoesRef.current?.contains(evento.target as Node)) {
-        setNotificacoesAbertas(false);
-      }
-    }
-    function fecharComEscape(evento: KeyboardEvent) {
-      if (evento.key === "Escape") setNotificacoesAbertas(false);
-    }
-    document.addEventListener("mousedown", fecharAoClicarFora);
-    document.addEventListener("keydown", fecharComEscape);
-    return () => {
-      document.removeEventListener("mousedown", fecharAoClicarFora);
-      document.removeEventListener("keydown", fecharComEscape);
-    };
-  }, []);
+  function abrirNotificacoes() {
+    notificacoesRef.current?.showModal();
+    setNotificacoesAbertas(true);
+  }
+
+  function fecharNotificacoes() {
+    notificacoesRef.current?.close();
+    setNotificacoesAbertas(false);
+  }
 
   function buscar(e: React.FormEvent) {
     e.preventDefault();
@@ -63,7 +62,7 @@ export function TopBar({
 
   return (
     <div className="flex items-center gap-3">
-      {usuarioId && <AvisosDeEntrada usuarioId={usuarioId} notificacoes={notificacoes} demandas={demandasEntrada}/>}
+      {usuarioId && <AvisosDeEntrada usuarioId={usuarioId} notificacoes={notificacoes} demandas={demandasEntrada} solicitado={resumoSolicitado} aoFechar={() => setResumoSolicitado(false)} />}
       <form onSubmit={buscar} role="search" className="relative min-w-0 flex-1">
         <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted" />
         <input
@@ -76,13 +75,13 @@ export function TopBar({
         />
       </form>
 
-      <div ref={notificacoesRef} className="relative shrink-0">
+      <div className="relative shrink-0">
         <button
           type="button"
           aria-label="Abrir notificações"
           aria-expanded={notificacoesAbertas}
           aria-controls="vitral-notificacoes-painel"
-          onClick={() => setNotificacoesAbertas((abertas) => !abertas)}
+          onClick={abrirNotificacoes}
           className={`relative flex h-11 w-11 items-center justify-center rounded-lg border transition ${
             notificacoesAbertas
               ? "border-brand bg-brand-soft text-brand"
@@ -97,18 +96,26 @@ export function TopBar({
         )}
         </button>
 
-        {notificacoesAbertas && (
-          <div id="vitral-notificacoes-painel" role="region" aria-label="Notificações pendentes" className="fixed inset-x-3 top-[max(4.5rem,env(safe-area-inset-top))] z-50 flex max-h-[calc(100dvh-5.5rem)] flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:max-h-[min(75dvh,560px)] sm:w-[390px]">
+        <dialog
+          ref={notificacoesRef}
+          id="vitral-notificacoes-painel"
+          aria-labelledby="vitral-notificacoes-titulo"
+          onClose={() => setNotificacoesAbertas(Boolean(notificacoesRef.current?.open))}
+          onClick={(evento) => {
+            if (evento.target === evento.currentTarget && evento.clientX < evento.currentTarget.getBoundingClientRect().left) fecharNotificacoes();
+          }}
+          className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-none border-0 border-t-4 border-brand bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/35 open:flex open:flex-col sm:w-[455px]"
+        >
             <div className="flex items-start justify-between gap-2 border-b border-border px-4 py-3.5">
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-ink">Notificações</p>
+                <h2 id="vitral-notificacoes-titulo" className="text-lg font-bold text-ink">Notificações</h2>
                 <p className="text-xs text-ink-muted">Prazos importantes e demandas da equipe</p>
               </div>
               <div className="flex shrink-0 items-center gap-1">
               {totalNotificacoes > 0 && (
                 <form
                   action={limparTodasAction}
-                  onSubmit={() => setNotificacoesAbertas(false)}
+                  onSubmit={fecharNotificacoes}
                 >
                   <BotaoEnviar
                     textoEnviando="Limpando…"
@@ -118,33 +125,42 @@ export function TopBar({
                   </BotaoEnviar>
                 </form>
               )}
-              <button type="button" aria-label="Fechar notificações" onClick={() => setNotificacoesAbertas(false)} className="flex h-11 w-11 items-center justify-center rounded-lg text-ink-muted hover:bg-background"><X size={18} /></button>
+              <button type="button" aria-label="Fechar notificações" onClick={fecharNotificacoes} className="flex h-11 w-11 items-center justify-center rounded-lg text-ink-muted hover:bg-background"><X size={18} /></button>
               </div>
             </div>
 
-            <div className="min-h-0 overflow-y-auto overscroll-contain p-2">
-              {notificacoes.length === 0 ? (
+            <div className="space-y-2 border-b border-border px-4 py-2">
+              <p className="text-xs text-ink-muted"><strong className="text-ink">{totalNotificacoes}</strong> pendentes</p>
+              <div role="group" aria-label="Filtrar notificações" className="flex flex-wrap gap-2">
+                {([{ id: "todas", label: "Todas" }, { id: "prazos", label: "Prazos e avisos" }, { id: "equipe", label: "Equipe" }] as const).map(opcao => (
+                  <button key={opcao.id} type="button" aria-pressed={filtro === opcao.id} onClick={() => setFiltro(opcao.id)} className="min-h-10 rounded-lg border border-border px-3 text-xs font-semibold text-ink-muted hover:bg-background aria-pressed:border-brand aria-pressed:bg-brand-soft aria-pressed:text-brand">{opcao.label}</button>
+                ))}
+              </div>
+            </div>
+            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-4">
+              {visiveis.length === 0 ? (
                 <div className="flex flex-col items-center px-6 py-10 text-center">
                   <span className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
                     <CheckCircle2 size={21} />
                   </span>
-                  <p className="mt-3 text-sm font-medium text-ink">Tudo em dia</p>
-                  <p className="mt-1 text-xs text-ink-muted">Nenhum prazo exige sua atenção agora.</p>
+                  <p className="mt-3 text-sm font-medium text-ink">{notificacoes.length ? "Nenhuma notificação neste filtro" : "Tudo em dia"}</p>
+
                 </div>
               ) : (
-                notificacoes.map((notificacao) => {
+                visiveis.map((notificacao) => {
                   const atrasada = notificacao.tipo === "atrasada";
                   const venceHoje = notificacao.tipo === "hoje";
-                  const Icone = atrasada ? AlertTriangle : Clock3;
+                  const equipe = notificacao.href?.startsWith("/demandas/");
+                  const Icone = equipe ? Users : atrasada ? AlertTriangle : Clock3;
                   return (
                     <Link
                       key={notificacao.id}
                       href={notificacao.href ?? `/processos/${notificacao.processoId}#etapa-${notificacao.id}`}
-                      onClick={() => setNotificacoesAbertas(false)}
-                      className="flex min-h-14 gap-3 rounded-xl p-3 transition hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
+                      onClick={fecharNotificacoes}
+                      className="flex min-h-14 gap-3 rounded-xl border border-border p-3 transition hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
                     >
                       <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-                        atrasada
+                        equipe ? "bg-brand-soft text-brand" : atrasada
                           ? "bg-rose-50 text-rose-600"
                           : venceHoje
                             ? "bg-amber-50 text-amber-700"
@@ -156,7 +172,7 @@ export function TopBar({
                         <span className="block break-words text-sm font-medium text-ink">{notificacao.etapa}</span>
                         <span className="mt-0.5 block break-words text-xs text-ink-muted">{notificacao.contexto}</span>
                         <span className={`mt-1 block text-xs font-medium ${
-                          atrasada ? "text-rose-600" : venceHoje ? "text-amber-700" : "text-sky-700"
+                          equipe ? "text-brand" : atrasada ? "text-rose-600" : venceHoje ? "text-amber-700" : "text-sky-700"
                         }`}>
                           {notificacao.prazo}
                         </span>
@@ -166,8 +182,12 @@ export function TopBar({
                 })
               )}
             </div>
-          </div>
-        )}
+          {usuarioId && (
+            <footer className="border-t border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              <button type="button" className="min-h-11 rounded-lg border border-border px-3 text-xs font-semibold text-brand hover:bg-brand-soft" onClick={() => { fecharNotificacoes(); setResumoSolicitado(true); }}>Resumo do dia</button>
+            </footer>
+          )}
+        </dialog>
       </div>
 
       <div className="hidden shrink-0 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2.5 text-sm text-ink-muted sm:flex">

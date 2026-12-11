@@ -156,7 +156,7 @@ export default async function DemandasPage({searchParams}:{
       </div>
     </div>;
   };
-  return <main className="w-full min-w-0 space-y-5">
+  return <main className="w-full min-w-0 space-y-4">
     <CabecalhoPagina titulo="Central de Demandas"
       descricao="Distribua atividades e acompanhe o andamento de cada colaborador. Todo pedido fica registrado, com responsável e histórico."
       acao={<div className="flex flex-wrap items-center gap-2">
@@ -295,7 +295,7 @@ export default async function DemandasPage({searchParams}:{
           <button type="submit" className={PRIMARY_BUTTON_CLASS}><Plus size={16}/> Criar recorrência</button>
         </div>
       </form>
-      <div className="m-3 space-y-2">
+      <div className="m-3 space-y-2 border-l-2 border-brand/30 pl-2">
         {(rRotinas.data??[]).map(rotina=><div key={rotina.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-3">
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-ink">{rotina.titulo.replaceAll("{{mes_anterior}}","mês anterior")}</p>
