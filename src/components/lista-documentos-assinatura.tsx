@@ -50,15 +50,15 @@ function SelecaoDocumentos({ documentos, acao, pessoaRotulo, novoHref, vazio, ro
   return <form action={acao} onSubmit={(evento) => {
     if (!marcados || !window.confirm(`Excluir ${marcados} documento(s) selecionado(s)? Esta ação não pode ser desfeita.`)) evento.preventDefault();
   }} className="space-y-3">
-    {documentos.length > 0 && <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="relative min-w-0 sm:w-80">
+    {documentos.length > 0 && <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface p-3">
+      <div className="relative w-full min-w-0 sm:w-72">
         <Search size={16} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
         <input type="search" value={termo} onChange={(e) => setTermo(e.target.value)} placeholder={`Pesquisar imóvel ou ${pessoaRotulo.toLocaleLowerCase("pt-BR")}…`} aria-label={`Pesquisar em ${rotuloLista}`} className={`${INPUT_CLASS} pl-9 pr-10`} />
         {termo && <button type="button" onClick={() => setTermo("")} aria-label="Limpar pesquisa" className="absolute right-0 top-1/2 flex h-11 w-10 -translate-y-1/2 items-center justify-center text-ink-muted hover:text-ink"><X size={15} /></button>}
       </div>
-      <div role="group" aria-label="Filtrar por situação" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 sm:pb-0">
+      <div role="group" aria-label="Filtrar por situação" className="flex flex-wrap gap-1.5">
         {FILTROS.map((f) => <button key={f.chave} type="button" aria-pressed={status === f.chave} onClick={() => setStatus(f.chave)}
-          className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border px-3.5 text-sm transition sm:min-h-9 ${status === f.chave ? "border-brand bg-brand text-white" : "border-border/80 bg-surface text-ink-muted hover:bg-background hover:text-ink"}`}>
+          className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border px-3 text-xs font-semibold transition sm:min-h-9 ${status === f.chave ? "border-brand bg-brand-soft text-brand" : "border-border/80 bg-surface text-ink-muted hover:bg-background hover:text-ink"}`}>
           {f.rotulo} <span className="tabular-nums">({contagem[f.chave]})</span>
         </button>)}
       </div>
@@ -90,7 +90,7 @@ function Conteudo({ documentos, visiveis, pessoaRotulo, novoHref, vazio, selecio
       const marcado = selecionados.includes(d.id);
       const selo = <span className={`rounded-full border px-2.5 py-1 text-xs font-medium ${status.classe}`}>{status.rotulo}</span>;
       const editar = d.editarHref && <Link href={d.editarHref} className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-brand hover:underline"><PencilLine size={13} aria-hidden /> Editar<span className="sr-only"> {d.titulo}</span></Link>;
-      return <li key={d.id} className={`flex items-start gap-2 px-3 py-4 sm:items-center sm:gap-3 sm:px-5 ${marcado ? "bg-brand-soft/40" : "hover:bg-background/60"}`}>
+      return <li key={d.id} className={`flex items-start gap-2 px-3 py-2.5 sm:items-center sm:gap-3 sm:px-4 ${marcado ? "bg-brand-soft/40" : "hover:bg-background/60"}`}>
         <label className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center"><input aria-label={`Selecionar documento de ${d.titulo}`} type="checkbox" name="ids" value={d.id} className="h-4 w-4 accent-brand" checked={marcado} disabled={pending} onChange={(e) => setSelecionados((antes) => e.target.checked ? [...antes, d.id] : antes.filter((id) => id !== d.id))} /></label>
         <div className="min-w-0 flex-1"><Link href={d.href} className="inline-flex min-h-11 items-center break-words text-sm font-semibold text-ink hover:text-brand">{d.titulo}</Link>
           <div className={`grid gap-x-8 gap-y-2 ${d.valor ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
@@ -100,7 +100,7 @@ function Conteudo({ documentos, visiveis, pessoaRotulo, novoHref, vazio, selecio
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-3 sm:hidden">{selo}{editar}</div>
         </div>
-        <div className="hidden w-48 shrink-0 flex-col items-end gap-2 sm:flex">{selo}{editar}</div>
+        <div className="hidden w-32 shrink-0 flex-col items-end gap-2 sm:flex lg:w-40">{selo}{editar}</div>
       </li>;
     })}</ul>
   </>;

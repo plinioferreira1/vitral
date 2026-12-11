@@ -37,8 +37,8 @@ export default async function PropostasPage() {
   ];
 
   return (
-    <div className="w-full min-w-0 space-y-6">
-      <CabecalhoPagina
+    <div className="w-full min-w-0 space-y-4">
+      <CabecalhoPagina destaque
         titulo="Propostas de compra"
         descricao="Proposta de compra — envie um link ou assine na hora, durante a visita."
         acao={
@@ -56,11 +56,11 @@ export default async function PropostasPage() {
         </p>
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-3">
             {indicadores.map((i) => (
-              <div key={i.label} className="rounded-xl border border-border bg-surface p-4">
+              <div key={i.label} className="min-w-0 rounded-xl border border-border bg-surface px-3 py-2.5">
                 <p className="text-xs font-medium text-ink-muted">{i.label}</p>
-                <p className={`mt-1 text-2xl font-bold ${i.classe}`}>{i.valor}</p>
+                <p className={`mt-1 text-xl font-bold tabular-nums ${i.classe}`}>{i.valor}</p>
               </div>
             ))}
           </div>
