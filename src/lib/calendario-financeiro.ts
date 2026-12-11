@@ -70,3 +70,11 @@ export function proximoDiaUtilFinanceiro(iso: string): string {
   return atual;
 }
 
+
+/** Último dia útil do mês de uma data AAAA-MM-DD. */
+export function ultimoDiaUtilFinanceiro(iso: string): string {
+  const [ano, mes] = iso.split("-").map(Number);
+  let ultimo = paraISO(new Date(Date.UTC(ano, mes, 0)));
+  while (!ehDiaUtilFinanceiro(ultimo)) ultimo = somarDias(ultimo, -1);
+  return ultimo;
+}
