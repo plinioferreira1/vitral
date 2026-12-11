@@ -53,7 +53,7 @@ export function InicioV08(p:Props) {
     {label:"Despesas em atraso",itens:atrasos,tom:"bg-rose-50 border-rose-200 text-rose-700",href:"/financeiro"},
   ];
   const btn="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-brand/15 bg-surface px-3 py-2 text-xs font-semibold text-brand hover:bg-brand-soft";
-  return <div className="mx-auto w-full min-w-0 max-w-7xl space-y-4">
+  return <div className="mx-2 min-w-0 space-y-4 sm:-mx-2">
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-0"><span className="inline-flex rounded-full bg-brand-soft px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-brand">Início · Visão executiva</span><h1 className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-[28px]">{p.saudacao}, {p.nome}.</h1><p className="text-xs text-ink-muted">Prioridades, compromissos e saúde da operação.</p></div>
       <div className="flex flex-wrap gap-2">
