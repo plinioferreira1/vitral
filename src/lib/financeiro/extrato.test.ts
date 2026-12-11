@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { centavosDe, conferirConciliacao, conferirSaldos, descricaoSugerida, lerExtratoInter, lerOFX, sugestoes, triagemConciliacao, type LancamentoAberto } from "./extrato";
+import { centavosDe, conferirConciliacao, conferirSaldos, descricaoSugerida, lerExtratoInter, lerExtratoSicoob, lerOFX, sugestoes, triagemConciliacao, type LancamentoAberto } from "./extrato";
 
 const OFX = `OFXHEADER:100
 <OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><BANKACCTFROM><BANKID>077<ACCTID>20527527</BANKACCTFROM>
@@ -87,5 +87,48 @@ describe("conciliação", () => {
   it("limpa a descrição sugerida", () => {
     expect(descricaoSugerida('Pix enviado: "Cp :33264668-Gabriel Sousa"')).toBe("Gabriel Sousa (Pix enviado)");
     expect(descricaoSugerida('Pagamento efetuado: "REALMATE TECNOLOGIA LTDA"')).toBe("REALMATE TECNOLOGIA LTDA (Pagamento efetuado)");
+  });
+});
+
+describe("extrato do Sicoob (PDF)", () => {
+  const texto = [
+    "11/12/2026            EXTRATO CONTA CORRENTE         12:54:19",
+    "CONTA: 13.362-0 / EMPRESA FICTICIA LTDA",
+    "PERÍODO: 01/11/2026 - 30/11/2026",
+    "DATA    HISTÓRICO                                       VALOR",
+    "30/11   SALDO DO DIA                                   995,05C",
+    "30/11   TARIFA COBRANÇA                                  4,95D",
+    "        DOC.: 1876004",
+    "03/11   SALDO DO DIA                                 1.000,00C",
+    "03/11   PIX EMIT.OUTRA IF                              200,00D",
+    "        Pix enviado",
+    "        Fulano de Tal",
+    "        ***.111.222-**",
+    "        DOC.: Pix",
+    "\f03/11   CRÉD.LIQ.COBRANÇA                            1.000,00C",
+    "        DOC.: 1837410",
+    "30/10   SALDO BLOQ.ANTERIOR                               0,00*",
+    "30/10   SALDO ANTERIOR                                 200,00C",
+    "                         RESUMO",
+    "(+) SALDO EM CONTA:                                 995,05C",
+  ].join("\n");
+  it("lê os movimentos em ordem cronológica, sem as linhas de saldo", () => {
+    const e = lerExtratoSicoob(texto);
+    expect(e.conta).toBe("13.362-0");
+    expect(e.inicio).toBe("2026-11-01");
+    expect(e.fim).toBe("2026-11-30");
+    expect(e.linhas.map((l) => [l.chave, l.valorCentavos])).toEqual([
+      ["sicoob|2026-11-03|1|100000", 100000],
+      ["sicoob|2026-11-03|2|-20000", -20000],
+      ["sicoob|2026-11-30|1|-495", -495],
+    ]);
+    expect(e.linhas[1].descricao).toBe("PIX EMIT.OUTRA IF · Pix enviado · Fulano de Tal · ***.111.222-**");
+    expect(e.linhas[2].descricao).toBe("TARIFA COBRANÇA · DOC.: 1876004");
+    expect(e.saldoAnterior).toBe(20000);
+    expect(e.saldo?.valorCentavos).toBe(99505);
+    expect(conferirSaldos(e.saldoAnterior!, e.linhas, e.saldo!.valorCentavos)).toBe(true);
+  });
+  it("recusa texto sem período", () => {
+    expect(() => lerExtratoSicoob("qualquer coisa")).toThrow();
   });
 });
