@@ -105,6 +105,8 @@ async function TopBarComDados({ hoje, nivelAcesso }: { hoje: string; nivelAcesso
       );
       return {
         id: etapa.id,
+        origem: "etapa",
+        dataPrevista: etapa.data_prevista!,
         processoId: processo.id,
         etapa: etapa.nome,
         contexto: processo.imoveis?.endereco ?? processo.numero_processo,
@@ -120,6 +122,7 @@ async function TopBarComDados({ hoje, nivelAcesso }: { hoje: string; nivelAcesso
 
   for (const aviso of [...(avisosFerias ?? [])].reverse()) {
     notificacoes.unshift({
+      origem: "ferias",
       id: aviso.id,
       processoId: "",
       etapa: aviso.titulo,
@@ -139,6 +142,7 @@ async function TopBarComDados({ hoje, nivelAcesso }: { hoje: string; nivelAcesso
   });
   for (const l of [...lembretesAbertos].reverse()) {
     notificacoes.unshift({
+      origem: "vendas",
       id: l.id,
       processoId: l.processo_id,
       etapa: l.titulo,
@@ -151,6 +155,7 @@ async function TopBarComDados({ hoje, nivelAcesso }: { hoje: string; nivelAcesso
 
   for (const aviso of [...(demandasNovas ?? [])].reverse()) {
     notificacoes.unshift({
+      origem: "demanda",
       id: aviso.id,
       processoId: "",
       etapa: aviso.titulo,

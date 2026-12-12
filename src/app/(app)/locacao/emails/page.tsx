@@ -19,7 +19,7 @@ export default async function EmailsLocacaoPage() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <CabecalhoPagina titulo="E-mails da Locação" descricao="Mensagens recebidas pelo Zoho Mail, com destaque para respostas às solicitações do VITRAL." />
+        <CabecalhoPagina destaque titulo="E-mails da Locação" descricao="Mensagens recebidas pelo Zoho Mail, com destaque para respostas às solicitações do VITRAL." />
         <Link href="/locacao/debitos?aba=solicitacoes" className="rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink-muted hover:text-ink">
           Solicitações às administradoras
         </Link>

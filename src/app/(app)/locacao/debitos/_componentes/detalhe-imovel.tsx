@@ -8,8 +8,9 @@ import { ROTULO_METODO, ROTULO_STATUS, ROTULO_TIPO, rotuloCompetencia, rotuloAdm
 import { inscricaoParaCopiar } from "@/lib/debitos/tributos";
 import { formatarDataHoraBR } from "@/lib/data-br";
 import type { Tables } from "@/lib/database.types";
-import { removerDebito, salvarVinculoCondominio } from "../actions";
-import type { Administradora, DadosPainel, DetalheContrato, Solicitacao } from "../dados";
+import { acoesDoDebito, ETAPAS_DEBITO, situacaoOperacional } from "@/lib/debitos/fila";
+import { registrarEtapaDebito, removerDebito, salvarVinculoCondominio } from "../actions";
+import type { Administradora, DadosPainel, DetalheContrato, RespostaZoho, Solicitacao } from "../dados";
 import { FormConferencia } from "./form-conferencia";
 import { ROTULO, SeloStatus, dataBR, moeda } from "./ui";
 
@@ -36,14 +37,52 @@ function Conferido({ v }: { v: Tables<"debitos_verificacoes"> | null }) {
   );
 }
 
+const ACAO_ETAPA = {
+  guia_enviada: "Registrar envio da guia",
+  sacra_a_pagar: "Confirmar débito para pagamento pela Sacra",
+  sacra_paga: "Registrar pagamento comprovado da Sacra",
+  boleto_lancado: "Registrar lançamento no boleto",
+  recuperado: "Confirmar recebimento",
+  pago_na_origem: "Confirmar pagamento na origem",
+} as const;
+
+function AcoesDebito({ item }: { item: Tables<"debitos_itens"> }) {
+  return acoesDoDebito(item.situacao, Boolean(item.anexo_caminho)).map(etapa => (
+    <details key={etapa} className="rounded-lg border border-border bg-surface px-3 py-2 text-xs">
+      <summary className="cursor-pointer font-semibold text-brand">{ACAO_ETAPA[etapa]}</summary>
+      <form action={registrarEtapaDebito} className="mt-2 grid gap-2">
+        <input type="hidden" name="item_id" value={item.id} />
+        <input type="hidden" name="etapa" value={etapa} />
+        <label>
+          {etapa === "sacra_a_pagar" ? "Referência da reconsulta de fechamento" :
+           etapa === "sacra_paga" ? "Referência do comprovante de pagamento da Sacra" :
+           etapa === "boleto_lancado" ? "Referência do boleto" :
+           etapa === "recuperado" ? "Referência do comprovante de recebimento" :
+           etapa === "guia_enviada" ? "Referência do envio" : "Referência da confirmação de pagamento na origem"}
+          <input required name="evidencia" maxLength={300} className={INPUT_CLASS} />
+        </label>
+        {etapa === "sacra_a_pagar" && <>
+          <label>Validade da guia anexada<input type="date" required name="validade" className={INPUT_CLASS} /></label>
+          <label className="flex items-center gap-2"><input type="checkbox" required name="sem_protesto" /> Consultei a origem novamente e confirmei que o débito está em aberto e sem protesto.</label>
+        </>}
+        {etapa === "boleto_lancado" && <label>Competência do boleto<input type="month" required name="competencia_boleto" className={INPUT_CLASS} /></label>}
+        <BotaoEnviar textoEnviando="Registrando…" className={SECONDARY_BUTTON_CLASS}>Registrar no histórico</BotaoEnviar>
+      </form>
+    </details>
+  ));
+}
+
 function ListaDebitos({ itens, tipo, podeOperar }: { itens: Tables<"debitos_itens">[]; tipo: TipoVerificacao; podeOperar: boolean }) {
   if (itens.length === 0) return null;
   return (
     <ul className="space-y-2">
-      {itens.map((item) => (
-        <li key={item.id} className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50/50 px-3 py-2 text-sm">
+      {itens.map((item) => {
+        const etapa = situacaoOperacional(item.situacao);
+        const emAberto = !etapa || etapa === "guia_enviada" || etapa === "sacra_a_pagar";
+        return (
+        <li key={item.id} className={"grid gap-2 rounded-lg border px-3 py-2 text-sm " + (emAberto ? "border-rose-200 bg-rose-50/50" : "border-border bg-background")}>
           <div className="min-w-0">
-            <p className="num font-semibold text-rose-800">
+            <p className={"num font-semibold " + (emAberto ? "text-rose-800" : "text-brand")}>
               {moeda(item.valor === null ? null : Number(item.valor))}
               {item.vencimento ? <span className="font-normal text-ink-muted"> · vence em {dataBR(item.vencimento)}</span> : null}
             </p>
@@ -52,7 +91,7 @@ function ListaDebitos({ itens, tipo, podeOperar }: { itens: Tables<"debitos_iten
                 item.referencia ? `${tipo === "iptu_tlp" ? "Exercício" : "Competência"} ${item.referencia}` : null,
                 item.parcela ? `Parcela ${item.parcela}` : null,
                 item.descricao,
-                item.situacao,
+                etapa ? ETAPAS_DEBITO[etapa] : item.situacao,
                 item.observacao,
               ]
                 .filter(Boolean)
@@ -70,7 +109,8 @@ function ListaDebitos({ itens, tipo, podeOperar }: { itens: Tables<"debitos_iten
               )}
             </p>
           </div>
-          {podeOperar && (
+          {podeOperar && <AcoesDebito item={item} />}
+          {podeOperar && !etapa && (
             <form action={removerDebito}>
               <input type="hidden" name="item_id" value={item.id} />
               <button type="submit" className="text-xs text-rose-700 hover:underline">
@@ -79,7 +119,7 @@ function ListaDebitos({ itens, tipo, podeOperar }: { itens: Tables<"debitos_iten
             </form>
           )}
         </li>
-      ))}
+      );})}
     </ul>
   );
 }
@@ -90,6 +130,7 @@ export function DetalheImovel({
   tenantId,
   administradoras,
   solicitacoes,
+  respostasZoho,
   detalhe,
   urlIptu,
   perms,
@@ -99,6 +140,7 @@ export function DetalheImovel({
   tenantId: string;
   administradoras: Administradora[];
   solicitacoes: Solicitacao[];
+  respostasZoho: RespostaZoho[];
   detalhe: DetalheContrato;
   urlIptu: string;
   perms: PermissoesDebitos;
@@ -110,6 +152,7 @@ export function DetalheImovel({
   const itensCond = detalhe.itens.filter((i) => i.verificacao_id === vCond?.id);
   const itensIptu = detalhe.itens.filter((i) => i.verificacao_id === vIptu?.id);
   const solicitacao = vCond?.solicitacao_id ? solicitacoes.find((s) => s.id === vCond.solicitacao_id) : null;
+  const respostas = solicitacao ? respostasZoho.filter(resposta => resposta.solicitacao_id === solicitacao.id) : [];
   const inscricao = inscricaoParaCopiar(linha.inscricao);
   const semCondominio = c.possui_condominio === false;
 
@@ -130,7 +173,7 @@ export function DetalheImovel({
       </div>
 
       {/* ---------------- CONDOMÍNIO ---------------- */}
-      <Bloco titulo="Condomínio" selo={<SeloStatus status={vCond?.status as StatusVerificacao | undefined} completo />}>
+      <Bloco titulo="Condomínio" selo={<SeloStatus status={(vCond?.status === "com_debitos" && !linha.fila.tiposConfirmados.includes("condominio") ? undefined : vCond?.status) as StatusVerificacao | undefined} completo />}>
         <div className="space-y-3">
           {semCondominio ? (
             <p className="text-sm text-ink-muted">Este imóvel está marcado como sem condomínio.</p>
@@ -200,6 +243,14 @@ export function DetalheImovel({
             </p>
           )}
 
+          {solicitacao?.resposta_observacao && <p className="rounded-lg bg-background p-3 text-sm">{solicitacao.resposta_observacao}</p>}
+          {respostas.map(resposta => (
+            <details key={resposta.id} className="rounded-lg border border-border p-3 text-sm">
+              <summary className="cursor-pointer font-semibold">Resposta da administradora · {formatarDataHoraBR(resposta.recebido_em)}</summary>
+              <p className="mt-2 break-words">{resposta.assunto}</p>
+              <p className="mt-1 whitespace-pre-wrap break-words text-ink-muted">{resposta.resumo}</p>
+            </details>
+          ))}
           <ListaDebitos itens={itensCond} tipo="condominio" podeOperar={perms.operar} />
           <Conferido v={vCond} />
           {perms.operar && (
@@ -273,7 +324,7 @@ export function DetalheImovel({
       </Bloco>
 
       {/* ---------------- IPTU/TLP ---------------- */}
-      <Bloco titulo="IPTU/TLP" selo={<SeloStatus status={vIptu?.status as StatusVerificacao | undefined} completo />}>
+      <Bloco titulo="IPTU/TLP" selo={<SeloStatus status={(vIptu?.status === "com_debitos" && !linha.fila.tiposConfirmados.includes("iptu_tlp") ? undefined : vIptu?.status) as StatusVerificacao | undefined} completo />}>
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2 rounded-lg bg-background px-3 py-3 text-sm">
             <div className="mr-auto">
@@ -302,6 +353,19 @@ export function DetalheImovel({
           )}
         </div>
       </Bloco>
+
+      {detalhe.historico.some(h => h.competencia <= competencia && h.id !== vCond?.id && h.id !== vIptu?.id && h.itens.length) && (
+        <Bloco titulo="Débitos do histórico da unidade">
+          <div className="space-y-3">
+            {detalhe.historico.filter(h => h.competencia <= competencia && h.id !== vCond?.id && h.id !== vIptu?.id && h.itens.length).map(h => (
+              <details key={h.id} className="rounded-lg border border-border p-3">
+                <summary className="cursor-pointer text-sm font-semibold">{ROTULO_TIPO[h.tipo as TipoVerificacao]} · {rotuloCompetencia(h.competencia)}</summary>
+                <div className="mt-2"><ListaDebitos itens={h.itens} tipo={h.tipo as TipoVerificacao} podeOperar={perms.operar} /></div>
+              </details>
+            ))}
+          </div>
+        </Bloco>
+      )}
 
       {/* ---------------- HISTÓRICO ---------------- */}
       <Bloco titulo="Histórico de conferências">

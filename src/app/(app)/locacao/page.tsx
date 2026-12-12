@@ -1,26 +1,17 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { alternarTarefaMensal } from "./actions";
+import { carregarVisaoLocacao, VisaoLocacao } from "./visao-locacao";
+import { getUsuarioAtual } from "@/lib/usuario-atual";
+import { comPrazo } from "@/lib/com-prazo";
 import { ListaContratosLocacao } from "@/components/lista-contratos-locacao";
 import { TIPO_CONTA_LABEL } from "@/lib/types";
 import { calcularUrgencia, URGENCIA_COR } from "@/lib/alertas";
-import { CartaoIndicador } from "@/components/cartao-indicador";
 import { CabecalhoSecao } from "@/components/cabecalho-secao";
-import { Clock, CheckCircle2, AlertTriangle, FileText, ListChecks, House, Plus } from "lucide-react";
+import { House, Plus } from "lucide-react";
 import { CalculadoraMultaRescisoria } from "@/components/calculadora-multa-rescisoria";
 import { hojeISO } from "@/lib/data-br";
-import { addMonths, format, parseISO, startOfWeek } from "date-fns";
+import { addMonths, format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { BotaoEnviar } from "@/components/botao-enviar";
-
-function primeiroDiaDoMes(): string {
-  return `${hojeISO().slice(0, 7)}-01`;
-}
-
-function segundaFeiraDaSemana(): string {
-  return format(startOfWeek(parseISO(hojeISO()), { weekStartsOn: 1 }), "yyyy-MM-dd");
-}
-
 type Aba = "resumo" | "contratos" | "inadimplencias" | "multa";
 type Filtro = "mes" | "atrasadas" | "pagas" | undefined;
 
@@ -44,23 +35,20 @@ export default async function LocacaoPage({
       : undefined;
 
   const supabase = await createClient();
-  const competenciaAtual = primeiroDiaDoMes();
-  const competenciaSemanaAtual = segundaFeiraDaSemana();
+  const hojeTarefas = hojeISO();
+  const sessao = aba === "resumo" ? await getUsuarioAtual() : null;
 
-  const mesReferencia = mes ? parseISO(`${mes}-01`) : new Date(`${hojeISO()}T00:00:00`);
+  const mesReferencia = mes && /^\d{4}-(0[1-9]|1[0-2])$/.test(mes) ? parseISO(`${mes}-01`) : new Date(`${hojeISO()}T00:00:00`);
   const inicioMes = format(mesReferencia, "yyyy-MM-01");
   const fimMes = format(addMonths(mesReferencia, 1), "yyyy-MM-01");
-  const mesAnterior = format(addMonths(mesReferencia, -1), "yyyy-MM");
-  const proximoMes = format(addMonths(mesReferencia, 1), "yyyy-MM");
   const mesLabel = format(mesReferencia, "MMMM yyyy", { locale: ptBR });
 
-  // As 5 consultas da tela são independentes — carregam em paralelo.
+  // As fontes independentes carregam em paralelo.
   const [
     { data: contratos },
     { data: contasPendentesRaw },
     { data: contasPagasNoMesRaw },
-    { data: tarefas },
-    { data: tarefasStatus },
+    visao,
   ] = await Promise.all([
     supabase
       .from("contratos_locacao")
@@ -83,14 +71,7 @@ export default async function LocacaoPage({
       .gte("competencia", inicioMes)
       .lt("competencia", fimMes)
       .order("competencia", { ascending: false }),
-    supabase
-      .from("tarefas_mensais")
-      .select("id, nome, regra, ordem, periodicidade")
-      .order("ordem", { ascending: true }),
-    supabase
-      .from("tarefas_mensais_status")
-      .select("id, tarefa_id, competencia, concluida")
-      .in("competencia", [competenciaAtual, competenciaSemanaAtual]),
+    sessao?.user && sessao.usuario?.tenant_id ? comPrazo(carregarVisaoLocacao(supabase, sessao.usuario.tenant_id, sessao.user.id, sessao.usuario.nivel_acesso, hojeTarefas), 8000, null) : null,
   ]);
 
   type ContaLinha = {
@@ -155,7 +136,7 @@ export default async function LocacaoPage({
         <div className="flex items-center gap-3">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand"><House size={22} aria-hidden="true" /></div>
           <div>
-          <h1 className="text-[28px] font-bold leading-tight tracking-tight text-ink">Locação</h1>
+          <h1 className="text-[28px] font-bold leading-tight tracking-tight text-ink">{aba === "contratos" ? "Contratos de locação" : "Locação"}</h1>
           <p className="mt-1 text-sm text-ink-muted">
             {totalContratosAtivos} contratos ativos · {contasPendentes.length} contas
             pendentes
@@ -172,18 +153,6 @@ export default async function LocacaoPage({
         )}
       </div>
 
-      <details className="group rounded-xl border border-border/60 bg-surface">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm font-semibold text-ink">
-          Ferramentas da locação
-          <span className="ml-auto text-xs font-normal text-ink-muted">E-mails e cálculos</span>
-        </summary>
-        <div className="flex flex-wrap gap-x-6 gap-y-2 border-t border-border px-4 py-3">
-          <Link href="/locacao/emails" className="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline">E-mails da Locação</Link>
-          <Link href="/locacao/multa-juros" className="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline">Multa e juros por atraso</Link>
-          <Link href="/locacao?aba=multa" className="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline">Cálculo de multa rescisória</Link>
-        </div>
-      </details>
-
       {aba === "contratos" ? (
         <div className="space-y-6">
           <CabecalhoSecao icon={House} titulo="Contratos ativos" descricao="Imóvel, partes do contrato e contas vencidas em um só lugar." />
@@ -194,104 +163,7 @@ export default async function LocacaoPage({
           </details>}
         </div>
       ) : aba === "resumo" ? (
-        <div className="space-y-6">
-          {/* Visão geral do mês */}
-          <div>
-            <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm font-semibold capitalize text-ink">Visão geral · {mesLabel}</p>
-              <nav aria-label="Navegação entre meses" className="flex flex-wrap gap-1.5">
-                <Link
-                  href={`/locacao?aba=resumo&mes=${mesAnterior}`}
-                  className="rounded-md border border-border px-2.5 py-1 text-xs text-ink-muted hover:bg-surface"
-                >
-                  ← Mês anterior
-                </Link>
-                <Link
-                  href={`/locacao?aba=resumo&mes=${proximoMes}`}
-                  className="rounded-md border border-border px-2.5 py-1 text-xs text-ink-muted hover:bg-surface"
-                >
-                  Próximo mês →
-                </Link>
-              </nav>
-            </div>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <CartaoIndicador compacto
-                icon={Clock}
-                valor={pendentesNoMes.length}
-                label="Contas pendentes no mês"
-                tom="alerta"
-                href={`/locacao?aba=inadimplencias&mes=${format(mesReferencia, "yyyy-MM")}&filtro=mes`}
-              />
-              <CartaoIndicador compacto
-                icon={CheckCircle2}
-                valor={contasPagasNoMes.length}
-                label="Contas pagas no mês"
-                tom="sucesso"
-                href={`/locacao?aba=inadimplencias&mes=${format(mesReferencia, "yyyy-MM")}&filtro=pagas`}
-              />
-              <CartaoIndicador compacto
-                icon={AlertTriangle}
-                valor={atrasadasLista.length}
-                label="Atrasadas (todos os meses)"
-                tom="perigo"
-                href={`/locacao?aba=inadimplencias&mes=${format(mesReferencia, "yyyy-MM")}&filtro=atrasadas`}
-              />
-              <CartaoIndicador compacto
-                icon={FileText}
-                valor={listaContratos.filter((c) => c.ativo).length}
-                label="Contratos ativos"
-                href="/locacao?aba=contratos"
-              />
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-border/60 bg-surface shadow-sm p-5">
-            <CabecalhoSecao icon={ListChecks} titulo="Tarefas do mês" />
-            <div className="space-y-2">
-              {(tarefas ?? []).map((t) => {
-                const competenciaDaTarefa =
-                  t.periodicidade === "semanal" ? competenciaSemanaAtual : competenciaAtual;
-                const statusExistente = (tarefasStatus ?? []).find(
-                  (s) => s.tarefa_id === t.id && s.competencia === competenciaDaTarefa
-                );
-                const concluida = statusExistente?.concluida ?? false;
-                return (
-                  <form key={t.id} action={alternarTarefaMensal}>
-                    <input type="hidden" name="tarefa_id" value={t.id} />
-                    <input type="hidden" name="competencia" value={competenciaDaTarefa} />
-                    <input type="hidden" name="concluida_atual" value={String(concluida)} />
-                    {statusExistente && (
-                      <input type="hidden" name="status_id" value={statusExistente.id} />
-                    )}
-                    <BotaoEnviar className="flex w-full items-center gap-2.5 text-left text-sm">
-                      <span
-                        className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded border ${
-                          concluida ? "border-brand bg-brand text-white" : "border-border-strong bg-surface"
-                        }`}
-                      >
-                        {concluida && (
-                          <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
-                            <path
-                              d="M2 6.5L4.5 9L10 3"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                        )}
-                      </span>
-                      <span className={concluida ? "text-ink-muted line-through" : "text-ink"}>
-                        {t.nome}
-                      </span>
-                      {t.regra && <span className="text-xs text-ink-muted">· {t.regra}</span>}
-                    </BotaoEnviar>
-                  </form>
-                );
-              })}
-            </div>
-          </div>
-        </div>
+        <VisaoLocacao visao={visao?.valor ?? null} ativos={totalContratosAtivos} gestor={["diretor", "gerente"].includes(sessao?.usuario?.nivel_acesso ?? "")} />
       ) : aba === "inadimplencias" ? (
         <div className="space-y-6">
           <div className="rounded-xl border border-border/60 bg-surface shadow-sm p-5">
@@ -353,6 +225,18 @@ export default async function LocacaoPage({
       ) : aba === "multa" ? (
         <CalculadoraMultaRescisoria />
       ) : null}
+      <details className="group rounded-xl border border-border/60 bg-surface">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm font-semibold text-ink">
+          Ferramentas da locação
+          <span className="ml-auto text-xs font-normal text-ink-muted">E-mails e cálculos</span>
+        </summary>
+        <div className="flex flex-wrap gap-x-6 gap-y-2 border-t border-border px-4 py-3">
+          <Link href="/locacao/emails" className="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline">E-mails da Locação</Link>
+          <Link href="/locacao/multa-juros" className="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline">Multa e juros por atraso</Link>
+          <Link href="/locacao?aba=multa" className="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline">Cálculo de multa rescisória</Link>
+        </div>
+      </details>
+
     </div>
   );
 }

@@ -110,8 +110,8 @@ export function competenciaNaPeriodicidade(competencia: string, periodicidadeMes
   return (mes - 1) % n === 0;
 }
 
-/** Meses (1–12) em que há cobrança de IPTU/TLP; no DF, de janeiro a outubro. */
-export const MESES_IPTU_PADRAO = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+/** Meses (1–12) em que há cobrança de IPTU/TLP; por padrão de maio a outubro. */
+export const MESES_IPTU_PADRAO = [5, 6, 7, 8, 9, 10];
 
 /** O IPTU/TLP só é conferido nos meses com cobrança. */
 export function competenciaComIptu(competencia: string, meses: readonly number[] | null | undefined = MESES_IPTU_PADRAO): boolean {

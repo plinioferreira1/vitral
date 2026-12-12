@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { avisar, checar } from "@/lib/aviso";
+import { situacaoOperacional } from "@/lib/debitos/fila";
+import { ultimoDiaUtilFinanceiro } from "@/lib/calendario-financeiro";
 import { hojeISO } from "@/lib/data-br";
 import type { TablesUpdate } from "@/lib/database.types";
 import {
@@ -184,6 +186,13 @@ export async function registrarConferencia(formData: FormData) {
   }
   if (debito.anexo_caminho && !debito.anexo_caminho.startsWith(`${ctx.tenantId}/${contratoId}/`)) debito.anexo_caminho = null;
 
+  if (status === "com_debitos" && debitoPreenchido(debito)) {
+    const ref = debito.referencia ?? "";
+    if (!/^(?:(?:0[1-9]|1[0-2])\/\d{4}|\d{4}-(?:0[1-9]|1[0-2]))$/.test(ref) && !(tipo === "iptu_tlp" && /^\d{4}$/.test(ref))) {
+      await avisar("erro", "Informe a referência como MM/AAAA ou, para IPTU/TLP, o exercício.");
+      return;
+    }
+  }
   const concluida = status === "sem_debitos" || status === "com_debitos" || status === "nao_se_aplica";
   const observacao = textoOuNull(formData, "observacao", 1000);
   const patch: TablesUpdate<"debitos_verificacoes"> = {
@@ -200,7 +209,8 @@ export async function registrarConferencia(formData: FormData) {
       ctx.supabase.from("debitos_itens").insert({ ...debito, tenant_id: ctx.tenantId, verificacao_id: verificacao.id, criado_por: ctx.autor.id, criado_por_nome: ctx.autor.nome }),
       "lançar o débito"
     );
-    if (ok) {
+    if (!ok) return;
+    {
       await registrarEventoDebitos(ctx.supabase, ctx.tenantId, ctx.autor, {
         acao: "debito_cadastrado",
         descricao: `Débito de ${ROTULO_TIPO[tipo]} lançado em ${rotuloCompetencia(competencia)}.`,
@@ -230,6 +240,40 @@ export async function registrarConferencia(formData: FormData) {
   }
   atualizarTelas();
   await avisar("sucesso", `${ROTULO_TIPO[tipo]}: ${ROTULO_STATUS[status].toLowerCase()}.`);
+}
+
+export async function registrarEtapaDebito(formData: FormData) {
+  const ctx = await contexto();
+  if (!ctx) return;
+  const etapa = situacaoOperacional(texto(formData, "etapa", 30));
+  const evidencia = texto(formData, "evidencia", 300);
+  if (!etapa || !evidencia) {
+    await avisar("erro", "Informe a etapa e a referência do registro.");
+    return;
+  }
+  const itemId = texto(formData, "item_id", 40);
+  if (etapa === "sacra_a_pagar") {
+    const { data } = await ctx.supabase.from("debitos_itens")
+      .select("verificacao:debitos_verificacoes!inner(competencia)").eq("id", itemId).maybeSingle();
+    if (!data?.verificacao || hojeISO() < ultimoDiaUtilFinanceiro(data.verificacao.competencia)) {
+      await avisar("erro", "Reconsulte a origem no último dia útil da competência antes de encaminhar o pagamento.");
+      return;
+    }
+  }
+  const { error } = await (ctx.supabase as unknown as SupabaseClient).rpc("debitos_atualizar_fluxo", {
+    p_item: itemId,
+    p_etapa: etapa,
+    p_evidencia: evidencia,
+    p_validade: normalizarData(texto(formData, "validade", 10)),
+    p_competencia_boleto: normalizarCompetencia(formData.get("competencia_boleto")),
+    p_sem_protesto: formData.get("sem_protesto") === "on",
+  });
+  if (error) {
+    await avisar("erro", error.code === "P0001" ? error.message : "Não foi possível registrar a etapa do débito.");
+    return;
+  }
+  atualizarTelas();
+  await avisar("sucesso", "Etapa do débito registrada no histórico.");
 }
 
 export async function removerDebito(formData: FormData) {

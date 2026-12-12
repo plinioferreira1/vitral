@@ -36,9 +36,9 @@ export default async function DetalheCaucao({params}:{params:Promise<{contratoId
   const saida = lista.filter(m=>["utilizacao","devolucao"].includes(m.tipo)).reduce((s,m)=>s+m.valor_centavos,0);
 
   return (
-    <div className="w-full min-w-0 space-y-5">
+    <div className="w-full min-w-0 space-y-4">
       <Link href="/locacao/caucoes" className="text-sm font-medium text-brand hover:underline">← Todas as cauções</Link>
-      <CabecalhoPagina titulo={`Caução · ${contrato.numero}`}
+      <CabecalhoPagina destaque titulo={`Caução · ${contrato.numero}`}
         descricao="Livro de eventos declarados. Registro não comprova crédito bancário, não concilia OFX e não altera lançamentos financeiros." />
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-border bg-surface p-4">

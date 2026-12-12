@@ -184,7 +184,7 @@ export default async function ContratoLocacaoPage({
   const contasComDados = (contasRaw ?? []).filter((cc) => cc.status !== "nao_aplicavel");
 
   return (
-    <div className="mx-auto w-full min-w-0 space-y-6">
+    <div className="mx-auto w-full min-w-0 space-y-4">
       <NavegacaoSecoes secoes={[
         { id: "resumo-contrato", label: "Resumo" }, { id: "contas-contrato", label: "Contas" },
         { id: "condominio-contrato", label: "Condomínio" }, { id: "documentos-contrato", label: "Documentos" }, ...(veEmails === true ? [{ id: "emails-contrato", label: "E-mails" }] : []), { id: "dados-contrato", label: "Dados e responsáveis" },
@@ -193,7 +193,7 @@ export default async function ContratoLocacaoPage({
       <div id="resumo-contrato" className="scroll-mt-20 rounded-2xl border border-border/70 bg-surface p-6 shadow-sm">
         <VoltarLink href="/locacao?aba=contratos" label="Contratos de Locação" />
         <SucessoBanner mostrar={salvo === "1"} texto="Contrato salvo com sucesso." />
-        <CabecalhoPagina titulo={c.imoveis?.endereco ?? c.numero ?? "Sem imóvel definido"} descricao={`Contrato ${c.numero}`} acao={
+        <CabecalhoPagina destaque titulo={c.imoveis?.endereco ?? c.numero ?? "Sem imóvel definido"} descricao={`Contrato ${c.numero}`} acao={
           <div className="flex flex-wrap items-center gap-2">
             {rescisaoAtiva && (
               <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">

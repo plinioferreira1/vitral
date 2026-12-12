@@ -37,8 +37,8 @@ export default async function ComunicadosPage() {
   }));
 
   return (
-    <div className="w-full min-w-0 space-y-5">
-      <CabecalhoPagina
+    <div className="w-full min-w-0 space-y-4">
+      <CabecalhoPagina destaque
         titulo="Comunicados"
         descricao={`Comunicado para inquilinos e proprietários dos contratos ativos. Cada pessoa recebe um e-mail só dela; as respostas chegam em ${RESPONDER_PARA_LOCACAO}.`}
       />

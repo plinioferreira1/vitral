@@ -35,7 +35,7 @@ const CONFIG_PADRAO = {
   dia_geracao: 1,
   periodicidade_condominio_meses: 1,
   periodicidade_iptu_meses: 1,
-  meses_iptu: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+  meses_iptu: [5, 6, 7, 8, 9, 10],
   envio_automatico: false,
   dia_envio: 5,
   email_assunto: null,

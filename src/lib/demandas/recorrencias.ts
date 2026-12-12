@@ -1,3 +1,6 @@
+import { addDays, format, parseISO } from "date-fns";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { proximaOcorrenciaLocacao, type RegraTarefa } from "@/lib/tarefas-recorrentes";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { proximoDiaUtilFinanceiro } from "@/lib/calendario-financeiro";
 
@@ -45,17 +48,41 @@ export async function gerarDemandasRecorrentes():Promise<{geradas:number;falhas:
  let geradas=0,falhas=0;
  for(const rotina of rotinas??[]){
   try{
+   const origem = rotina.periodicidade === "locacao"
+     ? await (db as unknown as SupabaseClient).from("tarefas_mensais").select("id,nome,tipo_regra,dia_fixo,periodicidade")
+       .eq("tenant_id", rotina.tenant_id).eq("recorrencia_demanda_id", rotina.id).maybeSingle()
+     : null;
+   if (origem && (origem.error || !origem.data)) throw new Error("Rotina de Locação sem vínculo");
+   const regra = origem?.data as RegraTarefa | undefined;
    let data=rotina.proxima_data;
    // No máximo 14 ocorrências por execução por rotina; não criar backlog ilimitado.
    for(let i=0;i<14&&data<=hoje;i++){
+    const ocorrencia = regra ? proximaOcorrenciaLocacao(regra, data) : null;
+    if (regra && !ocorrencia) throw new Error("Não foi possível calcular a ocorrência");
+    if (ocorrencia) {
+      data = format(ocorrencia.data, "yyyy-MM-dd");
+      if (data > hoje) break;
+      const { data: anterior, error: falha } = await db.from("tarefas_mensais_status").select("concluida")
+        .eq("tarefa_id", regra!.id).eq("competencia", ocorrencia.competencia).maybeSingle();
+      if (falha) throw falha;
+      if (anterior?.concluida) {
+        data = format(addDays(parseISO(data), 1), "yyyy-MM-dd");
+        continue;
+      }
+    }
     const {error:insertError}=await db.from("demandas").insert({
       tenant_id:rotina.tenant_id,solicitante_id:rotina.solicitante_id,
-      responsavel_id:rotina.responsavel_id,titulo:tituloDaRecorrencia(rotina.titulo,data),descricao:rotina.descricao,
+      responsavel_id:rotina.responsavel_id,titulo:tituloDaRecorrencia(regra?.nome ?? rotina.titulo,data),descricao:rotina.descricao,
       prioridade:rotina.prioridade,prazo:data,recorrencia_id:rotina.id,recorrencia_data:data,categoria_id:rotina.categoria_id,
     });
     if(insertError&&insertError.code!=="23505")throw new Error("Não foi possível gerar recorrência");
     if(!insertError)geradas++;
-    data=proximoVencimento(data,rotina.periodicidade,rotina.dia_base);
+    data=regra ? format(addDays(parseISO(data), 1), "yyyy-MM-dd") : proximoVencimento(data,rotina.periodicidade,rotina.dia_base);
+   }
+   if (regra) {
+     const proxima = proximaOcorrenciaLocacao(regra, data);
+     if (!proxima) throw new Error("Rotina sem próxima ocorrência");
+     data = format(proxima.data, "yyyy-MM-dd");
    }
    const {error:erroUpdate}=await db.from("demandas_recorrencias").update({proxima_data:data,atualizada_em:new Date().toISOString()})
     .eq("id",rotina.id).eq("tenant_id",rotina.tenant_id).eq("proxima_data",rotina.proxima_data);

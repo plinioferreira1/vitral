@@ -91,17 +91,14 @@ describe("navegação por acesso", () => {
     expect(hrefs).toContain("/financiamentos?aba=custas");
     expect(hrefs).toContain("/cartorio");
   });
-  it("organiza Locação por operação, documentos e comunicação preservando permissões", () => {
+  it("agrupa acessos secundários de Locação preservando permissões", () => {
     const menu = montarMenu(gestor);
     const locacao = menu.find(item => item.label === "Locação");
     expect(locacao && "children" in locacao).toBe(true);
     if (!locacao || !("children" in locacao)) return;
-    const documentos = locacao.children.find(item => item.label === "Documentos e cadastros");
-    const comunicacao = locacao.children.find(item => item.label === "Comunicação");
-    expect(documentos && "children" in documentos ? documentos.children.map(item => item.href) : [])
-      .toEqual(["/locacao/documentos", "/locacao/ficha-cadastral", "/locacao/contratos"]);
-    expect(comunicacao && "children" in comunicacao ? comunicacao.children.map(item => item.href) : [])
-      .toEqual(["/locacao/emails", "/locacao/comunicados"]);
+    const mais = locacao.children.find(item => item.label === "Mais da Locação");
+    expect(mais && "children" in mais ? mais.children.map(item => item.href) : [])
+      .toEqual(["/locacao/documentos", "/locacao/ficha-cadastral", "/locacao/contratos", "/locacao/emails", "/locacao/comunicados"]);
     expect(destinos([locacao])).toContain("/locacao/debitos");
     const semGestao = montarMenu({ ...gestor, podeConfigurar: false, nivelComAcessoTotal: false });
     const destinosRestritos = destinos(semGestao);

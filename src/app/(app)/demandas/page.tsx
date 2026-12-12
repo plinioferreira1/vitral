@@ -35,6 +35,7 @@ export default async function DemandasPage({searchParams}:{
   const sp=await searchParams;
   const modo=sp.modo==="lista"?"lista":"kanban";
   const supabase=await createClient();
+  const agora=hojeSP();
   const [rDemandas,rAvisos,rEquipe,rRotinas,rCategorias]=await Promise.all([
     supabase.from("demandas")
       .select("id,titulo,descricao,status,prioridade,prazo,responsavel_id,solicitante_id,criada_em,concluida_em,categoria_id")
@@ -65,7 +66,6 @@ export default async function DemandasPage({searchParams}:{
   const nomesCategoria=new Map(categorias.map(c=>[c.id,c.nome]));
   const categoriaFiltro=categorias.some(c=>c.id===sp.categoria)?sp.categoria??"":"";
   const nomes=new Map(equipe.map(u=>[u.id,u.nome]));
-  const agora=hojeSP();
   const buscar=(sp.q??"").trim().toLocaleLowerCase("pt-BR");
   const statusValido=sp.status==="todas"?"todas":Object.prototype.hasOwnProperty.call(LABEL,sp.status??"") ? sp.status! : "";
   const escopo=sp.escopo==="minhas"||!gestor?"minhas":"todas";
@@ -174,6 +174,7 @@ export default async function DemandasPage({searchParams}:{
         <p className={`mt-2 text-2xl font-bold tabular-nums ${cor}`}>{n}</p>
       </div>)}
     </div>
+
 
     <NotificacoesPush/>
 
@@ -299,7 +300,7 @@ export default async function DemandasPage({searchParams}:{
         {(rRotinas.data??[]).map(rotina=><div key={rotina.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-3">
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-ink">{rotina.titulo.replaceAll("{{mes_anterior}}","mês anterior")}</p>
-            <p className="mt-1 text-xs text-ink-muted">{nomes.get(rotina.responsavel_id)??"Colaborador"} · {nomesCategoria.get(rotina.categoria_id??"")??"Sem categoria"} · {rotina.periodicidade==="mensal_primeiro_dia_util"?"Primeiro dia útil mensal":rotina.periodicidade} · Próxima: {fmt(rotina.proxima_data)}</p>
+            <p className="mt-1 text-xs text-ink-muted">{nomes.get(rotina.responsavel_id)??"Colaborador"} · {nomesCategoria.get(rotina.categoria_id??"")??"Sem categoria"} · {rotina.periodicidade==="mensal_primeiro_dia_util"?"Primeiro dia útil mensal":rotina.periodicidade==="locacao"?"Rotina de Locação":rotina.periodicidade} · Próxima: {fmt(rotina.proxima_data)}</p>
           </div>
           <form action={alternarRecorrenciaDemanda}>
             <input type="hidden" name="recorrencia_id" value={rotina.id}/>

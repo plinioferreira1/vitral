@@ -43,7 +43,7 @@ const daLista = <T extends string>(lista: readonly T[], valor: string | undefine
 export default async function ControleDebitosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ aba?: string; mes?: string; q?: string; situacao?: string; tipo?: string; adm?: string; metodo?: string; detalhe?: string }>;
+  searchParams: Promise<{ aba?: string; mes?: string; q?: string; situacao?: string; tipo?: string; adm?: string; metodo?: string; detalhe?: string; responsavel?: string }>;
 }) {
   const sp = await searchParams;
   const { user, usuario } = await getUsuarioAtual();
@@ -79,22 +79,34 @@ export default async function ControleDebitosPage({
     administradoraId: sp.adm === "sem" || dados.administradoras.some((a) => a.id === sp.adm) ? sp.adm : null,
     metodo: daLista(METODOS_CONSULTA, sp.metodo),
   };
+  const visao = daLista(["confirmado", "conferir", "recuperar", "em_dia"] as const, sp.situacao);
+  const responsavel = sp.responsavel && dados.linhas.some(l => l.contrato.responsavel_id === sp.responsavel) ? sp.responsavel : undefined;
   const params: Record<string, string | undefined> = {
     aba: aba === "painel" ? undefined : aba,
     mes: competencia === atual ? undefined : competencia.slice(0, 7),
     q: filtros.q,
-    situacao: filtros.situacao ?? undefined,
+    situacao: visao ?? filtros.situacao ?? undefined,
+    responsavel,
     tipo: filtros.tipo ?? undefined,
     adm: filtros.administradoraId ?? undefined,
     metodo: filtros.metodo ?? undefined,
   };
-  const idsFiltrados = new Set(filtrarLinhas(dados.linhas, filtros).map((l) => l.contratoId));
-  const linhasFiltradas = dados.linhas.filter((l) => idsFiltrados.has(l.contratoId));
+  const idsFiltrados = new Set(filtrarLinhas(dados.linhas, { ...filtros, tipo: visao ? null : filtros.tipo }).map((l) => l.contratoId));
+  const linhasFiltradas = dados.linhas.filter(l => {
+    if (!idsFiltrados.has(l.contratoId)) return false;
+    if (responsavel && l.contrato.responsavel_id !== responsavel) return false;
+    const tipo = filtros.tipo;
+    if (visao === "confirmado") return tipo ? l.fila.tiposConfirmados.includes(tipo) : l.fila.confirmado;
+    if (visao === "conferir") return tipo ? l.fila.tiposPendentes.includes(tipo) : l.fila.pendente;
+    if (visao === "recuperar") return l.fila.recuperar.some(p => !tipo || p.tipo === tipo);
+    if (visao === "em_dia") return l.fila.emDia;
+    return true;
+  });
 
   const linhaDetalhe = sp.detalhe ? dados.linhas.find((l) => l.contratoId === sp.detalhe) : undefined;
   const [detalhe, eventosRecentes] = await Promise.all([
     linhaDetalhe
-      ? carregarDetalhe(supabase, linhaDetalhe.contratoId, [linhaDetalhe.verificacaoCondominio?.id, linhaDetalhe.verificacaoIptu?.id].filter(Boolean) as string[])
+      ? carregarDetalhe(supabase, linhaDetalhe.contratosHistoricos, [linhaDetalhe.verificacaoCondominio?.id, linhaDetalhe.verificacaoIptu?.id].filter(Boolean) as string[])
       : Promise.resolve(null),
     aba === "ajustes" ? supabase.from("debitos_eventos").select("*").order("criado_em", { ascending: false }).limit(40) : Promise.resolve({ data: [] }),
   ]);
@@ -104,22 +116,9 @@ export default async function ControleDebitosPage({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <CabecalhoPagina titulo="Inadimplências" descricao="Conferência mensal de condomínio, IPTU/TLP e acompanhamento das respostas das administradoras." />
-        <details className="group w-full rounded-xl border border-border bg-surface sm:order-3">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-semibold text-brand focus-visible:outline-2 focus-visible:outline-brand">
-            Ferramentas da locação
-            <span className="ml-auto text-xs font-normal text-ink-muted">E-mails · Contas · Administradoras · CSV</span>
-            <ChevronRight size={16} className="shrink-0 transition-transform group-open:rotate-90"/>
-          </summary>
-        <div className="grid gap-2 border-t border-border p-3 sm:grid-cols-2">
-          <Link href="/locacao/emails" className="flex min-h-11 items-center rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink-muted hover:border-brand/30 hover:text-brand">E-mails da Locação</Link>
-          <Link href="/locacao?aba=inadimplencias" className="flex min-h-11 items-center rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink-muted hover:border-brand/30 hover:text-brand">Consultar contas da locação</Link>
-          <Link href="/locacao/debitos/administradoras-sem-resposta" className="flex min-h-11 items-center rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink-muted hover:border-brand/30 hover:text-brand">Administradoras sem resposta recorrente</Link>
-          <Link href="/locacao/debitos/relatorio-administradoras" className="flex min-h-11 items-center rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink-muted hover:border-brand/30 hover:text-brand">Exportar contratos, administradoras e telefones (CSV)</Link>
-        </div>
-        </details>
-        <div className="flex items-center gap-1 rounded-xl border border-border bg-surface p-1">
+      <div className="grid gap-2 xl:grid-cols-[1fr_auto] xl:items-center">
+        <CabecalhoPagina destaque titulo="Inadimplências" descricao="Condomínio e IPTU/TLP por imóvel." />
+        <div className="flex w-fit max-w-full flex-wrap items-center gap-1 rounded-xl border border-border bg-surface px-2 py-1">
           <Link href={mesHref(somarMeses(competencia, -1))} aria-label="Mês anterior" className="rounded-lg p-2 text-ink-muted hover:bg-background">
             <ChevronLeft size={16} />
           </Link>
@@ -135,10 +134,11 @@ export default async function ControleDebitosPage({
         </div>
       </div>
 
-      <nav className="-mx-1 flex gap-1 overflow-x-auto border-b border-border px-1">
+      <nav aria-label="Inadimplências" className="flex flex-wrap gap-x-2 border-b border-border">
         {ABAS.map(([id, rotulo]) => (
           <Link
             key={id}
+            aria-current={aba === id ? "page" : undefined}
             href={hrefPainel({ mes: params.mes }, { aba: id === "painel" ? null : id })}
             className={`whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium ${aba === id ? "border-brand text-brand" : "border-transparent text-ink-muted hover:text-ink"}`}
           >
@@ -182,6 +182,19 @@ export default async function ControleDebitosPage({
         </div>
       )}
 
+        <details className="group w-full rounded-xl border border-border bg-surface">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-semibold text-brand focus-visible:outline-2 focus-visible:outline-brand">
+            Consultas e exportação
+            <ChevronRight size={16} className="shrink-0 transition-transform group-open:rotate-90"/>
+          </summary>
+        <div className="grid gap-2 border-t border-border p-3 sm:grid-cols-2">
+          <Link href="/locacao/emails" className="flex min-h-11 items-center rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink-muted hover:border-brand/30 hover:text-brand">E-mails da Locação</Link>
+          <Link href="/locacao?aba=inadimplencias" className="flex min-h-11 items-center rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink-muted hover:border-brand/30 hover:text-brand">Consultar contas da locação</Link>
+          <Link href="/locacao/debitos/administradoras-sem-resposta" className="flex min-h-11 items-center rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink-muted hover:border-brand/30 hover:text-brand">Administradoras sem resposta recorrente</Link>
+          <Link href="/locacao/debitos/relatorio-administradoras" className="flex min-h-11 items-center rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink-muted hover:border-brand/30 hover:text-brand">Exportar contratos, administradoras e telefones (CSV)</Link>
+        </div>
+        </details>
+
       {linhaDetalhe && detalhe && (
         <ModalDetalhe key={linhaDetalhe.contratoId} titulo={linhaDetalhe.imovel} subtitulo={`Conferência de ${rotuloCompetencia(competencia)}`} hrefFechar={hrefPainel(params, {})}>
           <DetalheImovel
@@ -190,6 +203,7 @@ export default async function ControleDebitosPage({
             tenantId={tenantId}
             administradoras={dados.administradoras}
             solicitacoes={dados.solicitacoes}
+            respostasZoho={dados.respostasZoho}
             detalhe={detalhe}
             urlIptu={urlIptu}
             perms={perms}

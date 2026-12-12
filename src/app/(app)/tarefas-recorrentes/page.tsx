@@ -1,3 +1,5 @@
+import Link from "next/link";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
 import { ContextoConfiguracao } from "@/components/contexto-configuracao";
 import { createClient } from "@/lib/supabase/server";
@@ -5,6 +7,7 @@ import {
   adicionarTarefaRecorrente,
   editarTarefaRecorrente,
   removerTarefaRecorrente,
+  vincularRotinaLocacao,
 } from "./actions";
 import { BotaoEnviar } from "@/components/botao-enviar";
 
@@ -32,14 +35,18 @@ export default async function TarefasRecorrentesPage() {
     .select("id, nome, regra, tipo_regra, dia_fixo, periodicidade, ordem")
     .order("ordem", { ascending: true });
 
+  const [{ data: equipe }, { data: vinculos, error: erroVinculos }] = await Promise.all([
+    supabase.from("usuarios").select("id,nome").eq("ativo", true).order("nome"),
+    (supabase as unknown as SupabaseClient).from("tarefas_mensais")
+      .select("id,recorrencia_demanda_id").not("recorrencia_demanda_id", "is", null),
+  ]);
+  const vinculadas = new Set((vinculos ?? []).map(v => v.id));
   const rows = (tarefas ?? []) as TarefaRow[];
 
   return (
     <div className="mx-auto w-full min-w-0 space-y-6">
       <ContextoConfiguracao />
-      <CabecalhoPagina titulo="Rotinas de locação" descricao={<> Aparecem na aba Resumo de Locação e no Calendário, recalculadas automaticamente todo
-          mês — não precisa recadastrar.
-         </>} />
+      <CabecalhoPagina titulo="Rotinas de locação" descricao="Defina o responsável para que as ocorrências sejam distribuídas na fila normal de Demandas." />
 
       <form
         action={adicionarTarefaRecorrente}
@@ -102,7 +109,7 @@ export default async function TarefasRecorrentesPage() {
                         </BotaoEnviar>
                       </form>
                     </details>
-                    <form action={removerTarefaRecorrente}>
+                    {!vinculadas.has(t.id) && <form action={removerTarefaRecorrente}>
                       <input type="hidden" name="id" value={t.id} />
                       <BotaoEnviar
                         aria-label={`Remover ${t.nome}`}
@@ -110,9 +117,20 @@ export default async function TarefasRecorrentesPage() {
                       >
                         🗑
                       </BotaoEnviar>
-                    </form>
+                    </form>}
                   </div>
                 </div>
+                {vinculadas.has(t.id) ? <Link href="/demandas" className="mt-2 inline-flex text-xs font-semibold text-brand">Vinculada a Demandas ↗</Link> :
+                  !erroVinculos && <form action={vincularRotinaLocacao} className="mt-2 flex flex-wrap items-end gap-2">
+                    <input type="hidden" name="id" value={t.id} />
+                    <label className="grid gap-1 text-xs text-ink-muted">Responsável pela rotina
+                      <select required name="responsavel_id" defaultValue="" className="min-h-11 rounded-lg border border-border bg-surface px-2 text-sm">
+                        <option value="">Selecione</option>
+                        {(equipe ?? []).map(u => <option key={u.id} value={u.id}>{u.nome}</option>)}
+                      </select>
+                    </label>
+                    <BotaoEnviar textoEnviando="Vinculando…" className="min-h-11 rounded-lg border border-border px-3 text-xs font-semibold text-brand">Incluir em Demandas</BotaoEnviar>
+                  </form>}
               </li>
             ))}
           </ul>

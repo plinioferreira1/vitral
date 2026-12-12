@@ -96,8 +96,8 @@ export default async function ContratosLocacaoPage() {
   });
 
   return (
-    <div className="w-full min-w-0 space-y-5">
-      <CabecalhoPagina
+    <div className="w-full min-w-0 space-y-4">
+      <CabecalhoPagina destaque
         titulo="Gerar contratos de locação"
         descricao="Contrato de locação residencial (fiador, Seguro Fiança, Garantia Investe ou Título de Capitalização) e contrato de prestação de serviços com o proprietário, nas minutas da Sacra. Os dados vêm da ficha cadastral e do contrato cadastrado; confira tudo antes de gerar. O PDF sai pronto para subir no CredSign. Nada digitado aqui é gravado — inclusive os dados bancários dos beneficiários."
       />
