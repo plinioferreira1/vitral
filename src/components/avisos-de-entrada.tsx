@@ -15,17 +15,17 @@ const estilos={
  urgente:"bg-rose-100 text-rose-800",alta:"bg-orange-100 text-orange-800",
  normal:"bg-sky-100 text-sky-800",baixa:"bg-slate-100 text-slate-700",
 };
-export function AvisosDeEntrada({usuarioId,notificacoes,demandas,solicitado=false,aoFechar}:{
- usuarioId:string;notificacoes:AvisoEntrada[];demandas:DemandaEntrada[];solicitado?:boolean;aoFechar?:()=>void;
+export function AvisosDeEntrada({usuarioId,notificacoes,demandas,solicitado=false,suspenso=false,aoFechar}:{
+ usuarioId:string;notificacoes:AvisoEntrada[];demandas:DemandaEntrada[];solicitado?:boolean;suspenso?:boolean;aoFechar?:()=>void;
 }){
  const [aberto,setAberto]=useState(false);
  const dia=hojeBR();
  // Uma vez por dia por pessoa (neste navegador): na primeira tela aberta do dia.
  // Fica marcado assim que aparece, para não voltar em outra aba, ao recarregar
  // ou quando chega um aviso novo — esses ficam no sino.
- const chave="vitral-avisos-inicio:"+usuarioId;
+ const chave="vitral-resumo-do-dia:"+usuarioId;
  useEffect(()=>{
-  if(!notificacoes.length&&!demandas.length)return;
+  if(suspenso || solicitado)return;
   let jaViuHoje=false;
   try{jaViuHoje=localStorage.getItem(chave)===dia;}catch{jaViuHoje=false;}
   if(jaViuHoje)return;
@@ -34,8 +34,8 @@ export function AvisosDeEntrada({usuarioId,notificacoes,demandas,solicitado=fals
    try{localStorage.setItem(chave,dia);}catch{}
   },400);
   return ()=>window.clearTimeout(t);
- },[chave,dia,notificacoes.length,demandas.length]);
- const visivel=aberto||solicitado;
+ },[chave,dia,suspenso,solicitado]);
+ const visivel=!suspenso&&(aberto||solicitado);
  const fechar=()=>{setAberto(false);aoFechar?.();};
  useEffect(()=>{
   if(!visivel)return;

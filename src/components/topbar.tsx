@@ -5,10 +5,13 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Search, Bell, Calendar, X, AlertTriangle, Clock3, CheckCircle2, Users } from "lucide-react";
 import { BotaoEnviar } from "@/components/botao-enviar";
+import { confirmarNotificacao } from "@/app/(app)/notificacoes/actions";
 import { AvisosDeEntrada, type DemandaEntrada } from "@/components/avisos-de-entrada";
 
 export interface NotificacaoTopBar {
   id: string;
+  origem: "etapa" | "ferias" | "vendas" | "demanda";
+  dataPrevista?: string;
   processoId: string;
   etapa: string;
   contexto: string;
@@ -62,7 +65,7 @@ export function TopBar({
 
   return (
     <div className="flex items-center gap-3">
-      {usuarioId && <AvisosDeEntrada usuarioId={usuarioId} notificacoes={notificacoes} demandas={demandasEntrada} solicitado={resumoSolicitado} aoFechar={() => setResumoSolicitado(false)} />}
+      {usuarioId && <AvisosDeEntrada usuarioId={usuarioId} notificacoes={notificacoes} demandas={demandasEntrada} solicitado={resumoSolicitado} suspenso={notificacoesAbertas} aoFechar={() => setResumoSolicitado(false)} />}
       <form onSubmit={buscar} role="search" className="relative min-w-0 flex-1">
         <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted" />
         <input
@@ -153,11 +156,11 @@ export function TopBar({
                   const equipe = notificacao.href?.startsWith("/demandas/");
                   const Icone = equipe ? Users : atrasada ? AlertTriangle : Clock3;
                   return (
+                    <div key={notificacao.origem + ":" + notificacao.id} className="flex min-w-0 items-center rounded-xl border border-border">
                     <Link
-                      key={notificacao.id}
                       href={notificacao.href ?? `/processos/${notificacao.processoId}#etapa-${notificacao.id}`}
                       onClick={fecharNotificacoes}
-                      className="flex min-h-14 gap-3 rounded-xl border border-border p-3 transition hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
+                      className="flex min-h-14 min-w-0 flex-1 gap-3 rounded-xl p-3 transition hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
                     >
                       <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
                         equipe ? "bg-brand-soft text-brand" : atrasada
@@ -178,6 +181,13 @@ export function TopBar({
                         </span>
                       </span>
                     </Link>
+                    <form action={confirmarNotificacao} className="mr-2 shrink-0">
+                      <input type="hidden" name="origem" value={notificacao.origem} />
+                      <input type="hidden" name="id" value={notificacao.id} />
+                      {notificacao.dataPrevista && <input type="hidden" name="data_prevista" value={notificacao.dataPrevista} />}
+                      <BotaoEnviar aria-label={"Dar OK: " + notificacao.etapa} textoEnviando="…" className="min-h-11 min-w-11 rounded-lg border border-border px-2 text-xs font-semibold text-brand hover:bg-brand-soft">OK</BotaoEnviar>
+                    </form>
+                    </div>
                   );
                 })
               )}
