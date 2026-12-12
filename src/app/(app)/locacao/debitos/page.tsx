@@ -1,4 +1,3 @@
-import { CabecalhoPagina } from "@/components/cabecalho-pagina";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -116,36 +115,42 @@ export default async function ControleDebitosPage({
 
   return (
     <div className="space-y-5">
-      <div className="grid gap-2 xl:grid-cols-[1fr_auto] xl:items-center">
-        <CabecalhoPagina destaque titulo="Inadimplências" descricao="Condomínio e IPTU/TLP por imóvel." />
-        <div className="flex w-fit max-w-full flex-wrap items-center gap-1 rounded-xl border border-border bg-surface px-2 py-1">
-          <Link href={mesHref(somarMeses(competencia, -1))} aria-label="Mês anterior" className="rounded-lg p-2 text-ink-muted hover:bg-background">
-            <ChevronLeft size={16} />
-          </Link>
-          <span className="min-w-[132px] text-center text-sm font-semibold text-ink">{rotuloCompetencia(competencia)}</span>
-          <Link href={mesHref(somarMeses(competencia, 1))} aria-label="Próximo mês" className="rounded-lg p-2 text-ink-muted hover:bg-background">
-            <ChevronRight size={16} />
-          </Link>
-          {competencia !== atual && (
-            <Link href={mesHref(atual)} className="rounded-lg px-2 py-1.5 text-xs font-medium text-brand hover:bg-background">
-              Mês atual
-            </Link>
-          )}
+      <header className="overflow-hidden rounded-xl border border-border bg-surface">
+        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 px-4 py-3 sm:px-5">
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Inadimplências</h1>
+            <p className="mt-0.5 text-sm text-ink-muted">Condomínio e IPTU/TLP por imóvel</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="text-xs font-medium text-ink-muted">Competência</span>
+            <nav aria-label="Navegar entre competências" className="inline-flex items-center rounded-lg border border-border">
+              <Link href={mesHref(somarMeses(competencia, -1))} aria-label="Mês anterior" className="grid size-11 place-items-center rounded-l-lg text-ink-muted hover:bg-background focus-visible:outline-offset-[-2px]">
+                <ChevronLeft size={16} aria-hidden />
+              </Link>
+              <span className="px-1 text-center text-sm font-semibold text-ink">{rotuloCompetencia(competencia)}</span>
+              <Link href={mesHref(somarMeses(competencia, 1))} aria-label="Próximo mês" className="grid size-11 place-items-center rounded-r-lg text-ink-muted hover:bg-background focus-visible:outline-offset-[-2px]">
+                <ChevronRight size={16} aria-hidden />
+              </Link>
+            </nav>
+            {competencia !== atual && <Link href={mesHref(atual)} className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-medium text-brand hover:bg-brand-soft">Mês atual</Link>}
+          </div>
         </div>
-      </div>
-
-      <nav aria-label="Inadimplências" className="flex flex-wrap gap-x-2 border-b border-border">
-        {ABAS.map(([id, rotulo]) => (
-          <Link
-            key={id}
-            aria-current={aba === id ? "page" : undefined}
-            href={hrefPainel({ mes: params.mes }, { aba: id === "painel" ? null : id })}
-            className={`whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium ${aba === id ? "border-brand text-brand" : "border-transparent text-ink-muted hover:text-ink"}`}
-          >
-            {rotulo}{id === "solicitacoes" && dados.respostasZoho.length > 0 ? ` (${dados.respostasZoho.length} resposta(s))` : ""}
-          </Link>
-        ))}
-      </nav>
+        <nav aria-label="Seções de Inadimplências" className="flex flex-wrap gap-x-4 border-t border-border px-4 sm:px-5">
+          {ABAS.map(([id, rotulo]) => (
+            <Link
+              key={id}
+              aria-current={aba === id ? "page" : undefined}
+              href={hrefPainel({ mes: params.mes }, { aba: id === "painel" ? null : id })}
+              className="inline-flex min-h-11 items-center gap-1.5 border-b-2 border-transparent text-sm font-medium text-ink-muted hover:text-brand aria-[current=page]:border-brand aria-[current=page]:text-brand"
+            >
+              {rotulo}
+              {id === "solicitacoes" && dados.respostasZoho.length > 0 && (
+                <span className="rounded-full bg-brand-soft px-1.5 text-xs tabular-nums text-brand" aria-label={dados.respostasZoho.length + " respostas"}>{dados.respostasZoho.length}</span>
+              )}
+            </Link>
+          ))}
+        </nav>
+      </header>
 
       {naoGerada && aba !== "ajustes" && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
