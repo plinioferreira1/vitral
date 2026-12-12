@@ -4,6 +4,7 @@
  * Nenhuma credencial SMTP/Zoho de envio é reutilizada para leitura.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { codigoUnidadeResposta, lerConfirmacaoCondominio } from "./resposta-automatica";
 
 type EmailZoho = {
   messageId: string; folderId: string; fromAddress: string;
@@ -12,7 +13,7 @@ type EmailZoho = {
 };
 type Solicitacao = {
   id:string; tenant_id:string; administradora_id:string|null;
-  destinatario:string; codigo_resposta:string|null; enviado_em:string;
+  destinatario:string; codigo_resposta:string|null; enviado_em:string; competencia:string;
 };
 const EMAIL_LOCACAO = "locacao@sacraimoveis.com.br";
 const DATACENTERS: Record<string,{accounts:string;mail:string}> = {
@@ -45,8 +46,7 @@ async function jsonZoho<T>(url:string,token:string):Promise<T> {
   if(!obj.data)throw new Error("Zoho Mail não retornou dados válidos.");
   return obj.data;
 }
-async function buscarMensagens():Promise<EmailZoho[]> {
-  if(!zohoLocacaoConfigurado())return [];
+async function buscarMensagens() {
   const dc=DATACENTERS[process.env.ZOHO_LOCACAO_DC||"com"]??DATACENTERS.com;
   const cred=new URLSearchParams({
     refresh_token:process.env.ZOHO_LOCACAO_REFRESH_TOKEN!,
@@ -82,14 +82,15 @@ async function buscarMensagens():Promise<EmailZoho[]> {
   }
   if(!pastaId)throw new Error("A caixa de entrada do Zoho Mail não foi encontrada.");
   const url=base+"/messages/view?folderId="+encodeURIComponent(pastaId)+"&limit=100&start=1&status=all";
-  return await jsonZoho<EmailZoho[]>(url,tokenObj.access_token);
+  const token = tokenObj.access_token;
+  return { mensagens: await jsonZoho<EmailZoho[]>(url, token), base, token, pastaId };
 }
-export async function sincronizarRespostasZoho(db:SupabaseClient):Promise<{status:string;novas:number;analisadas:number}> {
-  if(!zohoLocacaoConfigurado())return {status:"aguardando_autorizacao",novas:0,analisadas:0};
-  const mensagens=await buscarMensagens();
+export async function sincronizarRespostasZoho(db:SupabaseClient):Promise<{status:string;novas:number;analisadas:number;conferidas:number}> {
+  if(!zohoLocacaoConfigurado())return {status:"aguardando_autorizacao",novas:0,analisadas:0,conferidas:0};
+  const { mensagens, base, token: acesso, pastaId } = await buscarMensagens();
   const corte=Date.now()-60*24*3600000;
   const {data,error}=await db.from("debitos_solicitacoes")
-    .select("id,tenant_id,administradora_id,destinatario,codigo_resposta,enviado_em")
+    .select("id,tenant_id,administradora_id,destinatario,codigo_resposta,enviado_em,competencia")
     .gte("enviado_em",new Date(corte).toISOString()).neq("status","falha").limit(1000);
   if(error)throw new Error("Não foi possível consultar as solicitações da locação.");
   const solicitacoes=(data??[]) as Solicitacao[];
@@ -111,6 +112,7 @@ export async function sincronizarRespostasZoho(db:SupabaseClient):Promise<{statu
     administradora_id:string|null;remetente:string;assunto:string;
     resumo:string;recebido_em:string;tem_anexo:boolean;
   }>();
+  const candidatosAutomaticos = new Map<string, { mensagem: EmailZoho; pedido: Solicitacao }>();
   for(const m of mensagens){
     const ts=Number(m.receivedTime);
     if(!Number.isFinite(ts)||ts<corte||ts>Date.now()+3600000)continue;
@@ -137,11 +139,15 @@ export async function sincronizarRespostasZoho(db:SupabaseClient):Promise<{statu
       administradora_id:solicitacao?.administradora_id??adm?.id??null,
       remetente,assunto,resumo:textoLimpo(m.summary),
       recebido_em:new Date(ts).toISOString(),
-      tem_anexo:String(m.hasAttachment)==="1"||m.hasAttachment===true,
+      tem_anexo:["1","true","yes"].includes(String(m.hasAttachment).toLowerCase()),
     };
     // A mesma mensagem pode aparecer mais de uma vez no retorno do provedor.
     // A chave preserva a separação entre empresas.
-    registros.set(tenantId+":"+registro.mensagem_id,registro);
+    const chave = tenantId + ":" + registro.mensagem_id;
+    registros.set(chave,registro);
+    if (porCodigo && solicitacao?.id === porCodigo.id && !registro.tem_anexo && /^[a-f0-9]{12}\s*\|/i.test(registro.resumo)) {
+      candidatosAutomaticos.set(chave, { mensagem: m, pedido: porCodigo });
+    }
   }
   const lista=[...registros.values()];
   for(let inicio=0;inicio<lista.length;inicio+=50){
@@ -152,5 +158,24 @@ export async function sincronizarRespostasZoho(db:SupabaseClient):Promise<{statu
     if(erro)throw new Error("Falha ao registrar as respostas das administradoras.");
     novas+=gravados?.length??0;
   }
-  return {status:"sincronizado",novas,analisadas};
+  const resultados = await Promise.allSettled([...candidatosAutomaticos.values()].slice(0, 12).map(async ({ mensagem, pedido }) => {
+    const { data: resposta } = await db.from("debitos_respostas_email").select("id")
+      .eq("tenant_id", pedido.tenant_id).eq("mensagem_id", String(mensagem.messageId)).maybeSingle();
+    if (!resposta) return 0;
+    const { data: itens, error: erro } = await db.from("debitos_solicitacao_itens").select("id,verificacao_id,resultado")
+      .eq("solicitacao_id", pedido.id);
+    if (erro || !itens?.some(i => !i.resultado)) return 0;
+    const caminho = base + "/folders/" + encodeURIComponent(mensagem.folderId || pastaId)
+      + "/messages/" + encodeURIComponent(mensagem.messageId) + "/content?includeBlockContent=true";
+    const corpo = await jsonZoho<{ content: string }>(caminho, acesso);
+    const codigos = lerConfirmacaoCondominio(corpo.content ?? "", pedido.competencia);
+    if (!codigos.length) return 0;
+    const mapeados = codigos.map(codigo => itens.filter(i => i.verificacao_id && codigoUnidadeResposta(pedido.codigo_resposta!, i.verificacao_id) === codigo));
+    if (mapeados.some(iguais => iguais.length !== 1)) return 0;
+    const { data: qtd, error } = await db.rpc("debitos_confirmar_resposta_zoho", { p_resposta: resposta.id, p_itens: mapeados.map(iguais => iguais[0].id) });
+    if (error && error.code !== "PGRST202") throw new Error("Falha ao confirmar resposta estruturada");
+    return Number(qtd) || 0;
+  }));
+  const conferidas = resultados.reduce((total, resultado) => total + (resultado.status === "fulfilled" ? resultado.value : 0), 0);
+  return {status:"sincronizado",novas,analisadas,conferidas};
 }

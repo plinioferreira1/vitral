@@ -6,6 +6,7 @@
  * de administrador, sem usuário).
  */
 
+import { codigoUnidadeResposta } from "./resposta-automatica";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { randomBytes } from "node:crypto";
 import type { Database, Json, Tables } from "@/lib/database.types";
@@ -263,9 +264,13 @@ export async function enviarSolicitacoes(
       administradora: grupo.administradoraNome,
     });
     const assunto = opcoes.rodada === 25 ? "Lembrete — " + mensagem.assunto : mensagem.assunto;
-    const texto = opcoes.rodada === 25
+    const codigoResposta = randomBytes(8).toString("hex");
+    const textoBase = opcoes.rodada === 25
       ? "Prezados, ainda não identificamos retorno à solicitação anterior de posição de débitos condominiais. Pedimos, por gentileza, confirmar as informações abaixo e, caso já tenham respondido, desconsiderar este lembrete.\n\n" + mensagem.texto
       : mensagem.texto;
+    const referencias = grupo.unidades.map(u => codigoUnidadeResposta(codigoResposta, u.verificacaoId) + " — " + descreverUnidade(u).replaceAll("\n", " · "));
+    const competenciaResposta = competencia.slice(5, 7) + "/" + competencia.slice(0, 4);
+    const texto = textoBase + "\n\nPara confirmar unidades sem débito, responda mantendo o assunto e usando uma linha por unidade no formato CÓDIGO | " + competenciaResposta + " | SEM DÉBITOS. Use somente as linhas confirmadas no corpo. Situações com débito ou ressalvas podem ser enviadas em texto livre.\n" + referencias.join("\n");
 
     if (opcoes.destinatarioTeste) {
       try {
@@ -324,7 +329,6 @@ export async function enviarSolicitacoes(
       disparoId = reserva.id;
     }
 
-    const codigoResposta = randomBytes(8).toString("hex");
     const assuntoComCodigo = `${assunto} [VITRAL:${codigoResposta}]`;
     let erroEnvio: string | null = null;
     try {
