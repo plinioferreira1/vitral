@@ -61,6 +61,13 @@ function algumDescendenteAtivo(itens: SubNavItem[] | undefined, hrefAtivo: strin
   return !!hrefAtivo && !!itens?.some((item) => item.href === hrefAtivo || algumDescendenteAtivo(item.children, hrefAtivo));
 }
 
+function areaMenu(item: NavItem): string {
+  if (["Vendas", "Financiamentos", "Locação", "Documentos"].includes(item.label)) return "Operação";
+  if (item.label === "Financeiro") return "Gestão";
+  if (["Ferramentas", "Onboarding e Ajuda", "Central de ajuda", "Configurações"].includes(item.label) || item.href === "/corretor") return "Suporte";
+  return "Dia a dia";
+}
+
 interface Props {
   navItems: NavItem[];
   tenantName: string;
@@ -179,27 +186,20 @@ export function AppShell({
   });
 
   const alternarGrupo = (label: string) => {
-    setGruposAbertos((prev) => (prev.has(label) ? new Set() : new Set([label])));
-    setSubGruposAbertos(new Set());
+    setGruposAbertos((prev) => {
+      const proximos = new Set(prev);
+      if (proximos.has(label)) proximos.delete(label); else proximos.add(label);
+      return proximos;
+    });
   };
 
   const alternarSubGrupo = (chave: string) => {
-    setSubGruposAbertos((prev) => (prev.has(chave) ? new Set() : new Set([chave])));
+    setSubGruposAbertos((prev) => {
+      const proximos = new Set(prev);
+      if (proximos.has(chave)) proximos.delete(chave); else proximos.add(chave);
+      return proximos;
+    });
   };
-
-  // Fecha qualquer grupo aberto ao clicar fora do menu de navegação
-  // (em qualquer outro lugar da página).
-  useEffect(() => {
-    function aoClicarFora(e: MouseEvent) {
-      const alvo = e.target as Element;
-      if (!alvo.closest("[data-nav-root]")) {
-        setGruposAbertos(new Set());
-        setSubGruposAbertos(new Set());
-      }
-    }
-    document.addEventListener("mousedown", aoClicarFora);
-    return () => document.removeEventListener("mousedown", aoClicarFora);
-  }, []);
 
   const iniciais = userName
     .split(" ")
@@ -216,34 +216,37 @@ export function AppShell({
       className="flex w-full items-center justify-center rounded-md px-2 py-1 transition hover:bg-background"
       aria-label={tenantName}
     >
-      <SacraLogo variante="bordo" label={tenantName} className="w-[190px] max-w-full" />
+      <SacraLogo variante="bordo" label={tenantName} className="w-[176px] max-w-full" />
     </a>
   );
 
   const nav = (
     <nav data-nav-root aria-label="Menu principal" className="min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain pr-1 [&_a]:min-h-11 [&_a]:content-center [&_button]:min-h-11 md:[&_a]:min-h-0 md:[&_button]:min-h-0">
-      {navItems.map((item) => {
+      {navItems.map((item, indice) => {
+        const area = areaMenu(item);
+        const separador = indice === 0 || areaMenu(navItems[indice - 1]) !== area;
+        const cabecalho = separador && <p className="px-3 pb-1 pt-3 text-[10px] font-bold uppercase tracking-wider text-ink-muted">{area}</p>;
         if (!item.children) {
           const ativo = item.href === hrefAtivo;
           const Icone = iconePara(item.href!);
           return (
+            <div key={item.label}>{cabecalho}
             <a
-              key={item.label}
               aria-current={ativo ? "page" : undefined}
               href={item.href!}
               onClick={() => {
                 setMenuAberto(false);
                 setGruposAbertos(new Set());
               }}
-              className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition ${
+              className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition md:text-[13px] ${
                 ativo
-                  ? "bg-brand-soft font-medium text-brand"
+                  ? "bg-brand-soft font-semibold text-brand"
                   : "text-ink-muted hover:bg-background hover:text-ink"
               }`}
             >
               <Icone size={17} strokeWidth={2} className="shrink-0" />
               <span className="min-w-0 flex-1">{item.label}</span>
-            </a>
+            </a></div>
           );
         }
 
@@ -252,14 +255,14 @@ export function AppShell({
         const Icone = iconePara(item.label);
 
         return (
-          <div key={item.label}>
+          <div key={item.label}>{cabecalho}
             <button
               type="button"
               aria-expanded={aberto}
               onClick={() => alternarGrupo(item.label)}
-              className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition ${
+              className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition md:text-[13px] ${
                 algumFilhoAtivo
-                  ? "bg-brand-soft font-medium text-brand"
+                  ? "bg-brand-soft font-semibold text-brand"
                   : "text-ink-muted hover:bg-background hover:text-ink"
               }`}
             >
@@ -272,7 +275,7 @@ export function AppShell({
               />
             </button>
             {aberto && (
-              <div className="ml-[1.15rem] space-y-0.5 border-l border-border pl-3.5 pt-0.5">
+              <div className="ml-[1.25rem] space-y-0.5 border-l border-brand/15 pl-2.5 pt-0.5">
                 {item.children.map((child) => {
                   // Subgrupo de 2º nível (ex: "Movimentações"/"Cadastros"
                   // dentro de "Financeiro") — tem os próprios filhos em vez
@@ -287,7 +290,7 @@ export function AppShell({
                           type="button"
                           aria-expanded={subAberto}
                           onClick={() => alternarSubGrupo(chaveSubgrupo)}
-                          className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm transition ${
+                          className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm transition md:text-xs ${
                             algumNetoAtivo
                               ? "font-medium text-brand"
                               : "text-ink-muted hover:text-ink"
@@ -310,7 +313,7 @@ export function AppShell({
                                   aria-current={ativo ? "page" : undefined}
                                   href={neto.href!}
                                   onClick={() => setMenuAberto(false)}
-                                  className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm transition ${
+                                  className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm transition md:text-xs ${
                                     ativo
                                       ? "bg-brand-soft font-medium text-brand"
                                       : "text-ink-muted hover:bg-background hover:text-ink"
@@ -333,7 +336,7 @@ export function AppShell({
                       aria-current={ativo ? "page" : undefined}
                       href={child.href!}
                       onClick={() => setMenuAberto(false)}
-                      className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm transition ${
+                      className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm transition md:text-xs ${
                         ativo
                           ? "bg-brand-soft font-medium text-brand"
                           : "text-ink-muted hover:bg-background hover:text-ink"
@@ -384,8 +387,8 @@ export function AppShell({
   return (
     <>
       {/* Desktop: sidebar fixa */}
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-hidden border-r border-border bg-surface px-3 py-4 md:flex">
-        <div className="mb-4 shrink-0">{logo}</div>
+      <aside className="sticky top-0 hidden h-screen w-[226px] shrink-0 flex-col overflow-hidden border-r border-border bg-surface px-3 py-4 md:flex">
+        <div className="mb-2 shrink-0">{logo}</div>
         {nav}
         {rodape}
       </aside>

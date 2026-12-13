@@ -1,3 +1,5 @@
+import { NavegacaoContexto } from "@/components/navegacao-contexto";
+import { NAVEGACAO_VENDAS } from "@/lib/vendas/navegacao";
 import { PRIMARY_BUTTON_CLASS } from "@/components/ui/styles";
 import { LinkAjuda } from "@/components/link-ajuda";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
@@ -26,7 +28,7 @@ import {
 } from "lucide-react";
 
 type Aba = "resumo" | "andamento";
-type Vista = "calendario" | "kanban";
+type Vista = "calendario" | "kanban" | "lista";
 
 export default async function VendasPage({
   searchParams,
@@ -35,7 +37,7 @@ export default async function VendasPage({
 }) {
   const { aba: abaParam, vista: vistaParam } = await searchParams;
   const aba: Aba = abaParam === "andamento" ? "andamento" : "resumo";
-  const vista: Vista = vistaParam === "kanban" ? "kanban" : "calendario";
+  const vista: Vista = vistaParam === "kanban" ? "kanban" : vistaParam === "lista" ? "lista" : "calendario";
 
   const supabase = await createClient();
 
@@ -55,7 +57,7 @@ export default async function VendasPage({
       )
       .eq("categoria", "venda")
       .order("criado_em", { ascending: false }),
-    aba === "resumo" ? getEventosCalendario() : Promise.resolve([]),
+    aba === "resumo" && vista === "calendario" ? getEventosCalendario() : Promise.resolve([]),
     getUsuarioAtual(),
   ]);
 
@@ -159,8 +161,8 @@ export default async function VendasPage({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-border border-l-4 border-l-brand bg-surface p-4">
-        <CabecalhoPagina
+      <CabecalhoPagina
+          destaque
           titulo="Vendas"
           descricao={`${emAndamento.length} em andamento · ${rows.length} no total`}
           acao={
@@ -172,20 +174,20 @@ export default async function VendasPage({
             </>
           }
         />
-      </div>
+      <NavegacaoContexto nome="Seções de Vendas" links={[{href:"/vendas?aba=resumo",label:"Visão geral"}, ...NAVEGACAO_VENDAS.map(link => link.href === "/vendas" ? {...link, href:"/vendas?aba=andamento"} : link)]} hrefAtivo={`/vendas?aba=${aba}`} />
       {aba === "resumo" ? (
         <div className="space-y-6">
           <PainelResumoProcessos categoria="venda" ativos={emAndamento.length} encerrados={concluidos.length} atrasados={processosAtrasados.size} proximos={new Set([...processosVencemHoje, ...processosVencemEmBreve]).size} hoje={processosVencemHoje.size} volume={volumeFormatado} prioridades={prioridades} />
           {erroEtapas && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Não foi possível carregar as prioridades. Atualize a página para tentar novamente.</p>}
 
-          <section className="rounded-2xl border border-border/60 bg-surface p-3 shadow-sm sm:p-5">
-            <CabecalhoSecao icon={vista === "calendario" ? CalendarDays : Columns3} titulo={vista === "calendario" ? "Agenda de prazos" : "Processos por etapa"} descricao={vista === "calendario" ? format(referencia, "MMMM yyyy", { locale: ptBR }) : "Acompanhe a etapa atual de cada venda."} />
+          <section className="rounded-xl border border-border border-t-[3px] border-t-brand bg-surface p-3 shadow-sm sm:p-4">
+            <CabecalhoSecao icon={vista === "calendario" ? CalendarDays : Columns3} titulo={vista === "calendario" ? "Agenda de prazos" : vista === "lista" ? "Processos ativos" : "Processos por etapa"} descricao={vista === "calendario" ? format(referencia, "MMMM yyyy", { locale: ptBR }) : "Acompanhe a etapa atual de cada venda."} />
           <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <nav aria-label="Visualização das vendas" className="flex w-fit gap-1 rounded-lg bg-background p-1 text-sm">
+            <nav aria-label="Visualização das vendas" className="flex w-fit max-w-full flex-wrap gap-1 rounded-lg bg-background p-1 text-sm">
               <Link
                 href="/vendas?aba=resumo&vista=calendario" aria-current={vista === "calendario" ? "page" : undefined}
                 className={`inline-flex min-h-11 items-center rounded-md px-4 text-center font-medium transition sm:min-h-9 ${
-                  vista === "calendario" ? "bg-surface shadow-sm text-ink" : "text-ink-muted"
+                  vista === "calendario" ? "bg-surface shadow-sm text-brand" : "text-ink-muted"
                 }`}
               >
                 Calendário
@@ -193,11 +195,12 @@ export default async function VendasPage({
               <Link
                 href="/vendas?aba=resumo&vista=kanban" aria-current={vista === "kanban" ? "page" : undefined}
                 className={`inline-flex min-h-11 items-center rounded-md px-4 text-center font-medium transition sm:min-h-9 ${
-                  vista === "kanban" ? "bg-surface shadow-sm text-ink" : "text-ink-muted"
+                  vista === "kanban" ? "bg-surface shadow-sm text-brand" : "text-ink-muted"
                 }`}
               >
-                Quadro
+                Kanban
               </Link>
+              <Link href="/vendas?aba=resumo&vista=lista" aria-current={vista === "lista" ? "page" : undefined} className={`inline-flex min-h-11 items-center rounded-md px-3 py-2 text-center font-medium transition sm:min-h-9 ${vista === "lista" ? "bg-surface shadow-sm text-brand" : "text-ink-muted"}`}>Lista</Link>
             </nav>
             {vista === "calendario" && (
               <Link href="/calendario?categoria=venda" className="text-xs font-medium text-brand hover:underline">
@@ -210,6 +213,8 @@ export default async function VendasPage({
             <div className="overflow-x-auto"><div className="min-w-[640px]">
               <CalendarioGrid eventos={eventos} referencia={referencia} maxPorDia={2} /></div>
             </div>
+          ) : vista === "lista" ? (
+            <ListaFinanciamentos categoria="venda" rows={emAndamento} acompanhamento={acompanhamento} atrasos={Object.fromEntries(atrasosPorProcesso)} />
           ) : (
             <KanbanProcessos colunas={colunas} cards={cardsKanban} />
           )}

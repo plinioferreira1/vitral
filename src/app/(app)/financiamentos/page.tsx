@@ -1,3 +1,6 @@
+import { NavegacaoContexto } from "@/components/navegacao-contexto";
+import { CabecalhoPagina } from "@/components/cabecalho-pagina";
+import { PRIMARY_BUTTON_CLASS } from "@/components/ui/styles";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getEventosCalendario } from "@/lib/queries";
@@ -20,7 +23,7 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
 type Aba = "resumo" | "andamento" | "processos" | "custas";
-type Vista = "calendario" | "kanban";
+type Vista = "calendario" | "kanban" | "lista";
 
 export default async function FinanciamentosPage({
   searchParams,
@@ -36,7 +39,7 @@ export default async function FinanciamentosPage({
         : abaParam === "custas"
           ? "custas"
           : "resumo";
-  const vista: Vista = vistaParam === "kanban" ? "kanban" : "calendario";
+  const vista: Vista = vistaParam === "kanban" ? "kanban" : vistaParam === "lista" ? "lista" : "calendario";
 
   const supabase = await createClient();
 
@@ -56,7 +59,7 @@ export default async function FinanciamentosPage({
       )
       .eq("categoria", "financiamento")
       .order("criado_em", { ascending: false }),
-    aba === "resumo" ? getEventosCalendario() : Promise.resolve([]),
+    aba === "resumo" && vista === "calendario" ? getEventosCalendario() : Promise.resolve([]),
     getUsuarioAtual(),
   ]);
 
@@ -202,24 +205,8 @@ export default async function FinanciamentosPage({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 rounded-xl border border-border border-l-4 border-l-brand bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
-            <Landmark size={22} aria-hidden="true" />
-          </div>
-          <div>
-          <h1 className="text-[28px] font-bold leading-tight tracking-tight text-ink">Financiamentos</h1>
-          <p className="mt-1 text-sm text-ink-muted">{emAndamento.length} em andamento · {rows.length} no total</p>
-          </div>
-        </div>
-        <Link
-          href="/processos/novo"
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
-        >
-          <Plus size={17} aria-hidden="true" /> Novo processo
-        </Link>
-      </div>
-
+      <CabecalhoPagina destaque titulo="Financiamentos" descricao={`${emAndamento.length} em andamento · ${rows.length} no total`} acao={<Link href="/processos/novo" className={PRIMARY_BUTTON_CLASS}><Plus size={17} aria-hidden="true"/> Novo processo</Link>}/>
+      <NavegacaoContexto nome="Seções de Financiamentos" links={[{href:"/financiamentos?aba=resumo",label:"Visão geral"},{href:"/financiamentos?aba=andamento",label:"Processos de financiamento"},{href:"/financiamentos?aba=processos",label:"Checklists de documentos"},{href:"/financiamentos?aba=custas",label:"Simulação de custas"}]} hrefAtivo={`/financiamentos?aba=${aba}`}/>
       <details className="group rounded-xl border border-border/60 bg-surface">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm font-semibold text-ink">
           Simulações e ferramentas
@@ -240,19 +227,19 @@ export default async function FinanciamentosPage({
           <PainelResumoProcessos categoria="financiamento" ativos={emAndamento.length} encerrados={concluidos.length} atrasados={processosAtrasados.size} proximos={new Set([...processosVencemHoje, ...processosVencemEmBreve]).size} hoje={processosVencemHoje.size} volume={volumeFormatado} prioridades={prioridades} />
           {erroEtapas && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Não foi possível carregar as prioridades. Atualize a página para tentar novamente.</p>}
 
-          <section className="rounded-2xl border border-border/60 bg-surface p-3 shadow-sm sm:p-5">
+          <section className="rounded-xl border border-border border-t-[3px] border-t-brand bg-surface p-3 shadow-sm sm:p-4">
             <CabecalhoSecao
               icon={vista === "calendario" ? CalendarDays : Columns3}
-              titulo={vista === "calendario" ? "Agenda de prazos" : "Processos por etapa"}
+              titulo={vista === "calendario" ? "Agenda de prazos" : vista === "lista" ? "Processos ativos" : "Processos por etapa"}
               descricao={vista === "calendario" ? format(referencia, "MMMM yyyy", { locale: ptBR }) : "Acompanhe a etapa atual de cada financiamento."}
             />
           <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <nav aria-label="Visualização dos financiamentos" className="flex w-fit gap-1 rounded-lg bg-background p-1 text-sm">
+            <nav aria-label="Visualização dos financiamentos" className="flex w-fit max-w-full flex-wrap gap-1 rounded-lg bg-background p-1 text-sm">
               <Link
                 href="/financiamentos?aba=resumo&vista=calendario"
                 aria-current={vista === "calendario" ? "page" : undefined}
                 className={`inline-flex items-center gap-2 rounded-md px-3 py-2 text-center font-medium transition ${
-                  vista === "calendario" ? "bg-surface shadow-sm text-ink" : "text-ink-muted"
+                  vista === "calendario" ? "bg-surface shadow-sm text-brand" : "text-ink-muted"
                 }`}
               >
                 <CalendarDays size={15} aria-hidden="true" /> Calendário
@@ -261,11 +248,12 @@ export default async function FinanciamentosPage({
                 href="/financiamentos?aba=resumo&vista=kanban"
                 aria-current={vista === "kanban" ? "page" : undefined}
                 className={`inline-flex items-center gap-2 rounded-md px-3 py-2 text-center font-medium transition ${
-                  vista === "kanban" ? "bg-surface shadow-sm text-ink" : "text-ink-muted"
+                  vista === "kanban" ? "bg-surface shadow-sm text-brand" : "text-ink-muted"
                 }`}
               >
-                <Columns3 size={15} aria-hidden="true" /> Quadro
+                <Columns3 size={15} aria-hidden="true" /> Kanban
               </Link>
+              <Link href="/financiamentos?aba=resumo&vista=lista" aria-current={vista === "lista" ? "page" : undefined} className={`inline-flex min-h-11 items-center rounded-md px-3 py-2 text-center font-medium transition sm:min-h-9 ${vista === "lista" ? "bg-surface shadow-sm text-brand" : "text-ink-muted"}`}>Lista</Link>
             </nav>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <Link href="/financiamentos?aba=andamento" className="text-xs font-semibold text-brand hover:underline">
@@ -288,6 +276,8 @@ export default async function FinanciamentosPage({
               <CalendarioGrid eventos={eventos} referencia={referencia} maxPorDia={2} />
               </div>
             </div>
+          ) : vista === "lista" ? (
+            <ListaFinanciamentos categoria="financiamento" rows={emAndamento} acompanhamento={acompanhamento} atrasos={Object.fromEntries(atrasosPorProcesso)} />
           ) : (
             <KanbanProcessos colunas={colunas} cards={cardsKanban} />
           )}

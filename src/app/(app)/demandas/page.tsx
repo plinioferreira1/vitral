@@ -157,19 +157,19 @@ export default async function DemandasPage({searchParams}:{
     </div>;
   };
   return <main className="w-full min-w-0 space-y-4">
-    <CabecalhoPagina titulo="Central de Demandas"
-      descricao="Distribua atividades e acompanhe o andamento de cada colaborador. Todo pedido fica registrado, com responsável e histórico."
+    <CabecalhoPagina destaque titulo="Central de Demandas"
+      descricao="Distribua atividades e acompanhe o andamento da equipe."
       acao={<div className="flex flex-wrap items-center gap-2">
         {gestor&&<Link href="/demandas/lixeira" className={SECONDARY_BUTTON_CLASS}><Trash2 size={16}/> Lixeira</Link>}
         <Link href="/demandas/resumo" className={SECONDARY_BUTTON_CLASS}><ClipboardList size={16}/> Fechamento do dia</Link>
       </div>}/>
     <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
       {[
-        {t:"Vencidas",n:contagens.atrasadas,icon:AlertTriangle,cor:"text-rose-700",fundo:"border-rose-200 bg-rose-50/50"},
-        {t:"Vencem hoje",n:contagens.hoje,icon:CalendarClock,cor:"text-amber-700",fundo:"border-amber-200 bg-amber-50/50"},
-        {t:"Próximas",n:contagens.futuras,icon:CalendarDays,cor:"text-sky-700",fundo:"border-sky-200 bg-sky-50/50"},
-        {t:"Concluídas",n:contagens.concluidas,icon:CheckCircle2,cor:"text-emerald-700",fundo:"border-emerald-200 bg-emerald-50/50"},
-      ].map(({t,n,icon:Icon,cor,fundo})=><div key={t} className={`rounded-xl border p-3 sm:p-4 ${fundo}`}>
+        {t:"Vencidas",n:contagens.atrasadas,icon:AlertTriangle,cor:"text-rose-700",fundo:"border-t-rose-600"},
+        {t:"Vencem hoje",n:contagens.hoje,icon:CalendarClock,cor:"text-amber-700",fundo:"border-t-gold"},
+        {t:"Próximas",n:contagens.futuras,icon:CalendarDays,cor:"text-sky-700",fundo:"border-t-sky-600"},
+        {t:"Concluídas",n:contagens.concluidas,icon:CheckCircle2,cor:"text-emerald-700",fundo:"border-t-emerald-600"},
+      ].map(({t,n,icon:Icon,cor,fundo})=><div key={t} className={`rounded-xl border border-border border-t-[3px] bg-surface p-3 shadow-sm sm:p-4 ${fundo}`}>
         <span className={`flex items-center gap-2 text-xs font-semibold ${cor}`}><Icon size={15}/>{t}</span>
         <p className={`mt-2 text-2xl font-bold tabular-nums ${cor}`}>{n}</p>
       </div>)}
@@ -178,7 +178,7 @@ export default async function DemandasPage({searchParams}:{
 
     <NotificacoesPush/>
 
-    {(rAvisos.data??[]).length>0 && <section className={`${CARD_CLASS} space-y-2 p-4`} aria-label="Notificações não lidas">
+    {(rAvisos.data??[]).length>0 && <section className={`${CARD_CLASS} border-t-[3px] border-t-brand space-y-2 p-4`} aria-label="Notificações não lidas">
       <h2 className="flex items-center gap-2 text-sm font-semibold text-ink"><Bell size={16}/> Novidades para você <span className="text-xs text-ink-muted">({rAvisos.data?.length})</span></h2>
       {(rAvisos.data??[]).map(n=><div key={n.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-background p-3">
         <div className="min-w-0 flex-1">
@@ -195,7 +195,7 @@ export default async function DemandasPage({searchParams}:{
       </div>)}
     </section>}
 
-    {gestor && <details className={`${CARD_CLASS} group/acoes p-3 sm:p-4`}>
+    {gestor && <details className={`${CARD_CLASS} border-t-[3px] border-t-brand group/acoes p-3 sm:p-4`}>
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-lg px-2 text-sm font-semibold text-brand focus-visible:outline-2 focus-visible:outline-brand">
         <Plus size={17}/> Ações de gestão
         <span className="ml-auto text-xs font-normal text-ink-muted">Criar · Voz · Recorrências · Categorias</span>

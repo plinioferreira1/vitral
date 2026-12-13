@@ -80,12 +80,12 @@ export function ListaFinanciamentos({ rows, acompanhamento, atrasos, finalizados
       </div>
       {!finalizados && <div className="flex flex-wrap items-center gap-2" aria-label="Filtros de prazo">
         <SlidersHorizontal size={15} aria-hidden="true" className="text-ink-muted" />
-        {[["todos", "Todos"], ["atrasados", "Com etapas atrasadas"], ["hoje", "Etapa vence hoje"], ["breve", "Etapa vence em breve"]].map(([id, label]) => <button key={id} type="button" aria-pressed={filtro === id} onClick={() => { setFiltro(id); setSelecionados([]); }} className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${filtro === id ? "border-brand bg-brand-soft text-brand" : "border-border bg-surface text-ink-muted hover:text-ink"}`}>{label}</button>)}
+        {[["todos", "Todos"], ["atrasados", "Com etapas atrasadas"], ["hoje", "Etapa vence hoje"], ["breve", "Etapa vence em breve"]].map(([id, label]) => <button key={id} type="button" aria-pressed={filtro === id} onClick={() => { setFiltro(id); setSelecionados([]); }} className={`min-h-11 rounded-lg border px-3 py-1.5 text-xs font-semibold transition sm:min-h-8 ${filtro === id ? "border-brand bg-brand-soft text-brand" : "border-border bg-surface text-ink-muted hover:text-ink"}`}>{label}</button>)}
         {(busca || filtro !== "todos" || responsavel) && <button type="button" onClick={limpar} className="px-2 py-1.5 text-xs font-semibold text-brand hover:underline">Limpar filtros</button>}
       </div>}
       {finalizados && !!busca && <button type="button" onClick={limpar} className="text-left text-xs font-semibold text-brand hover:underline">Limpar busca</button>}
-      <div className="overflow-hidden rounded-xl border border-border/60 bg-surface shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-background/60 px-4 py-3">
+      <div className="overflow-hidden rounded-xl border border-border border-t-[3px] border-t-brand bg-surface shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-brand-soft/35 px-4 py-3">
           <label className="flex items-center gap-2 text-xs text-ink-muted">
             <input type="checkbox" aria-label="Selecionar todos os resultados visíveis" checked={todosSelecionados} disabled={!filtradas.length} onChange={e => setSelecionados(e.target.checked ? filtradas.map(p => p.id) : [])} className="h-4 w-4 accent-brand" />
             <span aria-live="polite">{filtradas.length} de {rows.length} processos</span>

@@ -32,6 +32,7 @@ export function PainelResumoProcessos({ categoria, ativos, encerrados, atrasados
               label="Próximos 7 dias"
               value={String(proximos)}
               detail={`${hoje} vencendo hoje`}
+              tom="atencao"
               href={`/calendario?categoria=${categoria}&urgencia=vence_em_breve`}
             />
             <IndicadorResumo
@@ -44,10 +45,10 @@ export function PainelResumoProcessos({ categoria, ativos, encerrados, atrasados
             />
           </div>
 
-          <section className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
-            <div className="flex items-center justify-between border-b border-border px-5 py-4">
+          <section className="overflow-hidden rounded-xl border border-border border-t-[3px] border-t-rose-600 bg-surface shadow-sm">
+            <div className="flex items-center justify-between border-b border-border bg-rose-50/60 px-4 py-3">
               <div>
-                <h2 className="text-base font-semibold text-ink">Prioridades agora</h2>
+                <h2 className="flex items-center gap-2 text-sm font-bold text-rose-800"><AlertTriangle size={17}/> Prioridades agora</h2>
                 <p className="mt-0.5 text-xs text-ink-muted">Etapas vencidas ou com prazo nos próximos 7 dias.</p>
               </div>
               <Link href={`/calendario?categoria=${categoria}`} className="text-xs font-semibold text-brand hover:underline">
@@ -80,11 +81,11 @@ export function PainelResumoProcessos({ categoria, ativos, encerrados, atrasados
                     <Link
                       key={prioridade.id}
                       href={`/processos/${prioridade.processo_id}#etapa-${prioridade.id}`}
-                      className="flex items-center gap-3 px-5 py-3.5 transition hover:bg-background"
+                      className="flex items-center gap-3 px-4 py-3 transition hover:bg-background"
                     >
-                      <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${
-                        atrasada ? "bg-rose-500" : venceHoje ? "bg-amber-500" : "bg-sky-500"
-                      }`} />
+                      <span className={`h-8 w-8 shrink-0 grid place-items-center rounded-lg ${
+                        atrasada ? "bg-rose-100 text-rose-700" : venceHoje ? "bg-amber-100 text-amber-800" : "bg-sky-100 text-sky-800"
+                      }`}><Clock3 size={16}/></span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium text-ink">{prioridade.nome}</span>
                         <span className="block truncate text-xs text-ink-muted">
@@ -123,35 +124,23 @@ function IndicadorResumo({
   value: string;
   detail: string;
   href: string;
-  tom?: "neutro" | "perigo" | "sucesso" | "destaque";
+  tom?: "neutro" | "perigo" | "sucesso" | "destaque" | "atencao";
 }) {
-  const estilo =
-    tom === "perigo"
-      ? "border-rose-200 bg-rose-50/70 text-rose-700"
-      : tom === "sucesso"
-        ? "border-emerald-200 bg-emerald-50/70 text-emerald-700"
-        : tom === "destaque"
-          ? "border-brand/20 bg-brand text-white"
-          : "border-border bg-surface text-brand";
+  const estilos = {
+    perigo: { borda: "border-t-rose-600", texto: "text-rose-700", icone: "bg-rose-100 text-rose-700" },
+    sucesso: { borda: "border-t-emerald-600", texto: "text-emerald-700", icone: "bg-emerald-100 text-emerald-700" },
+    atencao: { borda: "border-t-gold", texto: "text-amber-800", icone: "bg-gold-soft text-amber-800" },
+    destaque: { borda: "border-t-sky-600", texto: "text-sky-800", icone: "bg-sky-100 text-sky-800" },
+    neutro: { borda: "border-t-brand", texto: "text-brand", icone: "bg-brand-soft text-brand" },
+  };
+  const estilo = estilos[tom];
 
-  return (
-    <Link
-      href={href}
-      className={`group min-w-0 rounded-xl border px-3 py-2.5 shadow-sm transition hover:opacity-90 ${estilo}`}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${
-          tom === "destaque" ? "bg-white/15" : "bg-white/80"
-        }`}>
-          <Icone size={18} />
-        </span>
-        <span className={`hidden text-[11px] font-semibold uppercase tracking-wide sm:inline ${
-          tom === "destaque" ? "text-white/65" : "text-current opacity-65"
-        }`}>Ver detalhes</span>
-      </div>
-      <p className="mt-1.5 break-words text-xl font-bold tracking-tight sm:text-2xl">{value}</p>
-      <p className={`mt-0.5 text-sm font-medium ${tom === "destaque" ? "text-white/90" : "text-ink"}`}>{label}</p>
-      <p className={`mt-1 text-xs ${tom === "destaque" ? "text-white/60" : "text-ink-muted"}`}>{detail}</p>
-    </Link>
-  );
+  return <Link href={href} className={`group flex min-w-0 items-start justify-between gap-2 rounded-xl border border-border border-t-[3px] bg-surface p-3 shadow-sm transition hover:bg-background ${estilo.borda}`}>
+    <div className="min-w-0">
+      <p className={`num break-words text-xl font-bold tracking-tight sm:text-2xl ${estilo.texto}`}>{value}</p>
+      <p className="mt-1 text-xs font-semibold text-ink sm:text-sm">{label}</p>
+      <p className="mt-0.5 text-[11px] text-ink-muted">{detail}</p>
+    </div>
+    <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${estilo.icone}`}><Icone size={17}/></span>
+  </Link>;
 }

@@ -244,8 +244,8 @@ export default async function AppLayout({
       <VigiaAcoes />
 
       <main className="min-w-0 flex-1">
-        <div className="app-content mx-auto w-full min-w-0 px-4 py-5 sm:px-8 sm:py-8">
-          <div className="mb-6">
+        <div className="app-content mx-auto w-full min-w-0 px-4 py-4 sm:px-6 sm:py-5">
+          <div className="mb-4">
             <Suspense fallback={<TopBarCarregando />}>
               <TopBarComDados hoje={hoje} nivelAcesso={usuario.nivel_acesso} />
             </Suspense>
