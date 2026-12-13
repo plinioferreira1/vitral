@@ -77,8 +77,27 @@ describe("montarEmailLembretes", () => {
     expect(assunto).toBe("Vitral · 2 lembretes de vendas");
     expect(html.indexOf("Intermediária amanhã")).toBeLessThan(html.indexOf("Contrato termina"));
     expect(html).toContain("A &lt;b&gt;");
+    expect(html).toContain("Sacra Netimóveis");
+    expect(html).toContain("PAGAMENTO DE INTERMEDIÁRIA");
+    expect(html).toContain("PRAZO CONTRATUAL");
+    expect(html).toContain("Abrir processo");
+    expect(html).toContain("Lembretes de vendas");
     expect(html).toContain("https://vitral.exemplo/processos/p1");
     expect(texto).toContain("Olá, Amanda Martins.");
+  });
+  it("escapa nome, título e texto e apresenta um único lembrete em card", () => {
+    const resultado = montarEmailLembretes("<script>João", [{
+      tipo: "intermediaria", titulo: "Intermediária amanhã · 09/12/2026 · R$ 720.000,00",
+      mensagem: "Le Essence & <script>alert(1)</script>",
+      processo_id: "p42",
+    }], "https://vitral.exemplo/");
+    expect(resultado.assunto).toContain("Intermediária amanhã");
+    expect(resultado.html).toContain("&lt;script&gt;João");
+    expect(resultado.html).toContain("Le Essence &amp; &lt;script&gt;");
+    expect(resultado.html).not.toContain("<script>alert(1)</script>");
+    expect(resultado.html).toContain("09/12/2026");
+    expect(resultado.html).toContain("720.000,00");
+    expect(resultado.html).toContain("https://vitral.exemplo/processos/p42");
   });
 });
 
