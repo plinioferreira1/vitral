@@ -44,14 +44,21 @@ export function ListaFinanciamentos({ rows, acompanhamento, atrasos, finalizados
       && (filtro !== "atrasados" || (atrasos[p.id] ?? 0) > 0)
       && (filtro !== "hoje" || atual?.urgencia === "vence_hoje")
       && (filtro !== "breve" || atual?.urgencia === "vence_em_breve")
+      && (filtro !== "sem_prazo" || !atual?.data_prevista)
       && (!responsavel || atual?.usuarios?.nome === responsavel);
   }).sort((a, b) => {
     if (ordenacao === "cliente") return (a.comprador?.nome ?? "").localeCompare(b.comprador?.nome ?? "", "pt-BR");
     if (ordenacao === "imovel") return (a.imoveis?.endereco ?? "").localeCompare(b.imoveis?.endereco ?? "", "pt-BR");
-    if (ordenacao === "prazo") return (acompanhamento[a.id]?.data_prevista ?? "9999-12-31").localeCompare(acompanhamento[b.id]?.data_prevista ?? "9999-12-31");
+    if (ordenacao === "prazo") {
+      const prazoA = acompanhamento[a.id]?.data_prevista ?? "9999-12-31";
+      const prazoB = acompanhamento[b.id]?.data_prevista ?? "9999-12-31";
+      return prazoA.localeCompare(prazoB) || (a.comprador?.nome ?? "").localeCompare(b.comprador?.nome ?? "", "pt-BR");
+    }
     if (!finalizados) {
       const ordem = (p: ProcessoRow) => (atrasos[p.id] ?? 0) > 0 ? 0 : ({ atrasada: 0, vence_hoje: 1, vence_em_breve: 2, no_prazo: 3, sem_data: 4 } as Record<string, number>)[acompanhamento[p.id]?.urgencia ?? "sem_prazo"] ?? 4;
-      return ordem(a) - ordem(b);
+      return ordem(a) - ordem(b)
+        || (acompanhamento[a.id]?.data_prevista ?? "9999-12-31").localeCompare(acompanhamento[b.id]?.data_prevista ?? "9999-12-31")
+        || (a.comprador?.nome ?? "").localeCompare(b.comprador?.nome ?? "", "pt-BR");
     }
     return 0;
   });
@@ -80,14 +87,14 @@ export function ListaFinanciamentos({ rows, acompanhamento, atrasos, finalizados
       </div>
       {!finalizados && <div className="flex flex-wrap items-center gap-2" aria-label="Filtros de prazo">
         <SlidersHorizontal size={15} aria-hidden="true" className="text-ink-muted" />
-        {[["todos", "Todos"], ["atrasados", "Com etapas atrasadas"], ["hoje", "Etapa vence hoje"], ["breve", "Etapa vence em breve"]].map(([id, label]) => <button key={id} type="button" aria-pressed={filtro === id} onClick={() => { setFiltro(id); setSelecionados([]); }} className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${filtro === id ? "border-brand bg-brand-soft text-brand" : "border-border bg-surface text-ink-muted hover:text-ink"}`}>{label}</button>)}
-        {(busca || filtro !== "todos" || responsavel) && <button type="button" onClick={limpar} className="px-2 py-1.5 text-xs font-semibold text-brand hover:underline">Limpar filtros</button>}
+        {[["todos", "Todos"], ["atrasados", "Com etapas atrasadas"], ["hoje", "Etapa vence hoje"], ["breve", "Etapa vence em breve"], ["sem_prazo", "Sem prazo definido"]].map(([id, label]) => <button key={id} type="button" aria-pressed={filtro === id} onClick={() => { setFiltro(id); setSelecionados([]); }} className={`min-h-9 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${filtro === id ? "border-brand bg-brand-soft text-brand" : "border-border bg-surface text-ink-muted hover:text-ink"}`}>{label}</button>)}
+        {(busca || filtro !== "todos" || responsavel || ordenacao !== "prioridade") && <button type="button" onClick={limpar} className="px-2 py-1.5 text-xs font-semibold text-brand hover:underline">Limpar filtros</button>}
       </div>}
-      {finalizados && !!busca && <button type="button" onClick={limpar} className="text-left text-xs font-semibold text-brand hover:underline">Limpar busca</button>}
+      {finalizados && (!!busca || ordenacao !== "prioridade") && <button type="button" onClick={limpar} className="text-left text-xs font-semibold text-brand hover:underline">Limpar busca</button>}
       <div className="overflow-hidden rounded-xl border border-border/60 bg-surface shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-background/60 px-4 py-3">
           <label className="flex items-center gap-2 text-xs text-ink-muted">
-            <input type="checkbox" aria-label="Selecionar todos os resultados visíveis" checked={todosSelecionados} disabled={!filtradas.length} onChange={e => setSelecionados(e.target.checked ? filtradas.map(p => p.id) : [])} className="h-4 w-4 accent-brand" />
+            <input type="checkbox" aria-label="Selecionar todos os resultados visíveis" checked={todosSelecionados} disabled={!filtradas.length} onChange={e => setSelecionados(e.target.checked ? filtradas.map(p => p.id) : [])} className="h-5 w-5 accent-brand" />
             <span aria-live="polite">{filtradas.length} de {rows.length} processos</span>
           </label>
           {selecionadosVisiveis.length > 0 && <div className="flex flex-wrap items-center gap-2">
