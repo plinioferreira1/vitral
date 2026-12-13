@@ -59,17 +59,18 @@ body {
 /* Identidade editorial do módulo Financeiro. Escopo local para não alterar
    Vendas, Financiamentos e Locação. */
 .financeiro-ui {
-  --brand: #920c18;
-  --brand-soft: #fcebed;
-  --ink: #111827;
-  --ink-muted: #667085;
-  --border: #e7e9ee;
-  --background: #f8f9fb;
+  /* V08: identidade única, preservando regras de tabela e responsividade. */
+  --brand: #731515;
+  --brand-soft: #fbe9ea;
+  --ink: #1c1917;
+  --ink-muted: #736c67;
+  --border: #e7e5e4;
+  --background: #f7f5f2;
   color: var(--ink);
 }
 
 .financeiro-ui > :first-child h1 {
-  font-size: 1.75rem;
+  font-size: 1.625rem;
   font-weight: 700;
   letter-spacing: 0;
   line-height: 1.12;
@@ -81,8 +82,7 @@ body {
 }
 
 .financeiro-ui :is(.rounded-xl.border, .rounded-2xl.border) {
-  border-color: var(--border);
-  border-radius: .5rem;
+  border-radius: .75rem;
   box-shadow: 0 1px 2px rgb(16 24 40 / 0.04);
 }
 
@@ -111,11 +111,11 @@ body {
 }
 
 .financeiro-ui thead tr {
-  background: #f8f9fb;
+  background: #faf9f8;
 }
 
 .financeiro-ui th {
-  color: #667085;
+  color: var(--ink-muted);
   font-size: .69rem;
   font-weight: 650;
   letter-spacing: 0;

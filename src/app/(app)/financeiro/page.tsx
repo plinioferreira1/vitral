@@ -190,7 +190,7 @@ export default async function FinanceiroDashboardPage({
 
   return (
     <div className="financeiro-ui mx-auto w-full min-w-0 space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border border-t-[3px] border-t-brand bg-surface px-4 py-3 shadow-sm">
         <CabecalhoPagina titulo="Financeiro" descricao="Despesas, receitas e compromissos do mês, com uma visão rápida do que precisa de atenção." />
         <div className="flex items-center gap-1 rounded-xl border border-border bg-surface p-1" aria-label="Selecionar mês financeiro">
           <Link href={mudarMes(-1)} aria-label="Mês anterior" className="rounded-lg p-2 text-ink-muted hover:bg-background"><ChevronLeft size={16} /></Link>
@@ -201,41 +201,41 @@ export default async function FinanceiroDashboardPage({
       </div>
 
       <section aria-label="Prioridades financeiras" className="space-y-3">
-        <div className="grid gap-3 lg:grid-cols-[1.4fr_1fr_1fr]">
+        <div className="grid gap-3 lg:grid-cols-3">
           <Link
             href="/financeiro/lancamentos?tipo=despesa&referencia=hoje&status=em_aberto#lista"
-            className="group relative flex min-h-[132px] flex-col justify-between overflow-hidden rounded-2xl border border-rose-900 bg-rose-950 p-4 text-white transition hover:bg-rose-900 hover:shadow-md"
+            className="group relative flex min-h-[116px] flex-col justify-between overflow-hidden rounded-xl border border-border border-t-[3px] border-t-gold bg-surface p-3 text-amber-800 transition hover:bg-amber-50 hover:shadow-sm"
           >
             <div className="flex items-center justify-between gap-3">
               <span className="flex items-center gap-2 text-sm font-semibold"><CalendarClock size={19} /> A pagar hoje</span>
               <ArrowUpRight size={18} className="opacity-75 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </div>
             <div>
-              <p className="num break-all text-2xl font-bold tracking-tight sm:text-3xl">{brl(totalPagarHoje)}</p>
-              <p className="mt-2 text-sm text-rose-100">
+              <p className="num break-words text-2xl font-bold tracking-tight">{brl(totalPagarHoje)}</p>
+              <p className="mt-1 text-xs text-ink-muted">
                 {contasParaPagarHoje.length > 0 ? `${contasParaPagarHoje.length} conta(s) aguardando pagamento · Abrir contas a pagar` : "Nenhuma conta pendente hoje"}
               </p>
             </div>
           </Link>
           <Link href="/financeiro/lancamentos?tipo=despesa&referencia=todos&status=vencido#lista"
-            className="group flex min-h-[132px] flex-col justify-between rounded-2xl border border-amber-200 bg-amber-50 p-4 transition hover:border-amber-400 hover:shadow-sm">
-            <div className="flex items-center justify-between text-sm font-semibold text-amber-900">
+            className="group flex min-h-[116px] flex-col justify-between rounded-xl border border-border border-t-[3px] border-t-rose-600 bg-surface p-3 transition hover:bg-rose-50 hover:shadow-sm">
+            <div className="flex items-center justify-between text-sm font-semibold text-rose-800">
               <span className="flex items-center gap-2"><AlertTriangle size={18} /> A pagar vencido</span><ArrowUpRight size={17} />
             </div>
-            <div><p className="num break-all text-2xl font-bold text-amber-950">{brl(totalVencidoPagar)}</p>
-              <p className="mt-2 text-xs text-amber-900">{despesasVencidas.length} pendência(s) de dias anteriores</p></div>
+            <div><p className="num break-words text-2xl font-bold text-rose-700">{brl(totalVencidoPagar)}</p>
+              <p className="mt-1 text-xs text-ink-muted">{despesasVencidas.length} pendência(s) de dias anteriores</p></div>
           </Link>
           <Link href="/financeiro/lancamentos?tipo=despesa&referencia=7dias&status=em_aberto#lista"
-            className="group flex min-h-[132px] flex-col justify-between rounded-2xl border border-border bg-surface p-4 transition hover:border-brand/40 hover:shadow-sm">
+            className="group flex min-h-[116px] flex-col justify-between rounded-xl border border-border border-t-[3px] border-t-sky-600 bg-surface p-3 transition hover:bg-sky-50 hover:shadow-sm">
             <div className="flex items-center justify-between text-sm font-semibold text-ink">
               <span className="flex items-center gap-2"><CalendarDays size={18} className="text-brand" /> Próximos 7 dias</span><ArrowUpRight size={17} className="text-ink-muted" />
             </div>
-            <div><p className="num break-all text-2xl font-bold text-ink">{brl(totalPagar7Dias)}</p>
+            <div><p className="num break-words text-2xl font-bold text-sky-800">{brl(totalPagar7Dias)}</p>
               <p className="mt-2 text-xs text-ink-muted">{contasParaPagar7Dias.length} conta(s) após hoje, até {dataBR(em7diasStr)}</p></div>
           </Link>
         </div>
         {contasParaPagarHoje.length > 0 && (
-          <div className="rounded-xl border border-rose-200 bg-surface p-4">
+          <div className="rounded-xl border border-border border-t-[3px] border-t-gold bg-surface p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm font-semibold text-ink">Vencimentos de hoje</p>
               <Link href="/financeiro/lancamentos?tipo=despesa&referencia=hoje&status=em_aberto#lista"

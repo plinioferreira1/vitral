@@ -51,10 +51,10 @@ export default async function CalendarioPage({
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 rounded-xl border border-border border-t-[3px] border-t-brand bg-surface px-4 py-3 shadow-sm">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand"><CalendarDays size={22} aria-hidden="true" /></div>
           <div>
-          <h1 className="text-[28px] font-bold leading-tight tracking-tight text-ink">Calendário</h1>
+          <h1 className="text-[26px] font-bold leading-tight tracking-tight text-ink">Calendário</h1>
           <p className="mt-1 text-sm text-ink-muted">
             {format(referencia, "MMMM yyyy", { locale: ptBR })}
           </p>
@@ -123,7 +123,7 @@ export default async function CalendarioPage({
       </div>
 
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">
-        <section className="min-w-0 rounded-xl border border-border/60 bg-surface p-3 shadow-sm sm:p-5">
+        <section className="min-w-0 rounded-xl border border-border border-t-[3px] border-t-gold bg-surface p-3 shadow-sm sm:p-4">
           <CabecalhoSecao icon={CalendarDays} titulo="Agenda do mês" descricao={`${eventosDoMes.length} compromissos no período`} />
           <div className="md:hidden">
             <CalendarioGrid eventos={eventosFiltrados} referencia={referencia} compacto maxPorDia={1} />
@@ -133,7 +133,7 @@ export default async function CalendarioPage({
           </div>
         </section>
 
-        <aside className="space-y-3 rounded-xl border border-border/60 bg-surface p-4 shadow-sm">
+        <aside className="space-y-3 rounded-xl border border-border border-t-[3px] border-t-rose-600 bg-surface p-4 shadow-sm">
           <CabecalhoSecao icon={AlertTriangle} titulo="Alertas do período" descricao={`${alertasCriticos.length} prazos exigem atenção`} />
           {alertasCriticos.length === 0 ? (
             <p className="text-sm text-ink-muted">Nada crítico neste mês.</p>

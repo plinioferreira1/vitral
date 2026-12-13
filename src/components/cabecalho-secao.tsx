@@ -21,18 +21,18 @@ export function CabecalhoSecao({
   tom?: "brand" | "neutro";
 }) {
   return (
-    <div className="mb-4 flex items-start justify-between gap-3">
-      <div className="flex items-start gap-3">
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="flex min-w-0 items-center gap-2.5">
         <div
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
             tom === "brand" ? "bg-brand-soft text-brand" : "bg-background text-ink-muted"
           }`}
         >
           <Icon size={18} strokeWidth={2} />
         </div>
         <div>
-          <h2 className="text-base font-semibold text-ink">{titulo}</h2>
-          {descricao && <p className="mt-0.5 text-sm text-ink-muted">{descricao}</p>}
+          <h2 className="text-base font-bold text-ink">{titulo}</h2>
+          {descricao && <p className="mt-0.5 text-xs text-ink-muted">{descricao}</p>}
         </div>
       </div>
       {acao}
