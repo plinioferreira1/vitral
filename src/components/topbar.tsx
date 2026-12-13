@@ -28,6 +28,8 @@ export function TopBar({
   limparTodasAction,
   usuarioId,
   demandasEntrada = [],
+  usuarioNome = "",
+  dadosEntradaDisponiveis = true,
 }: {
   dataFormatada: string;
   notificacoes?: NotificacaoTopBar[];
@@ -35,6 +37,8 @@ export function TopBar({
   limparTodasAction: () => Promise<void>;
   usuarioId: string;
   demandasEntrada?: DemandaEntrada[];
+  usuarioNome?: string;
+  dadosEntradaDisponiveis?: boolean;
 }) {
   const router = useRouter();
   const [termo, setTermo] = useState("");
@@ -65,7 +69,7 @@ export function TopBar({
 
   return (
     <div className="flex items-center gap-3">
-      {usuarioId && <AvisosDeEntrada usuarioId={usuarioId} notificacoes={notificacoes} demandas={demandasEntrada} solicitado={resumoSolicitado} suspenso={notificacoesAbertas} aoFechar={() => setResumoSolicitado(false)} />}
+      {usuarioId && <AvisosDeEntrada usuarioId={usuarioId} usuarioNome={usuarioNome} dataFormatada={dataFormatada} dadosDisponiveis={dadosEntradaDisponiveis} notificacoes={notificacoes} demandas={demandasEntrada} solicitado={resumoSolicitado} suspenso={notificacoesAbertas} aoFechar={() => setResumoSolicitado(false)} aoAbrirNotificacoes={abrirNotificacoes} />}
       <form onSubmit={buscar} role="search" className="relative min-w-0 flex-1">
         <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted" />
         <input

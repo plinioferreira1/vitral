@@ -22,7 +22,7 @@ const PRAZO_NOTIFICACOES_MS = 4000;
 
 async function TopBarComDados({ hoje, nivelAcesso }: { hoje: string; nivelAcesso: string }) {
   const supabase = await createClient();
-  const { user } = await getUsuarioAtual();
+  const { user, usuario } = await getUsuarioAtual();
   const limiteNotificacoes = format(addDays(parseISO(hoje), 7), "yyyy-MM-dd");
   // As notificações são acessórias: se o banco demorar, o cabeçalho aparece sem
   // elas em vez de segurar a tela. Sem esse prazo, depois de qualquer gravação a
@@ -182,6 +182,8 @@ async function TopBarComDados({ hoje, nivelAcesso }: { hoje: string; nivelAcesso
       limparTodasAction={limparTodasNotificacoes}
       usuarioId={user?.id ?? ""}
       demandasEntrada={demandasAbertas ?? []}
+      usuarioNome={usuario?.nome ?? ""}
+      dadosEntradaDisponiveis={noPrazo}
     />
   );
 }

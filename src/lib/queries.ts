@@ -68,17 +68,17 @@ export interface EventoCalendario {
  * sozinha via RLS (usuario_tem_categoria) — essa função só
  * busca tudo que o usuário logado tem permissão de ver.
  */
-export async function getEventosCalendario(): Promise<EventoCalendario[]> {
+export async function getEventosCalendario(estrito = false): Promise<EventoCalendario[]> {
   const supabase = await createClient();
 
   // As 5 consultas são independentes — rodam em paralelo (antes eram 5
   // idas e voltas ao banco em fila).
   const [
-    { data: etapasRaw },
-    { data: contasRaw },
-    { data: tarefasRaw },
-    { data: statusRaw },
-    { data: prazosRaw },
+    { data: etapasRaw, error: erroEtapas },
+    { data: contasRaw, error: erroContas },
+    { data: tarefasRaw, error: erroTarefas },
+    { data: statusRaw, error: erroStatus },
+    { data: prazosRaw, error: erroPrazos },
   ] = await Promise.all([
     supabase
       .from("etapas")
@@ -106,6 +106,9 @@ export async function getEventosCalendario(): Promise<EventoCalendario[]> {
       .not("status", "in", "(concluido,cancelado)")
       .not("data_final_contrato", "is", null),
   ]);
+
+  const erro = erroEtapas ?? erroContas ?? erroTarefas ?? erroStatus ?? erroPrazos;
+  if (estrito && erro) throw erro;
 
   type EtapaRow = {
     id: string;
