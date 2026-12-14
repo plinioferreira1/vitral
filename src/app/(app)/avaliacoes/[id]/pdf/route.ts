@@ -1,5 +1,5 @@
 import { gerarPdfAvaliacao } from "@/lib/avaliacao/pdf";
-import { podeAcessarModulo } from "@/lib/avaliacao/permissoes";
+import { AVALIACOES_ATIVAS, MENSAGEM_AVALIACOES_INATIVAS, podeAcessarModulo } from "@/lib/avaliacao/permissoes";
 import { createClient } from "@/lib/supabase/server";
 import { getUsuarioAtual } from "@/lib/usuario-atual";
 import { carregarAvaliacao, carregarFontesPdf, carregarImagensPdf } from "../../dados";
@@ -9,6 +9,7 @@ export const maxDuration = 60;
 /** Prévia do conteúdo atual: sempre com marca d'água e sem assinatura. */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  if (!AVALIACOES_ATIVAS) return new Response(MENSAGEM_AVALIACOES_INATIVAS, { status: 503, headers: { "Cache-Control": "no-store" } });
   const { user, usuario } = await getUsuarioAtual();
   if (!user || !usuario?.tenant_id || !podeAcessarModulo(usuario.nivel_acesso)) {
     return new Response("Não autorizado.", { status: 401 });

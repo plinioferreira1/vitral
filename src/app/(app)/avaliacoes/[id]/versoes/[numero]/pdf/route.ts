@@ -1,4 +1,4 @@
-import { podeAcessarModulo } from "@/lib/avaliacao/permissoes";
+import { AVALIACOES_ATIVAS, MENSAGEM_AVALIACOES_INATIVAS, podeAcessarModulo } from "@/lib/avaliacao/permissoes";
 import { createClient } from "@/lib/supabase/server";
 import { getUsuarioAtual } from "@/lib/usuario-atual";
 import { BUCKET_AVALIACOES } from "../../../../dados";
@@ -6,6 +6,7 @@ import { BUCKET_AVALIACOES } from "../../../../dados";
 /** PDF de uma versão emitida: o arquivo guardado na emissão, sem regerar. */
 export async function GET(_: Request, { params }: { params: Promise<{ id: string; numero: string }> }) {
   const { id, numero } = await params;
+  if (!AVALIACOES_ATIVAS) return new Response(MENSAGEM_AVALIACOES_INATIVAS, { status: 503, headers: { "Cache-Control": "no-store" } });
   const { user, usuario } = await getUsuarioAtual();
   if (!user || !usuario?.tenant_id || !podeAcessarModulo(usuario.nivel_acesso)) {
     return new Response("Não autorizado.", { status: 401 });

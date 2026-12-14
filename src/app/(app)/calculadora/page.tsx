@@ -1,10 +1,12 @@
 "use client";
 
+import { PainelDetalheV08 } from "@/components/detalhe-v08";
+
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
 
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { CabecalhoSecao } from "@/components/cabecalho-secao";
+
 import { Home, Receipt, Zap, Plus, FileText } from "lucide-react";
 import {
   brl,
@@ -162,7 +164,7 @@ export default function CalculadoraPage() {
       <div className="flex gap-1 rounded-lg bg-background p-1 text-sm">
         <button
           onClick={() => setAba("venda")}
-          className={`flex-1 rounded-md py-2 text-center font-medium transition ${
+          className={`min-h-11 flex-1 rounded-md py-2 text-center font-medium transition ${
             aba === "venda" ? "bg-brand text-white shadow-sm" : "text-ink-muted"
           }`}
         >
@@ -170,7 +172,7 @@ export default function CalculadoraPage() {
         </button>
         <button
           onClick={() => setAba("locacao")}
-          className={`flex-1 rounded-md py-2 text-center font-medium transition ${
+          className={`min-h-11 flex-1 rounded-md py-2 text-center font-medium transition ${
             aba === "locacao" ? "bg-brand text-white shadow-sm" : "text-ink-muted"
           }`}
         >
@@ -378,9 +380,8 @@ function PainelCalculo({
   };
 
   return (
-    <div className="space-y-5">
-      <div className="v08-card v08-marca rounded-xl border border-border/60 bg-surface shadow-sm p-5">
-        <CabecalhoSecao icon={Home} titulo="Identificação" descricao="Informe o imóvel/endereço e, se necessário, observações." />
+    <div className="v08-form min-w-0 space-y-4">
+      <PainelDetalheV08 titulo="Identificação" icone={<Home size={18} aria-hidden/>} tom="marca">
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-xs font-medium text-ink-muted">
@@ -404,15 +405,12 @@ function PainelCalculo({
             />
           </div>
         </div>
-      </div>
+      </PainelDetalheV08>
 
+      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-2">
       {grupos.map((grupo) => (
-        <div key={grupo.id} className="v08-card v08-marca rounded-xl border border-border/60 bg-surface shadow-sm p-5">
-          <CabecalhoSecao
-            icon={grupo.label.toLowerCase().includes("iptu") ? Receipt : Zap}
-            titulo={grupo.label}
-            descricao={grupo.descricao}
-          />
+        <PainelDetalheV08 key={grupo.id} titulo={grupo.label} icone={grupo.label.toLowerCase().includes("iptu") ? <Receipt size={18} aria-hidden/> : <Zap size={18} aria-hidden/>} tom={grupo.label.toLowerCase().includes("iptu") ? "ouro" : "azul"}>
+          <p className="text-xs leading-5 text-ink-muted">{grupo.descricao}</p>
 
           <div className="mb-3 grid gap-3 sm:grid-cols-2">
             <CampoData
@@ -458,7 +456,7 @@ function PainelCalculo({
                     className="accent-brand"
                   />
                 )}
-                <span className="w-28 shrink-0 text-sm text-ink">{item.label}</span>
+                <span className="min-w-0 flex-1 text-sm text-ink">{item.label}</span>
                 <div className="flex items-center gap-1 text-sm">
                   <span className="text-ink-muted">R$</span>
                   <input
@@ -471,22 +469,19 @@ function PainelCalculo({
                       if (!isNaN(n)) atualizarItem(item.key, "valor", formatarEntradaBR(n));
                     }}
                     placeholder="0,00"
-                    className="w-32 rounded-md border border-border bg-surface px-2 py-1.5 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand disabled:bg-background disabled:text-ink-muted"
+                    className="w-28 min-w-0 rounded-md border border-border bg-surface px-2 py-1.5 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand disabled:bg-background disabled:text-ink-muted"
                   />
                 </div>
               </div>
             ))}
           </div>
-        </div>
+        </PainelDetalheV08>
       ))}
+      </div>
 
       {permiteItensPersonalizados && (
-        <div className="v08-card v08-marca rounded-xl border border-border/60 bg-surface shadow-sm p-5">
-          <CabecalhoSecao
-            icon={Plus}
-            titulo="Itens personalizados"
-            descricao="Taxas extras, móveis, ou qualquer outro valor que precise ser rateado ou atribuído a uma das partes."
-          />
+        <PainelDetalheV08 titulo="Itens personalizados" icone={<Plus size={18} aria-hidden/>} tom="marca">
+          <p className="text-xs leading-5 text-ink-muted">Taxas extras, móveis, ou qualquer outro valor que precise ser rateado ou atribuído a uma das partes.</p>
 
           <div className="space-y-4">
             {itensPersonalizados.map((item) => (
@@ -506,7 +501,7 @@ function PainelCalculo({
           >
             + Adicionar item
           </button>
-        </div>
+        </PainelDetalheV08>
       )}
 
       {erro && (
@@ -518,14 +513,13 @@ function PainelCalculo({
       <button
         type="button"
         onClick={calcular}
-        className="rounded-md bg-brand px-5 py-2.5 text-sm font-medium text-white hover:opacity-90"
+        className="min-h-11 rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90"
       >
         Calcular rateio
       </button>
 
       {resultado && (
-        <div className="v08-card v08-verde rounded-xl border border-border/60 bg-surface shadow-sm p-5">
-          <CabecalhoSecao icon={FileText} titulo="Resultado" />
+        <PainelDetalheV08 titulo="Resultado" icone={<FileText size={18} aria-hidden/>} tom="verde">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -590,7 +584,7 @@ function PainelCalculo({
           >
             {copiado ? "Copiado!" : "Copiar resultado"}
           </button>
-        </div>
+        </PainelDetalheV08>
       )}
     </div>
   );
@@ -613,7 +607,7 @@ function CampoData({
           type="date"
           value={valor}
           onChange={(e) => onChange(e.target.value)}
-          className="flex-1 rounded-md border border-border bg-surface px-2 py-1.5 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+          className="min-w-0 flex-1 rounded-md border border-border bg-surface px-2 py-1.5 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand"
         />
         <button
           type="button"

@@ -8,7 +8,7 @@ import { hashConteudo } from "@/lib/avaliacao/conteudo";
 import { parseCsvComparaveis } from "@/lib/avaliacao/csv";
 import { gerarPdfAvaliacao } from "@/lib/avaliacao/pdf";
 import type { Imagem } from "@/lib/avaliacao/pdf-base";
-import { podeAcessarModulo, podeAprovar, podeConfigurar } from "@/lib/avaliacao/permissoes";
+import { AVALIACOES_ATIVAS, MENSAGEM_AVALIACOES_INATIVAS, podeAcessarModulo, podeAprovar, podeConfigurar } from "@/lib/avaliacao/permissoes";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   CHECKLIST_VISTORIA,
@@ -59,8 +59,19 @@ function dataOuNull(formData: FormData, nome: string): string | null {
   return bruto ? normalizarData(bruto) : null;
 }
 
-async function contexto(avaliacaoId: string) {
+/** Um formulário aberto antes da pausa também não pode gravar. */
+async function exigirUsuarioAvaliacao() {
   const sessao = await exigirUsuario();
+  if (!sessao) return null;
+  if (!AVALIACOES_ATIVAS) {
+    await avisar("erro", MENSAGEM_AVALIACOES_INATIVAS);
+    return null;
+  }
+  return sessao;
+}
+
+async function contexto(avaliacaoId: string) {
+  const sessao = await exigirUsuarioAvaliacao();
   if (!sessao) return null;
   if (!podeAcessarModulo(sessao.nivel)) {
     await avisar("erro", "Você não tem acesso à Avaliação de Imóveis.");
@@ -153,7 +164,7 @@ async function editavel(ctx: Contexto): Promise<boolean> {
 // ---------------------------------------------------------------
 
 export async function criarAvaliacao(formData: FormData) {
-  const sessao = await exigirUsuario();
+  const sessao = await exigirUsuarioAvaliacao();
   if (!sessao) return;
   if (!podeAcessarModulo(sessao.nivel)) {
     await avisar("erro", "Você não tem acesso à Avaliação de Imóveis.");
@@ -1257,7 +1268,7 @@ export async function duplicarAvaliacao(formData: FormData) {
 // ---------------------------------------------------------------
 
 export async function salvarConfigAvaliacao(formData: FormData) {
-  const sessao = await exigirUsuario();
+  const sessao = await exigirUsuarioAvaliacao();
   if (!sessao) return;
   const supabase = await createClient();
   const config = await carregarConfig(supabase, sessao.tenantId);
@@ -1303,7 +1314,7 @@ export async function salvarConfigAvaliacao(formData: FormData) {
 }
 
 export async function salvarAssinaturaAvaliadora(formData: FormData) {
-  const sessao = await exigirUsuario();
+  const sessao = await exigirUsuarioAvaliacao();
   if (!sessao) return;
   const supabase = await createClient();
   const config = await carregarConfig(supabase, sessao.tenantId);

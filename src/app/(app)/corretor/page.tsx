@@ -71,14 +71,16 @@ export default async function OnboardingAjudaPage({ searchParams }: { searchPara
       })}
   </div>;
 
-  const cartaoTrilha = <div className="v08-card v08-ouro rounded-xl border border-border bg-surface p-5 shadow-sm">
-    <div className="flex items-center gap-2"><BookOpen size={19} className="text-brand" aria-hidden/><h3 className="font-semibold text-ink">Sua trilha · {trilha.nome}</h3></div>
+  const cartaoTrilha = <div className="v08-card v08-ouro min-w-0 rounded-xl border border-border bg-surface shadow-sm">
+    <div className="v08-form-heading flex items-center gap-2 rounded-t-lg px-4 py-3"><BookOpen size={19} aria-hidden/><h3 className="text-sm font-semibold">Sua trilha · {trilha.nome}</h3></div>
+    <div className="p-4 sm:p-5">
     <p className="mt-2 text-sm text-ink-muted">Atalhos para as telas que você usa no dia a dia.</p>
     <div className="mt-4 space-y-3">{trilha.links.map(l =>
       <Link key={l.href} href={l.href} className="flex items-start gap-2 rounded-lg border border-border/70 p-3 hover:bg-background">
         <ArrowUpRight size={17} className="mt-0.5 shrink-0 text-brand" aria-hidden/>
         <span><strong className="block text-sm text-ink">{l.titulo}</strong><span className="block text-xs text-ink-muted">{l.descricao}</span></span>
       </Link>)}
+    </div>
     </div>
   </div>;
 
@@ -94,7 +96,7 @@ export default async function OnboardingAjudaPage({ searchParams }: { searchPara
     {!onboardingCompleto && <section id="onboarding" className="scroll-mt-24 space-y-4" aria-labelledby="titulo-onboarding">
       <div className="flex items-center gap-2"><GraduationCap size={20} className="text-brand" aria-hidden/><h2 id="titulo-onboarding" className="text-lg font-semibold text-ink">Meu onboarding</h2></div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="v08-card v08-marca rounded-xl border border-border bg-surface p-5 shadow-sm lg:col-span-2">
+        <div className="v08-card v08-marca min-w-0 rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5 lg:col-span-2">
           <div className="flex items-start justify-between gap-4">
             <div><h3 className="font-semibold text-ink">Primeiros passos</h3><p className="mt-1 text-sm text-ink-muted">{proxima ? <>Siga a ordem e marque cada etapa ao concluir. Agora: <strong className="text-ink">{proxima.nome}</strong>.</> : "Marque uma etapa quando concluir a atividade."}</p></div>
             <span className="text-xl font-semibold text-brand tabular-nums" aria-label={`${feitos} de ${total} etapas concluídas`}>{feitos}/{total}</span>
@@ -115,7 +117,7 @@ export default async function OnboardingAjudaPage({ searchParams }: { searchPara
     </section>
 
     {onboardingCompleto && <section id="onboarding" className="scroll-mt-24 space-y-4" aria-labelledby="titulo-onboarding">
-      <details className="group rounded-2xl border border-emerald-200 bg-emerald-50/50 p-5">
+      <details className="v08-card v08-verde group rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 sm:p-5">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 marker:hidden">
           <CheckCircle2 size={20} className="shrink-0 text-emerald-700" aria-hidden/>
           <span className="min-w-0 flex-1">
