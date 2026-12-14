@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { ArrowUpRight, CalendarClock, ClipboardList, FileText, House, KeyRound, Plus, ShieldCheck } from "lucide-react";
-import { CARD_CLASS, PRIMARY_BUTTON_CLASS } from "@/components/ui/styles";
-import { COLUNAS_RESCISAO, etapaAtualRescisao, type EtapaRescisaoV08 } from "@/lib/locacao-fluxos-v08";
+import { ArrowUpRight, CalendarClock, ClipboardList, FileText, House, KeyRound, ShieldCheck } from "lucide-react";
+import { CARD_CLASS } from "@/components/ui/styles";
+import { type EtapaRescisaoV08 } from "@/lib/locacao-fluxos-v08";
 import { lerTodasPaginas } from "@/lib/financeiro/resumo-lista";
-import type { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import type { AcompanhamentoLocacao, RevisaoLocacao } from "@/lib/inicio-v08";
 import type { PermissoesUsuario } from "@/lib/permissoes";
+import { KanbanRescisoes } from "./quadro-rescisoes";
 
 type Banco = Awaited<ReturnType<typeof createClient>>;
 export async function carregarRescisoesV08(db: Banco, tenantId: string) {
@@ -24,36 +25,11 @@ export type RescisoesV08 = Awaited<ReturnType<typeof carregarRescisoesV08>>;
 export type IdentificacaoContrato = { id: string; numero: string; imoveis: { endereco: string } | null; locatario: { nome: string } | null };
 const dataBR = (data: string | null) => data ? data.split("-").reverse().join("/") : "Sem data";
 
-export function QuadroRescisoes({ rescisoes, contratos }: { rescisoes: RescisoesV08 | null; contratos: IdentificacaoContrato[] }) {
+export async function QuadroRescisoes({ rescisoes, contratos }: { rescisoes: RescisoesV08 | null; contratos: IdentificacaoContrato[] }) {
   if (rescisoes === null) return <p className={CARD_CLASS + " p-4 text-sm text-ink-muted"}>Não foi possível carregar as rescisões. Atualize a página para tentar novamente.</p>;
-  const porId = new Map(contratos.map(c => [c.id,c]));
-  const cards = rescisoes.map(r => ({ ...r, ...etapaAtualRescisao(r.etapas), contrato: porId.get(r.contrato_id) }));
-  const colunas = COLUNAS_RESCISAO.filter(c => c.id !== "conferir" || cards.some(r => r.coluna === c.id));
-  return <div className="space-y-4">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-base font-bold text-ink">Rescisões em andamento <span className="ml-1 rounded-full bg-brand-soft px-2 py-0.5 text-xs text-brand">{cards.length}</span></h2>
-        <p className="mt-1 text-xs text-ink-muted">Quadro das etapas reais dos contratos. Abra o processo para atualizar o checklist existente.</p></div>
-      <Link href="/locacao?aba=contratos" className={PRIMARY_BUTTON_CLASS}><Plus size={16} /> Selecionar contrato</Link>
-    </div>
-    <div className="flex min-w-0 gap-3 overflow-x-auto pb-2">
-      {colunas.map(c => <section key={c.id} className={CARD_CLASS+" min-w-[230px] flex-1 overflow-hidden border-t-[3px] "+c.classe}>
-        <header className="flex items-center justify-between gap-2 border-b border-border px-3 py-3 text-sm font-bold"><span>{c.titulo}</span><span>{cards.filter(r=>r.coluna===c.id).length}</span></header>
-        <div className="min-h-32 space-y-2 p-2.5">
-          {cards.filter(r=>r.coluna===c.id).map(r => <Link key={r.id} href={"/locacao/"+r.contrato_id+"#rescisao-contrato"} className={CARD_CLASS+" block bg-surface p-3 text-ink transition hover:border-brand/50"}>
-            <p className="break-words text-sm font-bold">{r.contrato?.imoveis?.endereco || r.contrato?.numero || "Contrato de locação"}</p>
-            <p className="mt-1 text-xs text-ink-muted">{r.contrato?.locatario?.nome ?? "Locatário não informado"}</p>
-            <div className="mt-3 text-xs text-ink-muted">Aviso: {dataBR(r.data_aviso)}</div>
-            <p className="mt-2 text-xs font-semibold text-brand">{r.pendente?.nome ?? "Conferir etapas do processo"}</p>
-            {r.pendente?.data_prevista && <p className="mt-1 text-xs text-ink-muted">Prazo: {dataBR(r.pendente.data_prevista)}</p>}
-            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-border"><div className="h-full rounded-full bg-emerald-600" style={{width: r.total ? (r.concluidas/r.total*100)+"%" : "0%"}} /></div>
-            <div className="mt-2 flex items-center justify-between text-xs"><span className="text-ink-muted">{r.concluidas} de {r.total} etapas</span><span className="font-semibold text-brand">Abrir <ArrowUpRight size={12} className="inline" /></span></div>
-          </Link>)}
-          {!cards.some(r=>r.coluna===c.id) && <p className="py-5 text-center text-xs text-ink-muted">Nenhum processo</p>}
-        </div>
-      </section>)}
-    </div>
-    <p className="text-xs text-ink-muted">O reanúncio pode ocorrer em paralelo; a posição do cartão indica somente a primeira etapa não concluída.</p>
-  </div>;
+  const db = await createClient();
+  const [{data:categoria},{data:edita}] = await Promise.all([db.rpc("usuario_tem_categoria",{p_categoria:"locacao"}),db.rpc("usuario_pode_editar")]);
+  return <KanbanRescisoes rescisoes={rescisoes} contratos={contratos} podeMover={!!categoria && !!edita}/>;
 }
 
 export function AgendaContratualV08({ carteira, vencidos }: { carteira: AcompanhamentoLocacao | null; vencidos: RevisaoLocacao[] }) {
