@@ -4,12 +4,18 @@ import { obterMinhasVendas } from "./dados";
 import { andamento, dataVenda, filtrarVendas, resumoVenda, STATUS_VENDA, listarComissoes, resumoComissoes, STATUS_COMISSAO } from "@/lib/minhas-vendas";
 import { DadosComissao } from "./comissoes";
 import { hojeISO } from "@/lib/data-br";
+import { getUsuarioAtual } from "@/lib/usuario-atual";
+import { ComissoesGerencia } from "./gerencia";
 
-export default async function MinhasVendasPage({ searchParams }: { searchParams: Promise<{ filtro?: string; aba?: string; pagamento?: string }> }) {
- const [{ dados, erro }, params] = await Promise.all([obterMinhasVendas(), searchParams]);
+export default async function MinhasVendasPage({ searchParams }: { searchParams: Promise<{ filtro?: string; aba?: string; pagamento?: string; ext?: string | string[] }> }) {
+ const [{ dados, erro }, params, { user, usuario }] = await Promise.all([obterMinhasVendas(), searchParams, getUsuarioAtual()]);
+ // "Comissões da gerência": só para o nível gerente (recebe comissão em vendas e financiamentos de toda a equipe).
+ const ehGerente = usuario?.nivel_acesso === "gerente";
+ const abaGerencia = ehGerente && params.aba === "gerencia";
+ const externosUrl = params.ext === undefined ? null : (Array.isArray(params.ext) ? params.ext : [params.ext]).filter(Boolean);
  if (erro || !dados) return <p role="alert">Não foi possível carregar suas vendas. Tente novamente.</p>;
  const hoje = hojeISO(), filtro = params.filtro ?? "andamento";
- const abaComissoes = params.aba === "comissoes";
+ const abaComissoes = !abaGerencia && params.aba === "comissoes";
  const pagamento = ["todas", "pendentes", "0% pago", "50% pago", "100% pago", "cancelada"].includes(params.pagamento ?? "") ? params.pagamento! : "todas";
  const comissoes = listarComissoes(dados.vendas, pagamento), resumo = resumoComissoes(dados.vendas);
  const vendas = filtrarVendas(dados.vendas, filtro, hoje);
@@ -17,8 +23,8 @@ export default async function MinhasVendasPage({ searchParams }: { searchParams:
  return <div className="mx-auto w-full min-w-0 space-y-4">
   <CabecalhoPagina destaque titulo="Minhas vendas" descricao="Acompanhe as etapas, os prazos e suas comissões nas vendas vinculadas a você. A equipe responsável atualiza os processos." />
   {!dados.vinculado ? <div className="rounded-xl border border-amber-200 bg-amber-50 p-5">Seu acesso ainda não foi vinculado ao cadastro de corretor. Solicite o vínculo à gestão.</div> : <>
-   <nav aria-label="Seções de minhas vendas" className="flex gap-2">{[[false,"Vendas","/minhas-vendas"],[true,"Minhas comissões","/minhas-vendas?aba=comissoes"]].map(([ativa,nome,href]) => <Link key={String(nome)} href={String(href)} aria-current={abaComissoes === ativa ? "page" : undefined} className={`min-h-11 rounded-lg border px-4 py-3 text-sm ${abaComissoes === ativa ? "bg-brand text-white" : "border-border"}`}>{nome}</Link>)}</nav>
-   {abaComissoes ? <div className="space-y-5">
+   <nav aria-label="Seções de minhas vendas" className="flex flex-wrap gap-2">{([["vendas","Vendas","/minhas-vendas"],["comissoes","Minhas comissões","/minhas-vendas?aba=comissoes"],...(ehGerente ? [["gerencia","Comissões da gerência","/minhas-vendas?aba=gerencia"]] : [])] as [string,string,string][]).map(([chave,nome,href]) => { const atual = (abaGerencia ? "gerencia" : abaComissoes ? "comissoes" : "vendas") === chave; return <Link key={chave} href={href} aria-current={atual ? "page" : undefined} className={`min-h-11 rounded-lg border px-4 py-3 text-sm ${atual ? "bg-brand text-white" : "border-border"}`}>{nome}</Link>; })}</nav>
+   {abaGerencia && user && usuario?.tenant_id ? <ComissoesGerencia usuarioId={user.id} usuarioNome={usuario.nome} tenantId={usuario.tenant_id} pagamento={params.pagamento} externosUrl={externosUrl} /> : abaComissoes ? <div className="space-y-5">
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">{[["Aguardando pagamento",resumo.pendentes],["Parcialmente pagas",resumo.parciais],["Pagas",resumo.pagas]].map(([nome,total]) => <div key={nome} className="v08-card v08-ouro rounded-xl border border-border bg-surface p-4 shadow-sm"><p className="text-2xl font-bold">{total}</p><p className="text-sm">{nome}</p></div>)}</div>
     <p className="text-sm text-ink-muted">Inclui comissões das suas vendas já concluídas. O status segue o cadastro da equipe; valores e datas ausentes aparecem como não informados.</p>
     <nav aria-label="Filtrar minhas comissões" className="flex flex-wrap gap-2">{[["todas","Todas"],["pendentes","A receber"],["0% pago","Não pagas"],["50% pago","Parciais"],["100% pago","Pagas"],["cancelada","Canceladas"]].map(([valor,nome]) => <Link key={valor} href={`/minhas-vendas?aba=comissoes&pagamento=${encodeURIComponent(valor)}`} aria-current={pagamento === valor ? "page" : undefined} className={`min-h-11 rounded-lg border px-3 py-3 text-sm ${pagamento === valor ? "bg-brand text-white" : "border-border"}`}>{nome}</Link>)}</nav>
