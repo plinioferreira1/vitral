@@ -102,6 +102,7 @@ describe("navegação por acesso", () => {
     expect(destinos([locacao])).toContain("/locacao/debitos");
     expect(destinos([locacao])).toContain("/locacao?aba=rescisao");
     expect(destinos([locacao])).toContain("/locacao?aba=agenda");
+    expect(destinos([locacao])).toContain("/locacao/anuncios");
     const semGestao = montarMenu({ ...gestor, podeConfigurar: false, nivelComAcessoTotal: false });
     const destinosRestritos = destinos(semGestao);
     expect(destinosRestritos).not.toContain("/locacao/emails");
