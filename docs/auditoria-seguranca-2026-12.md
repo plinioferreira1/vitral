@@ -22,7 +22,7 @@ Não é invasão. "TAYLOR CORRETOR" e "TIAGO - INVICTA IMOBILIARIA" estão como 
 ## Pendências (decisão ou acesso da direção)
 1. **Proteção contra senhas vazadas** (Supabase Auth → Password security, "leaked password protection") está desligada; ligar no painel do Supabase (pode depender do plano).
 2. ~~Campo "Indicação" que cria corretor e limpeza de "TIAGO", "ww", "wwww"~~ — resolvido em 14/12/2026.
-3. Plínio tem 3 cadastros de corretor ligados à mesma conta ("Plínio Ferreira", "Plinio", "Plínio"); unificar exige mover processos/comissões de um para o outro.
+3. ~~Plínio tem 3 cadastros de corretor ligados à mesma conta~~ — unificado em 14/12/2026 no cadastro "Plínio" (`84bb35db…`, o principal do painel de Resultados): comissões, processos, termos de visita e negociações de "Plinio" (`5e0f9b65…`) e "Plínio Ferreira" (`e515cb40…`) passaram para ele, sem mudar valores, e os dois foram removidos. O alias `5e0f9b65…` em `painel-sacra/dados.ts` ficou sem uso e é inofensivo.
 4. Conta de teste "Plinio" (corretor, desativada): pode ser excluída do Auth se não for mais usada.
 5. Ferramentas de teste (vitest/tinypool) com alertas — só desenvolvimento, não vão ao site; atualizar exige versão nova incompatível.
 6. `/api/financeiro/relatorio-csv` não confere o login no próprio código (o proxy e o RLS já barram) e não neutraliza fórmulas de planilha (`=`, `+`, `-`, `@`) — reforço sugerido para a frente Financeiro.
