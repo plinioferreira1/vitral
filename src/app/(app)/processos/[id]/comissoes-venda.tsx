@@ -298,15 +298,15 @@ export function ComissoesVenda({ processoId, registros, corretores, envolvidos }
 
   return <div className="space-y-5">
     <div className="grid gap-3 sm:grid-cols-3">
-      <div className="rounded-xl border border-border bg-background/60 p-4">
+      <div className="v08-card v08-verde rounded-xl border border-border bg-surface p-4 shadow-sm">
         <div className="flex items-center gap-2 text-xs text-ink-muted"><Wallet className="h-4 w-4"/> Total distribuído</div>
         <p className="mt-2 text-xl font-bold tabular-nums text-brand">{moeda(ativos.reduce((s,c)=>s+Number(c.valor_previsto??0),0))}</p>
       </div>
-      <div className="rounded-xl border border-border bg-background/60 p-4">
+      <div className="v08-card v08-azul rounded-xl border border-border bg-surface p-4 shadow-sm">
         <div className="flex items-center gap-2 text-xs text-ink-muted"><Users className="h-4 w-4"/> Beneficiários</div>
         <p className="mt-2 text-xl font-bold tabular-nums text-ink">{grupos.filter(g=>g.total>0).length}</p>
       </div>
-      <div className="rounded-xl border border-border bg-background/60 p-4">
+      <div className="v08-card v08-ouro rounded-xl border border-border bg-surface p-4 shadow-sm">
         <div className="flex items-center gap-2 text-xs text-ink-muted"><CircleCheck className="h-4 w-4"/> Pagamentos registrados</div>
         <p className="mt-2 text-xl font-bold tabular-nums text-ink">{ativos.filter(c=>c.status==="100% pago").length} <span className="text-sm font-normal text-ink-muted">de {ativos.length}</span></p>
       </div>
@@ -410,7 +410,7 @@ export function ComissoesVenda({ processoId, registros, corretores, envolvidos }
       <p className="mt-1 text-xs text-ink-muted">Use “Novo rateio” para adicionar o primeiro beneficiário.</p>
     </div> : <div className="space-y-3">
       {grupos.map(grupo=><details key={grupo.chave} className="group overflow-hidden rounded-xl border border-border bg-surface" open={grupos.length<=6}>
-        <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
+        <summary className="flex min-h-14 cursor-pointer list-none flex-wrap items-center justify-between gap-3 bg-background/30 px-4 py-3">
           <div className="flex min-w-0 items-center gap-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-sm font-bold text-brand">{grupo.nome.slice(0,1).toUpperCase()}</span>
             <span><strong className="block text-sm text-ink">{grupo.nome}</strong>

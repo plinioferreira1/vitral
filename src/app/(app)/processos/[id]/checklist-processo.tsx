@@ -43,7 +43,7 @@ export async function ChecklistProcesso({ processoId }: { processoId: string }) 
 
   if (checklists.length === 0) {
     return (
-      <section id="checklist-processo" className="scroll-mt-20 rounded-xl border border-border/70 bg-surface p-4 text-sm text-ink-muted shadow-sm sm:p-5">
+      <section id="checklist-processo" className="v08-card v08-azul scroll-mt-20 rounded-xl border border-border/70 bg-surface p-4 text-sm text-ink-muted shadow-sm sm:p-5">
         Nenhum checklist de financiamento montado. Crie os itens em <Link href="/checklists-financiamento" className="font-medium text-brand hover:underline">Modelos de checklist</Link>.
       </section>
     );
@@ -54,8 +54,8 @@ export async function ChecklistProcesso({ processoId }: { processoId: string }) 
       {checklists.map((c) => {
         const geral = progressoChecklist(c, marcados);
         return (
-          <details key={c.id} open={!geral.completo} className="group rounded-xl border border-border/70 bg-surface shadow-sm">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 sm:p-5">
+          <details key={c.id} open={!geral.completo} className={`v08-card ${geral.completo ? "v08-verde" : "v08-azul"} group rounded-xl border border-border/70 bg-surface shadow-sm`}>
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-t-lg bg-sky-50/40 px-4 py-3">
               <div className="min-w-0">
                 <h2 className="flex items-center gap-2 text-sm font-semibold text-ink"><ClipboardCheck className="h-4 w-4 text-brand" aria-hidden /> {c.nome}</h2>
                 <p className="mt-1 text-xs text-ink-muted tabular-nums">
@@ -74,7 +74,7 @@ export async function ChecklistProcesso({ processoId }: { processoId: string }) 
                 {c.grupos.filter((g) => g.itens.length > 0).map((g) => {
                   const pg = progresso(g.itens, marcados);
                   return (
-                    <section key={g.id} className="min-w-0 rounded-lg border border-border/70">
+                    <section key={g.id} className="min-w-0 overflow-hidden rounded-lg border border-border/70 bg-surface">
                       <header className="border-b border-border/70 bg-background/60 px-3 py-2.5">
                         <div className="flex items-baseline justify-between gap-2">
                           <h3 className="text-sm font-semibold text-ink">{g.nome}</h3>
