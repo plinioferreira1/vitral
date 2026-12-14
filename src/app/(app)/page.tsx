@@ -222,7 +222,7 @@ export default async function DashboardPage() {
       const { data: processosRaw, error: erroProcessos } = await supabase
         .from("processos")
         .select(
-          "id, numero_processo, status, data_final_contrato, imoveis ( endereco ), comprador:clientes!processos_comprador_id_fkey ( nome ), vendedor:clientes!processos_vendedor_id_fkey ( nome )"
+          "id, numero_processo, status, data_final_contrato, responsavel_id, responsavel:usuarios!processos_responsavel_id_fkey ( nome ), imoveis ( endereco ), comprador:clientes!processos_comprador_id_fkey ( nome ), vendedor:clientes!processos_vendedor_id_fkey ( nome )"
         )
         .eq("categoria", categoria)
         .eq("tenant_id", tenantId)
@@ -233,6 +233,8 @@ export default async function DashboardPage() {
         id: string;
         numero_processo: string;
         data_final_contrato: string | null;
+        responsavel_id: string | null;
+        responsavel: { nome: string } | null;
         imoveis: { endereco: string } | null;
         comprador: { nome: string } | null;
         vendedor: { nome: string } | null;
@@ -319,6 +321,8 @@ export default async function DashboardPage() {
           etapaAtual,
           atrasos: atrasosPorProcesso.get(p.id) ?? 0,
           prazoAtual,
+          responsavelId: p.responsavel_id,
+          responsavelNome: p.responsavel?.nome ?? null,
         };
       });
 
@@ -333,6 +337,8 @@ export default async function DashboardPage() {
           detalhe,
           categoria,
           href: `/processos/${card.id}`,
+          responsavelId: card.responsavelId,
+          responsavelNome: card.responsavelNome,
         };
       };
 
@@ -360,6 +366,8 @@ export default async function DashboardPage() {
             detalhe: card.etapaAtual ? `Etapa atual: ${card.etapaAtual}` : "Sem etapa em aberto",
             categoria,
             href: `/processos/${card.id}`,
+            responsavelId: card.responsavelId,
+            responsavelNome: card.responsavelNome,
           }))
         ),
         atrasados: ordenarItens(
@@ -563,7 +571,7 @@ export default async function DashboardPage() {
     return <InicioV08
       saudacao={saudacao()} nome={usuario.nome.split(" ")[0]} hoje={hoje}
       temVenda={temVenda} temFinanciamento={temFinanciamento} temLocacao={temLocacao} podeConfigurar={podeConfigurar}
-      indicadores={indicadoresDashboard} quadroPrazos={quadroPrazos?.cards ?? []} tarefas={tarefasHoje}
+      indicadores={indicadoresDashboard} usuarioId={user.id} quadroPrazos={quadroPrazos?.cards ?? []} tarefas={tarefasHoje}
       agenda={agendaSemana} avisosDebitos={filtrarAvisosInicio(avisosDebitos, hoje)}
       financeiro={financeiroDetalheResultado.valor} contagensFinanceiro={financeiro} locacao={acompanhamentoLocacaoResultado.valor}
       falhas={{ processos: !quadrosResultado.noPrazo, tarefas: !tarefasResultado.noPrazo, agenda: !eventosResultado.noPrazo, debitos: !debitosResultado.noPrazo }}
