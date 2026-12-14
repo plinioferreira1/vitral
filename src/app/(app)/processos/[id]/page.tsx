@@ -1,3 +1,5 @@
+
+import { SecaoFormularioV08 } from "@/components/secao-formulario-v08";
 import { INPUT_CLASS } from "@/components/ui/styles";
 import { nomeModalidade } from "@/lib/processos/modalidade";
 import { agruparFontes } from "@/lib/vendas/fontes-leads";
@@ -230,10 +232,11 @@ export default async function ProcessoDetalhePage({
           >
             <form
               action={salvarDadosProcesso}
-              className="space-y-3"
+              className="v08-form space-y-3"
             >
               <input type="hidden" name="processo_id" value={p.id} />
 
+              <SecaoFormularioV08 titulo="Partes e imóvel" tom="marca">
               <div className="grid gap-3 sm:grid-cols-2">
                 <CampoTexto label="Comprador" name="comprador_nome" defaultValue={p.comprador?.nome} />
                 <CampoTexto label="Telefone" name="comprador_telefone" defaultValue={p.comprador?.telefone} />
@@ -247,7 +250,9 @@ export default async function ProcessoDetalhePage({
               )}
 
               <CampoTexto label="Imóvel" name="imovel_endereco" defaultValue={p.imoveis?.endereco} />
+              </SecaoFormularioV08>
 
+              <SecaoFormularioV08 titulo="Identificação e responsáveis" tom="azul">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label htmlFor="editar-banco" className="mb-1 block text-xs font-medium text-ink-muted">Banco</label>
@@ -268,23 +273,6 @@ export default async function ProcessoDetalhePage({
 
               {p.categoria === "venda" && <SeletorCorretor nome="captador_id" rotulo="Captador (opcional)" corretores={corretoresLista ?? []} atual={p.captador_id ?? participacaoHistorica?.[0]} />}
 
-              {p.categoria === "venda" && (
-                <div className="space-y-3 rounded-xl border border-border/70 bg-background/50 p-3">
-                  <h3 className="text-sm font-semibold text-ink">Origem do lead da venda</h3>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="block text-xs font-medium text-ink-muted">Fonte do lead
-                      <select name="fonte_lead" defaultValue={p.fonte_lead ?? ""} className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink"><option value="">Não informado</option>{p.fonte_lead && !fontesPersonalizadas.some(f => f.nome === p.fonte_lead) && <option value={p.fonte_lead}>{p.fonte_lead} (histórico)</option>}{gruposFontes.map(grupo => <optgroup key={grupo.id} label={grupo.titulo}>{grupo.fontes.map(f => <option key={f.nome} value={f.nome}>{f.nome}</option>)}</optgroup>)}</select>
-                    </label>
-                    <label className="block text-xs font-medium text-ink-muted">Mês da venda
-                      <input name="mes_venda" type="month" defaultValue={p.mes_venda ?? p.data_venda?.slice(0,7) ?? ""} className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink" />
-                    </label>
-                  </div>
-                  <label className="block text-xs font-medium text-ink-muted">Observação da origem
-                    <input name="fonte_lead_observacoes" maxLength={500} defaultValue={p.fonte_lead_observacoes ?? ""} placeholder="Ex.: indicação do porteiro do condomínio" className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink" />
-                  </label>
-                  <p className="text-xs text-ink-muted">Esta origem alimenta automaticamente o relatório Vendas → Fontes de leads.</p>
-                </div>
-              )}
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label htmlFor="editar-responsavel" className="mb-1 block text-xs font-medium text-ink-muted">Responsável</label>
@@ -306,6 +294,25 @@ export default async function ProcessoDetalhePage({
                 <CampoTexto label={ehFinanciamento ? "Proposta/contrato" : "Código SAN"} name={ehFinanciamento ? "numero_proposta_contrato" : "codigo_san"} defaultValue={ehFinanciamento ? p.numero_proposta_contrato : p.codigo_san} />
               </div>
 
+              </SecaoFormularioV08>
+              {p.categoria === "venda" && (
+                <SecaoFormularioV08 titulo="Origem do lead da venda" tom="ouro">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="block text-xs font-medium text-ink-muted">Fonte do lead
+                      <select name="fonte_lead" defaultValue={p.fonte_lead ?? ""} className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink"><option value="">Não informado</option>{p.fonte_lead && !fontesPersonalizadas.some(f => f.nome === p.fonte_lead) && <option value={p.fonte_lead}>{p.fonte_lead} (histórico)</option>}{gruposFontes.map(grupo => <optgroup key={grupo.id} label={grupo.titulo}>{grupo.fontes.map(f => <option key={f.nome} value={f.nome}>{f.nome}</option>)}</optgroup>)}</select>
+                    </label>
+                    <label className="block text-xs font-medium text-ink-muted">Mês da venda
+                      <input name="mes_venda" type="month" defaultValue={p.mes_venda ?? p.data_venda?.slice(0,7) ?? ""} className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink" />
+                    </label>
+                  </div>
+                  <label className="block text-xs font-medium text-ink-muted">Observação da origem
+                    <input name="fonte_lead_observacoes" maxLength={500} defaultValue={p.fonte_lead_observacoes ?? ""} placeholder="Ex.: indicação do porteiro do condomínio" className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink" />
+                  </label>
+                  <p className="text-xs text-ink-muted">Esta origem alimenta automaticamente o relatório Vendas → Fontes de leads.</p>
+                </SecaoFormularioV08>
+              )}
+
+              <SecaoFormularioV08 titulo={ehFinanciamento ? "Valores e financiamento" : "Valores e prazos"} tom="verde">
               {ehFinanciamento && (
                 <>
                   <div className="grid gap-3 sm:grid-cols-2">
@@ -366,15 +373,16 @@ export default async function ProcessoDetalhePage({
                 </div>
               </div>
 
+              </SecaoFormularioV08>
               <datalist id="lista-corretores">
                 {(corretoresLista ?? []).map((c) => (
                   <option key={c.id} value={c.nome} />
                 ))}
               </datalist>
 
-              <BotaoSubmit className="sticky bottom-0 min-h-11 w-full rounded-md bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-lg hover:opacity-90">
-                Salvar alterações
-              </BotaoSubmit>
+              <div className="v08-form-actions flex justify-end">
+                <BotaoSubmit className="min-h-11 w-full rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:opacity-90 sm:w-auto">Salvar alterações</BotaoSubmit>
+              </div>
             </form>
           </ModalEdicaoProcesso>
           {!ehFinanciamento && p.categoria === "venda" && <AtalhoTermoEntrega processoId={p.id} />}

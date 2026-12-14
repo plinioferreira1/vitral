@@ -82,18 +82,18 @@ export default async function BaixarLancamentosEmLotePage({
   const acao = tipo === "receita" ? "recebimentos" : "pagamentos";
 
   return (
-    <form action={registrarBaixaEmLote} className="financeiro-ui mx-auto w-full min-w-0 space-y-5 pb-24">
+    <form action={registrarBaixaEmLote} className="financeiro-ui v08-form mx-auto w-full min-w-0 space-y-4 pb-4">
       {itens.map((lancamento) => (
         <input key={lancamento.id} type="hidden" name="ids" value={lancamento.id} />
       ))}
       <input type="hidden" name="return_to" value={retorno} />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="v08-card v08-marca flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm">
         <div>
           <Link href={retorno} className="mb-2 inline-flex items-center text-sm font-medium text-brand hover:underline">
             Voltar para a lista
           </Link>
-          <h1 className="text-[28px] font-bold leading-tight tracking-tight text-ink">
+          <h1 className="text-2xl font-bold leading-tight tracking-tight text-ink">
             Registrar {acao} em lote
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
@@ -105,8 +105,8 @@ export default async function BaixarLancamentosEmLotePage({
         </BotaoEnviar>
       </div>
 
-      <section className="rounded-2xl border border-border/70 bg-surface p-5 shadow-sm">
-        <div className="mb-4 flex items-center gap-2 border-b border-border pb-3">
+      <section className="v08-card v08-marca rounded-xl border border-border/70 bg-surface p-4 shadow-sm sm:p-5">
+        <div className="v08-form-heading mb-4 flex items-center gap-2 rounded-lg px-3 py-2.5">
           <ListChecks size={18} className="text-brand" />
           <h2 className="text-base font-bold text-ink">Lançamentos selecionados</h2>
         </div>
@@ -142,8 +142,8 @@ export default async function BaixarLancamentosEmLotePage({
         </div>
       </section>
 
-      <section className="rounded-2xl border border-border/70 bg-surface p-5 shadow-sm">
-        <div className="mb-4 flex items-center gap-2 border-b border-border pb-3">
+      <section className="v08-card v08-verde rounded-xl border border-border/70 bg-surface p-4 shadow-sm sm:p-5">
+        <div className="v08-form-heading mb-4 flex items-center gap-2 rounded-lg px-3 py-2.5">
           <Wallet size={18} className="text-brand" />
           <h2 className="text-base font-bold text-ink">Dados da baixa</h2>
         </div>
@@ -184,8 +184,8 @@ export default async function BaixarLancamentosEmLotePage({
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface/95 px-6 py-3 backdrop-blur">
-        <div className="mx-auto flex max-w-[1180px] justify-between gap-3">
+      <div className="v08-form-actions">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Link href={retorno} className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-ink-muted hover:bg-background">
             Cancelar
           </Link>

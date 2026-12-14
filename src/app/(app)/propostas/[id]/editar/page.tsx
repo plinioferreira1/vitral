@@ -1,5 +1,7 @@
+import Link from "next/link";
+import { SecaoFormularioV08 } from "@/components/secao-formulario-v08";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
-import { CARD_CLASS, INPUT_CLASS, PRIMARY_BUTTON_CLASS } from "@/components/ui/styles";
+import { INPUT_CLASS, PRIMARY_BUTTON_CLASS } from "@/components/ui/styles";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { VoltarLink } from "@/components/voltar-link";
@@ -61,7 +63,7 @@ export default async function EditarCartaPropostaPage({
   const temSegundoProponente = (signatarios ?? []).some((s) => s.ordem === 2);
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-3xl space-y-4">
+    <div className="mx-auto w-full min-w-0 space-y-4">
       <div>
         <VoltarLink href={`/propostas/${id}`} label="Proposta" />
         <CabecalhoPagina destaque titulo="Editar carta proposta" descricao={<>
@@ -71,15 +73,12 @@ export default async function EditarCartaPropostaPage({
 
       <form
         action={atualizarCartaProposta}
-        className={`${CARD_CLASS} v08-card v08-marca space-y-5 p-4 sm:p-6`}
+        className="v08-form space-y-4"
       >
         <input type="hidden" name="id" value={p.id} />
 
-        <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
-            Proponente (comprador)
-          </p>
-          <div className="space-y-3">
+        <SecaoFormularioV08 titulo="Proponente (comprador)" tom="marca">
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <label className="block text-sm font-medium text-ink">Nome completo do proponente<input name="proponente_nome"
               required
               defaultValue={p.proponente?.nome ?? ""}
@@ -91,13 +90,13 @@ export default async function EditarCartaPropostaPage({
               className={campoClasse}
             /></label>
           </div>
-        </div>
+        </SecaoFormularioV08>
 
-        <details className="group" open={!!p.segundo_proponente || temSegundoProponente}>
-          <summary className="flex min-h-11 cursor-pointer items-center rounded-xl border border-border bg-background/50 p-4 text-sm font-medium text-brand">
+        <details className="v08-card v08-ouro group rounded-xl border border-border bg-surface p-4 shadow-sm" open={!!p.segundo_proponente || temSegundoProponente}>
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand">
             + Adicionar segundo proponente
           </summary>
-          <div className="mt-3 space-y-3">
+          <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <label className="block text-sm font-medium text-ink">Nome completo do segundo proponente<input name="segundo_proponente_nome"
               defaultValue={p.segundo_proponente?.nome ?? ""}
               placeholder="Nome completo"
@@ -110,7 +109,9 @@ export default async function EditarCartaPropostaPage({
           </div>
         </details>
 
-        <div>
+        <SecaoFormularioV08 titulo="Imóvel e valor da proposta" tom="azul">
+        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="sm:col-span-2">
           <label htmlFor="imovel" className="mb-1 block text-xs font-medium text-ink-muted">
             Imóvel (referência da proposta)
           </label>
@@ -137,13 +138,14 @@ export default async function EditarCartaPropostaPage({
           <CampoMoeda id="valor_total" className={campoClasse} name="valor_total" defaultValue={p.valor_total} placeholder="735.000,00" />
         </div>
 
-        <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
-            Condições de pagamento
-          </p>
-          <CondicoesPagamento iniciais={condicoes} />
         </div>
+        </SecaoFormularioV08>
 
+        <SecaoFormularioV08 titulo="Condições de pagamento" tom="verde">
+          <CondicoesPagamento iniciais={condicoes} />
+        </SecaoFormularioV08>
+
+        <SecaoFormularioV08 titulo="Validade e observações" tom="ouro">
         <div>
           <label htmlFor="prazo_dias_validade" className="mb-1 block text-xs font-medium text-ink-muted">
             Prazo de validade da proposta (dias úteis)
@@ -166,9 +168,13 @@ export default async function EditarCartaPropostaPage({
           />
         </div>
 
-        <BotaoSubmit className={`${PRIMARY_BUTTON_CLASS} min-h-11 w-full`}>
+        </SecaoFormularioV08>
+        <div className="v08-form-actions flex flex-wrap items-center justify-between gap-2">
+          <Link href={`/propostas/${p.id}`} className="inline-flex items-center rounded-lg border border-border px-4 text-sm font-medium text-ink-muted hover:bg-background">Voltar</Link>
+          <BotaoSubmit className={`${PRIMARY_BUTTON_CLASS} flex-1 sm:flex-none`}>
           Salvar alterações
         </BotaoSubmit>
+        </div>
       </form>
     </div>
   );

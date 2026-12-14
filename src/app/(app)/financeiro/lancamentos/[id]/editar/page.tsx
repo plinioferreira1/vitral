@@ -93,18 +93,18 @@ export default async function EditarLancamentoFinanceiroPage({
   const ultimaOcorrencia = ocorrencias[ocorrencias.length - 1]?.vencimento;
 
   return (
-    <form action={editarLancamento} className="financeiro-ui mx-auto w-full min-w-0 space-y-5 pb-24">
+    <form action={editarLancamento} className="financeiro-ui v08-form mx-auto w-full min-w-0 space-y-4 pb-4">
       <input type="hidden" name="id" value={lancamento.id} />
       <input type="hidden" name="return_to" value={retorno} />
       <NavegacaoLancamento id={id} tipo={lancamento.tipo} status={lancamento.status} />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="v08-card v08-marca flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm">
         <div>
           <Link href={retorno} className="mb-2 inline-flex items-center gap-2 text-sm font-medium text-brand hover:underline">
             <ArrowLeft size={16} />
             Voltar
           </Link>
-          <h1 className="text-[28px] font-bold leading-tight tracking-tight text-ink">Editar lançamento</h1>
+          <h1 className="text-2xl font-bold leading-tight tracking-tight text-ink">Editar lançamento</h1>
           <p className="mt-1 text-sm text-ink-muted">
             Ajuste dados cadastrais, vencimento e condição de pagamento sem perder o histórico financeiro.
           </p>
@@ -144,8 +144,8 @@ export default async function EditarLancamentoFinanceiroPage({
         </div>
       )}
 
-      <section className="rounded-2xl border border-border/70 bg-surface p-5 shadow-sm">
-        <div className="mb-4 flex items-center gap-2 border-b border-border pb-3">
+      <section className="v08-card v08-marca rounded-xl border border-border/70 bg-surface p-4 shadow-sm sm:p-5">
+        <div className="v08-form-heading mb-4 flex items-center gap-2 rounded-lg px-3 py-2.5">
           <FileText size={18} className="text-brand" />
           <h2 className="text-base font-bold text-ink">Informações do lançamento</h2>
         </div>
@@ -197,8 +197,8 @@ export default async function EditarLancamentoFinanceiroPage({
         </div>
       </section>
 
-      <section className="rounded-2xl border border-border/70 bg-surface p-5 shadow-sm">
-        <div className="mb-4 flex items-center gap-2 border-b border-border pb-3">
+      <section className="v08-card v08-azul rounded-xl border border-border/70 bg-surface p-4 shadow-sm sm:p-5">
+        <div className="v08-form-heading mb-4 flex items-center gap-2 rounded-lg px-3 py-2.5">
           <Wallet size={18} className="text-brand" />
           <h2 className="text-base font-bold text-ink">Condição de pagamento</h2>
         </div>
@@ -251,8 +251,8 @@ export default async function EditarLancamentoFinanceiroPage({
         )}
       </section>
 
-      <section className="rounded-2xl border border-border/70 bg-surface p-5 shadow-sm">
-        <div className="mb-4 flex items-center gap-2 border-b border-border pb-3">
+      <section className="v08-card v08-ouro rounded-xl border border-border/70 bg-surface p-4 shadow-sm sm:p-5">
+        <div className="v08-form-heading mb-4 flex items-center gap-2 rounded-lg px-3 py-2.5">
           <CalendarDays size={18} className="text-brand" />
           <h2 className="text-base font-bold text-ink">Observações</h2>
         </div>
@@ -263,7 +263,7 @@ export default async function EditarLancamentoFinanceiroPage({
       </section>
 
       {lancamento.tipo === "despesa" && (
-        <section className="rounded-2xl border border-border/70 bg-surface p-5 shadow-sm">
+        <section className="v08-card v08-verde rounded-xl border border-border/70 bg-surface p-4 shadow-sm sm:p-5">
           <h2 className="mb-2 text-base font-bold text-ink">Anexo da despesa</h2>
           <p className="mb-3 text-sm text-ink-muted">Guarde o boleto ou documento desta ocorrência.</p>
           <Link href={`/financeiro/lancamentos/${id}/anexos`} className="text-sm font-semibold text-brand underline">Ver ou anexar arquivo</Link>
@@ -271,8 +271,8 @@ export default async function EditarLancamentoFinanceiroPage({
         </section>
       )}
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:px-6">
-        <div className="mx-auto flex max-w-[1180px] justify-between gap-3">
+      <div className="v08-form-actions">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Link href={retorno} className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 py-2 text-sm font-semibold text-ink-muted hover:bg-background">
             Voltar
           </Link>

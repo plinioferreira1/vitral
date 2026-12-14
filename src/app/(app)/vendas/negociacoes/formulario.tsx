@@ -7,7 +7,6 @@ import { SelecaoPesquisavel } from "@/components/ui/selecao-pesquisavel";
 import {
   INPUT_CLASS,
   PRIMARY_BUTTON_CLASS,
-  CARD_CLASS,
   SECONDARY_BUTTON_CLASS,
 } from "@/components/ui/styles";
 import Link from "next/link";
@@ -49,21 +48,23 @@ function Secao({
   titulo,
   descricao,
   children,
+  tom = "marca",
 }: {
   titulo: string;
   descricao?: string;
+  tom?: "marca" | "azul" | "verde" | "ouro";
   children: ReactNode;
 }) {
   return (
-    <fieldset className="min-w-0 space-y-4 border-t border-border/70 pt-5 first:border-t-0 first:pt-0">
+    <fieldset className={`v08-card v08-${tom} min-w-0 rounded-xl border border-border bg-surface shadow-sm`}>
       <legend className="sr-only">{titulo}</legend>
-      <div aria-hidden>
-        <h3 className="font-semibold text-ink">{titulo}</h3>
+      <div aria-hidden className="v08-form-heading rounded-t-lg px-4 py-3">
+        <h3 className="text-sm font-semibold">{titulo}</h3>
         {descricao && (
           <p className="mt-0.5 text-sm text-ink-muted">{descricao}</p>
         )}
       </div>
-      {children}
+      <div className="min-w-0 space-y-3 p-4 sm:p-5">{children}</div>
     </fieldset>
   );
 }
@@ -106,7 +107,7 @@ export function FormularioNegociacao({
     <form
       id={FORM_NEGOCIACAO_ID}
       action={salvarNegociacao}
-      className={`${CARD_CLASS} space-y-5 p-5`}
+      className="v08-form space-y-4"
     >
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="versao" value={n?.atualizado_em ?? ""} />
@@ -179,6 +180,7 @@ export function FormularioNegociacao({
 
       <Secao
         titulo="Proposta e responsáveis"
+        tom="azul"
         descricao="Atualize o valor a cada proposta ou contraproposta: o histórico guarda a evolução."
       >
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -232,12 +234,13 @@ export function FormularioNegociacao({
 
       <Secao
         titulo="Fluxo de pagamento"
+        tom="verde"
         descricao="Como o comprador vai pagar: entrada, financiamento, FGTS, parcelas… Opcional, mas permite filtrar as negociações pela forma de pagamento."
       >
         <CampoFluxoPagamento formId={FORM_NEGOCIACAO_ID} inicial={lerFluxo(n?.fluxo_pagamento)} />
       </Secao>
 
-      <Secao titulo="Acompanhamento">
+      <Secao titulo="Acompanhamento" tom="ouro">
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <Campo nome="proxima_acao" titulo="Próxima ação" className="md:col-span-2">
             <input
@@ -290,7 +293,7 @@ export function FormularioNegociacao({
         </Campo>
       </Secao>
 
-      <div className="flex flex-col-reverse gap-2 border-t border-border/70 pt-5 sm:flex-row sm:justify-end">
+      <div className="v08-form-actions flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         {cancelarHref && (
           <Link href={cancelarHref} className={SECONDARY_BUTTON_CLASS}>
             Cancelar

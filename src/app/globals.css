@@ -244,3 +244,43 @@ body {
   color: var(--v08-accent);
   background: color-mix(in srgb, var(--v08-accent) 10%, white);
 }
+
+/* Formulários V08 — adesão explícita nas telas comerciais e financeiras.
+   Mantém componentes legados e a Locação fora destas regras. */
+.v08-form {
+  min-width: 0;
+}
+.v08-form-heading {
+  background: color-mix(in srgb, var(--v08-accent, var(--brand)) 5%, white);
+  color: color-mix(in srgb, var(--v08-accent, var(--brand)) 72%, var(--ink));
+  border-bottom: 1px solid var(--border);
+}
+.v08-form :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="submit"]):not([type="button"]):not([type="range"]):not([type="color"]), select, textarea) {
+  min-height: 44px;
+  max-width: 100%;
+  border-radius: .5rem;
+}
+.v08-form :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.v08-form-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  border: 1px solid var(--border);
+  border-radius: .75rem;
+  background: var(--surface);
+  box-shadow: 0 -3px 12px rgb(28 25 23 / .06);
+  padding: .75rem 1rem max(.75rem, env(safe-area-inset-bottom));
+}
+.v08-form-actions :is(button, a) {
+  min-height: 44px;
+}
+@media (max-width: 767px) {
+  .v08-form-actions { padding-inline: .75rem; }
+  .v08-form-actions :is(button, a) { min-height: 44px; }
+}
+@media print {
+  .v08-form-actions { position: static; box-shadow: none; }
+}

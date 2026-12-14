@@ -57,7 +57,7 @@ export default async function EditarPessoaFinanceiroPage({
 
   return (
     <div className="financeiro-ui mx-auto w-full min-w-0 space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="v08-card v08-marca flex flex-wrap items-start justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 shadow-sm">
         <div>
           <Link
             href="/financeiro/pessoas"
@@ -65,7 +65,7 @@ export default async function EditarPessoaFinanceiroPage({
           >
             <ArrowLeft size={15} /> Voltar para pessoas
           </Link>
-          <h1 className="text-[28px] font-bold leading-tight tracking-tight text-ink">Editar pessoa</h1>
+          <h1 className="text-2xl font-bold leading-tight tracking-tight text-ink">Editar pessoa</h1>
           <p className="mt-1 text-sm text-ink-muted">
             Atualize cadastro, papel financeiro e contatos de {pessoa.nome}.
           </p>
@@ -78,7 +78,7 @@ export default async function EditarPessoaFinanceiroPage({
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)]">
         <form
           action={editarPessoaFinanceiro}
-          className="space-y-5 rounded-2xl border border-border/70 bg-surface p-5 shadow-sm"
+          className="v08-form v08-card v08-marca space-y-4 rounded-xl border border-border/70 bg-surface p-4 shadow-sm sm:p-5"
         >
           <input type="hidden" name="id" value={pessoa.id} />
           <input type="hidden" name="return_to" value="/financeiro/pessoas" />

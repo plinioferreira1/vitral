@@ -69,7 +69,7 @@ export default async function NovoLancamentoFinanceiroPage({
   const retorno = `/financeiro/lancamentos?tipo=${tipo}#lista`;
 
   return (
-    <form action={criarLancamento} className="financeiro-ui mx-auto w-full min-w-0 space-y-5 pb-24">
+    <form action={criarLancamento} className="financeiro-ui v08-form mx-auto w-full min-w-0 space-y-4 pb-4">
       <input type="hidden" name="tipo" value={tipo} />
       <input type="hidden" name="return_to" value={retorno} />
 
@@ -92,7 +92,7 @@ export default async function NovoLancamentoFinanceiroPage({
       </div>
 
       <section className="v08-card v08-marca rounded-xl border border-border/70 bg-surface p-5 shadow-sm">
-        <div className="mb-4 flex items-center gap-2 border-b border-border pb-3">
+        <div className="v08-form-heading mb-4 flex items-center gap-2 rounded-lg px-3 py-2.5">
           <FileText size={18} className="text-brand" />
           <h2 className="text-base font-bold text-ink">Informações do lançamento</h2>
         </div>
@@ -193,7 +193,7 @@ export default async function NovoLancamentoFinanceiroPage({
       </section>
 
       <section className="v08-card v08-azul rounded-xl border border-border/70 bg-surface p-5 shadow-sm">
-        <div className="mb-4 flex items-center gap-2 border-b border-border pb-3">
+        <div className="v08-form-heading mb-4 flex items-center gap-2 rounded-lg px-3 py-2.5">
           <Wallet size={18} className="text-brand" />
           <h2 className="text-base font-bold text-ink">Condição de pagamento</h2>
         </div>
@@ -217,8 +217,8 @@ export default async function NovoLancamentoFinanceiroPage({
         </details>
       </section>
 
-      <details className="group rounded-2xl border border-border bg-surface shadow-sm" >
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 text-sm font-semibold text-ink">
+      <details className="v08-card v08-ouro group rounded-xl border border-border bg-surface shadow-sm" >
+        <summary className="v08-form-heading flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-t-lg px-4 py-3 text-sm font-semibold">
           Recorrência (opcional) <ChevronDown size={17} className="text-ink-muted transition group-open:rotate-180" />
         </summary>
         <div className="border-t border-border p-5">
@@ -275,8 +275,8 @@ export default async function NovoLancamentoFinanceiroPage({
         </div>
       </details>
 
-      <details className="group rounded-2xl border border-border bg-surface shadow-sm" open={Boolean(clone?.observacoes)}>
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 text-sm font-semibold text-ink">
+      <details className="v08-card v08-azul group rounded-xl border border-border bg-surface shadow-sm" open={Boolean(clone?.observacoes)}>
+        <summary className="v08-form-heading flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-t-lg px-4 py-3 text-sm font-semibold">
           Observações <ChevronDown size={17} className="text-ink-muted transition group-open:rotate-180" />
         </summary>
         <div className="border-t border-border p-5">
@@ -295,8 +295,8 @@ export default async function NovoLancamentoFinanceiroPage({
       </details>
 
       {tipo === "despesa" && (
-        <details className="group rounded-2xl border border-border bg-surface shadow-sm">
-          <summary className="flex cursor-pointer list-none items-center justify-between p-5 text-sm font-semibold text-ink">
+        <details className="v08-card v08-verde group rounded-xl border border-border bg-surface shadow-sm">
+          <summary className="v08-form-heading flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-t-lg px-4 py-3 text-sm font-semibold">
             Anexar boleto ou comprovante (opcional) <ChevronDown size={17} className="text-ink-muted transition group-open:rotate-180" />
           </summary>
           <div className="border-t border-border p-5">
@@ -306,8 +306,8 @@ export default async function NovoLancamentoFinanceiroPage({
         </details>
       )}
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface/95 px-6 py-3 backdrop-blur">
-        <div className="mx-auto flex max-w-[1180px] justify-between gap-3">
+      <div className="v08-form-actions">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Link href={retorno} className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-ink-muted hover:bg-background">
             Voltar
           </Link>
