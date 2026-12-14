@@ -1,5 +1,6 @@
+import { PainelDetalheV08, IndicadoresDetalheV08 } from "@/components/detalhe-v08";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
-import { CARD_CLASS, INPUT_CLASS, PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/ui/styles";
+import { INPUT_CLASS, PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/ui/styles";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -80,36 +81,12 @@ export default async function AutorizacaoDetalhePage({
 
   return (
     <div className="mx-auto w-full min-w-0 space-y-4">
-      <div className="v08-card v08-marca rounded-xl border border-border bg-surface p-4 shadow-sm">
+      <div className="v08-card v08-marca rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5">
         <VoltarLink href="/autorizacoes" label="Autorizações" />
         <CabecalhoPagina titulo={a.imoveis?.endereco ?? "Imóvel não informado"} descricao="Autorização de venda" acao={a.status === "pendente" ? <Link href={`/autorizacoes/${a.id}/editar`} className={SECONDARY_BUTTON_CLASS}>Editar autorização</Link> : undefined} />
         <span className={`mt-3 inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${STATUS_COR[a.status]}`}>{STATUS_LABEL[a.status]}</span>
         <p className="mt-1 text-sm text-ink-muted">Proprietário: {a.clientes?.nome ?? "—"}</p>
         <p className="mt-0.5 text-xs text-ink-muted">Criado por: {a.usuarios?.nome ?? "—"}</p>
-        <form action={salvarResponsavelAutorizacao} className={`${CARD_CLASS} mt-5 flex flex-wrap items-end gap-3 p-4`}>
-          <input type="hidden" name="id" value={a.id} />
-          <label htmlFor="responsavel-autorizacao" className="w-full text-sm font-medium text-ink">Responsável pela autorização</label>
-          <select
-            id="responsavel-autorizacao" name="responsavel_id"
-            defaultValue={a.responsavel?.id ?? ""}
-            className={`${INPUT_CLASS} min-h-11 min-w-0 flex-1 basis-48 text-base sm:text-sm`}
-          >
-            <option value="">Ninguém</option>
-            {(membros ?? []).map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.nome}
-              </option>
-            ))}
-          </select>
-          <BotaoEnviar
-            className={`${PRIMARY_BUTTON_CLASS} min-h-11`}
-          >
-            Salvar
-          </BotaoEnviar>
-        </form>
-        <p className="mt-0.5 text-[11px] text-ink-muted">
-          Só quem criou ou o responsável enxerga o formulário completo desta autorização.
-        </p>
         {a.status === "assinado" && (
           <div className="mt-3">
             <BotaoCertificadoAutorizacao
@@ -134,29 +111,14 @@ export default async function AutorizacaoDetalhePage({
         )}
       </div>
 
-      <div className={`${CARD_CLASS} v08-card v08-verde grid gap-5 p-5 sm:grid-cols-3 sm:p-6`}>
-        <div>
-          <p className="text-xs text-ink-muted">Valor do imóvel</p>
-          <p className="text-sm font-medium text-ink">{brl(a.valor_imovel)}</p>
-        </div>
-        <div>
-          <p className="text-xs text-ink-muted">Comissão</p>
-          <p className="text-sm font-medium text-ink">
-            {a.comissao_percentual ? `${a.comissao_percentual}%` : "—"}
-          </p>
-        </div>
-        <div>
-          <p className="text-xs text-ink-muted">Prazo</p>
-          <p className="text-sm font-medium text-ink">
-            {a.prazo_dias ? `${a.prazo_dias} dias` : "—"}
-            {a.exclusividade ? " · exclusividade" : ""}
-          </p>
-        </div>
-      </div>
-
-      <div className={`${CARD_CLASS} v08-card v08-marca p-5 sm:p-6`}>
-        <h2 className="mb-3 text-sm font-semibold text-ink">Assinaturas</h2>
-        <ul className="space-y-3">
+      <IndicadoresDetalheV08 itens={[
+        { rotulo: "Valor do imóvel", valor: brl(a.valor_imovel), tom: "verde" },
+        { rotulo: "Comissão", valor: a.comissao_percentual ? `${a.comissao_percentual}%` : "—", tom: "marca" },
+        { rotulo: "Prazo", valor: <>{a.prazo_dias ? `${a.prazo_dias} dias` : "—"}{a.exclusividade ? " · exclusividade" : ""}</>, tom: "ouro" },
+      ]} />
+      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <PainelDetalheV08 titulo={`Assinaturas (${(signatarios ?? []).filter(s => s.assinado_em).length} de ${(signatarios ?? []).length})`} tom="marca">
+        <ul className="divide-y divide-border rounded-lg border border-border">
           {(signatarios ?? []).map((s) => {
             const situacao = situacaoLink({
               assinadoEm: s.assinado_em,
@@ -165,7 +127,7 @@ export default async function AutorizacaoDetalhePage({
               documentoAberto: a.status === "pendente",
             });
             return (
-            <li key={s.id} className="rounded-lg border border-border/60 bg-background p-4">
+            <li key={s.id} className="min-w-0 p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm font-medium text-ink">{s.nome_esperado}</p>
                 {situacao === "valido" ? (
@@ -230,8 +192,37 @@ export default async function AutorizacaoDetalhePage({
             );
           })}
         </ul>
+      </PainelDetalheV08>
+      <PainelDetalheV08 titulo="Responsável e acesso" tom="azul">
+        <form action={salvarResponsavelAutorizacao} className="v08-form flex flex-wrap items-end gap-2">
+          <input type="hidden" name="id" value={a.id} />
+          <label htmlFor="responsavel-autorizacao" className="w-full text-xs font-medium text-ink-muted">Responsável pela autorização</label>
+          <select
+            id="responsavel-autorizacao" name="responsavel_id"
+            defaultValue={a.responsavel?.id ?? ""}
+            className={`${INPUT_CLASS} min-h-11 min-w-0 flex-1 basis-48 text-base sm:text-sm`}
+          >
+            <option value="">Ninguém</option>
+            {(membros ?? []).map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.nome}
+              </option>
+            ))}
+          </select>
+          <BotaoEnviar
+            className={`${PRIMARY_BUTTON_CLASS} min-h-11`}
+          >
+            Salvar
+          </BotaoEnviar>
+        </form>
+        <p className="mt-0.5 text-[11px] text-ink-muted">
+          Só quem criou ou o responsável enxerga o formulário completo desta autorização.
+        </p>
+      </PainelDetalheV08>
       </div>
 
+      <PainelDetalheV08 titulo="Gerenciar documento" tom="rosa">
+        <div className="flex flex-wrap items-center gap-2">
       {a.status === "pendente" && (
         <form action={cancelarAutorizacao}>
           <input type="hidden" name="id" value={a.id} />
@@ -252,6 +243,8 @@ export default async function AutorizacaoDetalhePage({
           Apagar autorização
         </BotaoComConfirmacao>
       </form>
+        </div>
+      </PainelDetalheV08>
     </div>
   );
 }

@@ -32,7 +32,7 @@ import {
   criarLinhaTempoPadrao,
 } from "./actions";
 import { EditorLinhaTempo } from "@/components/editor-linha-tempo";
-import { CabecalhoSecao } from "@/components/cabecalho-secao";
+import { PainelDetalheV08 } from "@/components/detalhe-v08";
 import {
   MessageSquare,
   History,
@@ -400,7 +400,7 @@ export default async function ProcessoDetalhePage({
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+        <div className="mt-4 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-4">
           <ResumoProcesso
             icon={CheckCircle2}
             label="Progresso"
@@ -469,8 +469,8 @@ export default async function ProcessoDetalhePage({
       )}
 
       {/* Timeline */}
-      <section id="prazos-processo" className="v08-card v08-ouro scroll-mt-20 rounded-xl border border-border bg-surface p-4 shadow-sm md:p-5">
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <section id="prazos-processo" className="v08-card v08-ouro min-w-0 scroll-mt-20 rounded-xl border border-border bg-surface shadow-sm">
+        <div className="v08-form-heading flex flex-col gap-3 rounded-t-lg px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="flex items-center gap-2 text-base font-semibold text-ink"><CalendarDays size={19} className="text-amber-800" aria-hidden /> Linha do tempo</h2>
             <p className="mt-0.5 text-xs text-ink-muted">
@@ -500,6 +500,7 @@ export default async function ProcessoDetalhePage({
             />
           </div>
         </div>
+        <div className="min-w-0 p-4 sm:p-5">
         {etapasSequenciais.length === 0 && (
           <div className="rounded-xl border border-dashed border-border-strong bg-background p-5 text-center">
             <p className="text-sm font-semibold text-ink">Este processo ainda não tem linha do tempo</p>
@@ -546,12 +547,13 @@ export default async function ProcessoDetalhePage({
             })}
           </ol>
         )}
+        </div>
       </section>
 
       {/* Etapas do processo */}
       <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
       <section id="etapas-processo" className="min-w-0 scroll-mt-20 space-y-2.5">
-        <div className="v08-card v08-marca flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface px-4 py-3 shadow-sm">
+        <div className="v08-card v08-marca v08-form-heading flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-4 py-3 shadow-sm">
           <div>
             <h2 className="flex items-center gap-2 text-base font-semibold text-ink"><ClipboardList size={19} className="text-brand" aria-hidden /> Etapas do processo</h2>
             <p className="mt-0.5 text-xs text-ink-muted">Prazos, responsáveis e checklists de cada fase.</p>
@@ -619,7 +621,7 @@ export default async function ProcessoDetalhePage({
                 </div>
               </summary>
 
-              <div className="border-t border-border/70 bg-background/30 px-4 pb-4 pt-3">
+              <div className="v08-form min-w-0 border-t border-border/70 bg-background/30 px-4 pb-4 pt-3">
 
               {itensChecklist.length > 0 && (
                 <ul className="divide-y divide-border/60 rounded-lg border border-border/70 bg-surface px-3">
@@ -900,18 +902,18 @@ export default async function ProcessoDetalhePage({
       {!ehFinanciamento && p.categoria === "venda" && (
         <section id="atualizacoes-corretor" className="scroll-mt-20"><AtualizacoesCorretor processoId={p.id} /></section>
       )}
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <div id="comunicacao-processo" className="v08-card v08-marca scroll-mt-20 rounded-xl border border-border/70 bg-surface p-4 shadow-sm sm:p-5">
-          <CabecalhoSecao icon={MessageSquare} titulo="Comentários internos" descricao={ehFinanciamento ? "Observações da equipe sobre o financiamento." : "Observações da equipe. Para comunicar o corretor, use Atualizações ao corretor."} />
-          <form action={adicionarComentario} className="mb-4 flex flex-col gap-2 sm:flex-row">
+      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
+        <PainelDetalheV08 id="comunicacao-processo" titulo="Comentários internos" icone={<MessageSquare size={18} aria-hidden />} tom="marca">
+          <p className="text-xs leading-5 text-ink-muted">{ehFinanciamento ? "Observações da equipe sobre o financiamento." : "Observações da equipe. Para comunicar o corretor, use Atualizações ao corretor."}</p>
+          <form action={adicionarComentario} className="v08-form flex flex-col gap-2 sm:flex-row">
             <input type="hidden" name="processo_id" value={p.id} />
             <input
               name="texto"
               placeholder="Escreva uma observação..."
-              className="flex-1 rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+              className="min-h-11 min-w-0 flex-1 rounded-md border border-border bg-surface px-3 py-2 text-base outline-none focus:border-brand focus:ring-1 focus:ring-brand sm:text-sm"
             />
             <BotaoEnviar
-              className="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+              className="min-h-11 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:opacity-90"
             >
               Enviar
             </BotaoEnviar>
@@ -924,7 +926,7 @@ export default async function ProcessoDetalhePage({
                 const nomeUsuario = (c as unknown as { usuarios: { nome: string } | null }).usuarios?.nome;
                 return (
                   <li key={c.id} className="bg-surface p-3 text-sm">
-                    <p className="text-ink">{c.texto}</p>
+                    <p className="whitespace-pre-wrap break-words text-ink">{c.texto}</p>
                     <p className="mt-1 text-xs text-ink-muted">
                       {nomeUsuario ?? "Sistema"} · {format(parseISO(c.criado_em), "dd/MM HH:mm")}
                     </p>
@@ -933,10 +935,9 @@ export default async function ProcessoDetalhePage({
               })
             )}
           </ul>
-        </div>
+        </PainelDetalheV08>
 
-        <div id="historico-processo" className="v08-card v08-azul scroll-mt-20 rounded-xl border border-border/70 bg-surface p-4 shadow-sm sm:p-5">
-          <CabecalhoSecao icon={History} titulo="Histórico" descricao="Acompanhe todas as movimentações do processo." />
+        <PainelDetalheV08 id="historico-processo" titulo="Histórico" icone={<History size={18} aria-hidden />} tom="azul">
           <ul className="max-h-80 divide-y divide-border/70 overflow-y-auto rounded-lg border border-border/70 text-xs">
             {(historico ?? []).length === 0 ? (
               <li className="p-3 text-sm text-ink-muted">Sem movimentações registradas.</li>
@@ -945,8 +946,8 @@ export default async function ProcessoDetalhePage({
                 const nomeUsuario = (h as unknown as { usuarios: { nome: string } | null }).usuarios?.nome;
                 return (
                   <li key={h.id} className="flex items-start gap-2 bg-surface p-3">
-                    <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" />
-                    <span className="text-ink-muted">
+                    <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-sky-600" />
+                    <span className="min-w-0 break-words text-ink-muted">
                       <span className="text-ink">{nomeUsuario ?? "Sistema"}</span> {h.acao}
                       <br />
                       {format(parseISO(h.criado_em), "dd/MM HH:mm")}
@@ -956,13 +957,13 @@ export default async function ProcessoDetalhePage({
               })
             )}
           </ul>
-        </div>
+        </PainelDetalheV08>
       </div>
 
       {/* Personalização de etapas. Fica oculta por padrão para não
           confundir com o acompanhamento normal do processo. */}
-      <details className="group rounded-xl border border-border/60 bg-surface shadow-sm">
-        <summary className="cursor-pointer list-none p-4 text-sm font-semibold text-ink">
+      <details className="v08-card v08-ouro group rounded-xl border border-border/60 bg-surface shadow-sm">
+        <summary className="v08-form-heading min-h-11 cursor-pointer list-none rounded-t-lg p-4 text-sm font-semibold">
           <span className="inline-flex items-center gap-1.5">
             <svg
               width="12"

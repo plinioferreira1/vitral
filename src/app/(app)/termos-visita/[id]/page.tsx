@@ -1,5 +1,6 @@
+import { PainelDetalheV08, IndicadoresDetalheV08 } from "@/components/detalhe-v08";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
-import { CARD_CLASS, INPUT_CLASS, PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/ui/styles";
+import { INPUT_CLASS, PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/ui/styles";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { VoltarLink } from "@/components/voltar-link";
@@ -96,7 +97,7 @@ export default async function TermoVisitaDetalhePage({
 
   return (
     <div className="mx-auto w-full min-w-0 space-y-4">
-      <div className="v08-card v08-marca rounded-xl border border-border bg-surface p-4 shadow-sm">
+      <div className="v08-card v08-marca rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5">
         <VoltarLink href="/termos-visita" label="Termos de Visita" />
         <CabecalhoPagina titulo={t.imoveis?.endereco ?? "Imóvel não informado"} descricao="Termo de visita"  />
         <span className={`mt-3 inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${STATUS_COR[t.status]}`}>{STATUS_LABEL[t.status]}</span>
@@ -122,12 +123,18 @@ export default async function TermoVisitaDetalhePage({
         )}
       </div>
 
-      <div className={`${CARD_CLASS} v08-card v08-azul space-y-5 p-5 sm:p-6`}>
-        <h2 className="text-lg font-semibold text-ink">Ficha da visita · Sacra Netimóveis</h2>
-        <div className="overflow-x-auto"><table className="w-full text-sm">
-          <thead><tr className="border-b border-border text-left text-ink-muted"><th className="py-2">Imóvel visitado</th><th>Código</th><th>Valor</th></tr></thead>
+      <IndicadoresDetalheV08 itens={[
+        { rotulo: "Valor do imóvel", valor: brl(t.valor_imovel), tom: "verde" },
+        { rotulo: "Data da visita", valor: new Date(t.data_visita + "T00:00:00").toLocaleDateString("pt-BR"), tom: "ouro" },
+        { rotulo: "Corretor", valor: t.corretores?.nome ?? "—", tom: "azul" },
+      ]} />
+      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="min-w-0 space-y-4">
+      <PainelDetalheV08 titulo="Ficha da visita · Sacra Netimóveis" tom="azul">
+        <div className="overflow-x-auto"><table className="w-full min-w-[24rem] text-sm">
+          <thead><tr className="border-b border-border text-left text-ink-muted"><th className="py-2">Imóvel visitado</th><th className="px-3">Código</th><th className="pl-3">Valor</th></tr></thead>
           <tbody>{(t.imoveis_visitados?.length ? t.imoveis_visitados : [{ descricao: t.imoveis?.endereco ?? "—", codigo: t.codigo_imovel, valor: t.valor_imovel }]).map((item, i) => (
-            <tr key={i} className="border-b border-border/60"><td className="py-2">{String.fromCharCode(97+i)}. {item.descricao}</td><td>{item.codigo ?? "—"}</td><td>{brl(item.valor)}</td></tr>
+            <tr key={i} className="border-b border-border/60"><td className="py-3 pr-3 break-words">{String.fromCharCode(97+i)}. {item.descricao}</td><td className="px-3">{item.codigo ?? "—"}</td><td className="pl-3 tabular-nums">{brl(item.valor)}</td></tr>
           ))}</tbody>
         </table></div>
         <div className="grid gap-3 text-sm sm:grid-cols-2">
@@ -139,27 +146,11 @@ export default async function TermoVisitaDetalhePage({
         </div>
         <div className="border-t border-border pt-3 text-sm"><b>Feedback:</b> {t.feedback ? FEEDBACK_LABEL[t.feedback] : "Não informado"} · <b>Nota:</b> {t.nota ?? "—"}/10</div>
         <p className="text-sm"><b>Observações:</b> {t.observacoes || "—"}</p>
-      </div>
+      </PainelDetalheV08>
 
-      <div className={`${CARD_CLASS} v08-card v08-verde grid gap-5 p-5 sm:grid-cols-3 sm:p-6`}>
-        <div>
-          <p className="text-xs text-ink-muted">Valor do imóvel</p>
-          <p className="text-sm font-medium text-ink">{brl(t.valor_imovel)}</p>
-        </div>
-        <div>
-          <p className="text-xs text-ink-muted">Data da visita</p>
-          <p className="text-sm font-medium text-ink">
-            {new Date(t.data_visita + "T00:00:00").toLocaleDateString("pt-BR")}
-          </p>
-        </div>
-        <div>
-          <p className="text-xs text-ink-muted">Corretor</p>
-          <p className="text-sm font-medium text-ink">{t.corretores?.nome ?? "—"}</p>
-        </div>
       </div>
-
-      <div className={`${CARD_CLASS} v08-card v08-marca p-5 sm:p-6`}>
-        <h2 className="mb-3 text-sm font-semibold text-ink">Assinatura</h2>
+      <div className="min-w-0 space-y-4">
+      <PainelDetalheV08 titulo="Assinatura" tom="marca">
         {t.assinado_em ? (
           <div>
             <p className="text-xs text-ink-muted">
@@ -211,11 +202,9 @@ export default async function TermoVisitaDetalhePage({
             )}
           </div>
         )}
-      </div>
-
-      <div className={`${CARD_CLASS} v08-card v08-marca p-5 sm:p-6`}>
-        <h2 className="mb-3 text-sm font-semibold text-ink">Feedback da visita</h2>
-        <form action={atualizarFeedbackVisita} className="space-y-3">
+      </PainelDetalheV08>
+      <PainelDetalheV08 titulo="Feedback da visita" tom="ouro">
+        <form action={atualizarFeedbackVisita} className="v08-form space-y-3">
           <input type="hidden" name="id" value={t.id} />
           <div>
             <label className="mb-1.5 block text-sm font-medium text-ink" htmlFor="nota">Nota (0 a 10)</label>
@@ -258,8 +247,12 @@ export default async function TermoVisitaDetalhePage({
             Salvar feedback
           </BotaoEnviar>
         </form>
+      </PainelDetalheV08>
+      </div>
       </div>
 
+      <PainelDetalheV08 titulo="Gerenciar documento" tom="rosa">
+        <div className="flex flex-wrap items-center gap-2">
       {t.status === "pendente" && (
         <form action={cancelarTermoVisita}>
           <input type="hidden" name="id" value={t.id} />
@@ -278,6 +271,8 @@ export default async function TermoVisitaDetalhePage({
           Apagar termo
         </BotaoComConfirmacao>
       </form>
+        </div>
+      </PainelDetalheV08>
     </div>
   );
 }

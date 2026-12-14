@@ -1,3 +1,4 @@
+import { PainelDetalheV08 } from "@/components/detalhe-v08";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { CheckCircle2, Clock, Copy, Download, ExternalLink, FileSignature, History, Mail, Paperclip, PencilLine, Send } from "lucide-react";
@@ -30,18 +31,6 @@ import { EditorTermo } from "./editor";
 
 const BASE = "/vendas/termos-entrega";
 
-function Painel({ titulo, icone, id, children }: { titulo: string; icone?: React.ReactNode; id?: string; children: React.ReactNode }) {
-  return (
-    <section id={id} className={`${CARD_CLASS} scroll-mt-24 p-4 sm:p-5`}>
-      <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-ink">
-        {icone}
-        {titulo}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
 export default async function TermoEntregaPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ previa?: string }> }) {
   const { id } = await params;
   const { previa } = await searchParams;
@@ -73,8 +62,7 @@ export default async function TermoEntregaPage({ params, searchParams }: { param
 
   return (
     <div className="mx-auto w-full min-w-0 space-y-5">
-      <div className={`${CARD_CLASS} overflow-hidden`}>
-        <div className="h-1.5 bg-gradient-to-r from-brand via-brand/80 to-gold" />
+      <div className={`${CARD_CLASS} v08-card v08-marca min-w-0`}>
         <div className="p-4 sm:p-6">
           <VoltarLink href={BASE} label="Termos de entrega de chaves" />
           <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
@@ -86,7 +74,7 @@ export default async function TermoEntregaPage({ params, searchParams }: { param
                 </span>
                 <SeloStatusTermo status={status} />
               </div>
-              <h1 className="mt-2 text-xl font-bold leading-tight tracking-tight text-ink sm:text-2xl">{doc.imovel.endereco || "Imóvel ainda não informado"}</h1>
+              <h1 className="mt-2 break-words text-xl font-bold leading-tight tracking-tight text-ink sm:text-2xl">{doc.imovel.endereco || "Imóvel ainda não informado"}</h1>
               <p className="mt-1 text-sm text-ink-muted">
                 {termo.vendedores_nomes ?? "Sem vendedor"} → {termo.compradores_nomes ?? "sem comprador"}
                 {doc.dataEntrega ? ` · entrega em ${dataBR(doc.dataEntrega)}` : ""}
@@ -123,10 +111,10 @@ export default async function TermoEntregaPage({ params, searchParams }: { param
           anexosIniciais={t.anexos.map((a) => ({ id: a.id, encargoId: a.encargo_id, nome: a.nome }))}
         />
       ) : (
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]">
           {/* documento */}
           <div className="min-w-0 space-y-3">
-            <div className={`${CARD_CLASS} flex flex-wrap items-center justify-between gap-2 px-4 py-3`}>
+            <div className={`${CARD_CLASS} v08-card v08-azul v08-form-heading flex flex-wrap items-center justify-between gap-2 px-4 py-3`}>
               <p className="text-sm font-semibold text-ink">{emRascunho ? "Pré-visualização do documento" : `Documento — versão ${termo.versao}`}</p>
               <div className="flex flex-wrap gap-2">
                 <a href={pdf} target="_blank" rel="noreferrer" className={BOTAO_MINI}>
@@ -144,7 +132,7 @@ export default async function TermoEntregaPage({ params, searchParams }: { param
           {/* lateral */}
           <div className="min-w-0 space-y-4">
             {emRascunho && (
-              <Painel titulo="Pré-visualização" icone={<PencilLine size={15} className="text-brand" />}>
+              <PainelDetalheV08 titulo="Pré-visualização" tom="ouro" icone={<PencilLine size={15} className="text-brand" />}>
                 <p className="text-xs text-ink-muted">Confira o documento. Enquanto for rascunho, ele sai com a marca “MINUTA” e ainda pode ser editado.</p>
                 {pendencias.length > 0 && (
                   <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900">
@@ -174,11 +162,11 @@ export default async function TermoEntregaPage({ params, searchParams }: { param
                     </FormularioAcaoTermo>
                   </div>
                 )}
-              </Painel>
+              </PainelDetalheV08>
             )}
 
             {status === "gerado" && perms.operar && (
-              <Painel titulo="Próximo passo" icone={<Send size={15} className="text-brand" />}>
+              <PainelDetalheV08 titulo="Próximo passo" tom="ouro" icone={<Send size={15} className="text-brand" />}>
                 <p className="text-xs text-ink-muted">Documento gerado. Ao enviar, cada vendedor e comprador recebe na hora, por e-mail, o seu link de assinatura. Quem não tem e-mail no termo recebe o link pelo botão “Copiar link”.</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <FormularioAcaoTermo acao="enviarParaAssinatura" className="flex-1">
@@ -188,11 +176,11 @@ export default async function TermoEntregaPage({ params, searchParams }: { param
                     </BotaoEnviar>
                   </FormularioAcaoTermo>
                 </div>
-              </Painel>
+              </PainelDetalheV08>
             )}
 
             {assinaturasAtuais.length > 0 && (
-              <Painel id="assinaturas" titulo={`Assinaturas (${assinadas} de ${assinaturasAtuais.length})`} icone={<FileSignature size={15} className="text-brand" />}>
+              <PainelDetalheV08 id="assinaturas" tom="marca" titulo={`Assinaturas (${assinadas} de ${assinaturasAtuais.length})`} icone={<FileSignature size={15} className="text-brand" />}>
                 <ul className="space-y-3">
                   {assinaturasAtuais.map((s) => {
                     const situacao = situacaoLink({
@@ -280,14 +268,14 @@ export default async function TermoEntregaPage({ params, searchParams }: { param
                   })}
                 </ul>
                 {status === "assinado" && <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">Documento assinado por todos e bloqueado. Para alterar algo, crie uma nova versão.</p>}
-              </Painel>
+              </PainelDetalheV08>
             )}
 
-            <Painel titulo="Acerto final">
-              <div className="grid grid-cols-2 gap-3 text-xs">
+            <PainelDetalheV08 titulo="Acerto final" tom="verde">
+              <div className="grid grid-cols-1 gap-3 text-xs min-[420px]:grid-cols-2">
                 <div>
                   <p className="text-ink-muted">Comprador deve ao vendedor</p>
-                  <p className="num text-base font-semibold text-ink">{formatarCentavos(acerto.compradorDeveCentavos)}</p>
+                  <p className="num break-words text-base font-semibold text-ink">{formatarCentavos(acerto.compradorDeveCentavos)}</p>
                 </div>
                 <div>
                   <p className="text-ink-muted">Vendedor deve ao comprador</p>
@@ -296,13 +284,13 @@ export default async function TermoEntregaPage({ params, searchParams }: { param
               </div>
               <div className={`mt-3 rounded-xl px-4 py-3 ${acerto.devedor ? "bg-brand text-white" : "bg-emerald-50 text-emerald-800"}`}>
                 <p className="text-[11px] font-medium uppercase tracking-wide opacity-80">Saldo final</p>
-                <p className="num text-2xl font-bold">{formatarCentavos(acerto.saldoCentavos)}</p>
+                <p className="num break-words text-2xl font-bold">{formatarCentavos(acerto.saldoCentavos)}</p>
                 <p className="text-xs font-semibold">{fraseAcerto(acerto, { vendedores: Math.max(1, nV), compradores: Math.max(1, nC) })}</p>
               </div>
-            </Painel>
+            </PainelDetalheV08>
 
             {perms.operar && status !== "cancelado" && (
-              <Painel titulo="Ações">
+              <PainelDetalheV08 titulo="Ações" tom="azul">
                 <div className="space-y-3">
                   <FormularioAcaoTermo acao="salvarResponsavel" className="flex items-end gap-2">
                     <input type="hidden" name="id" value={id} />
@@ -356,7 +344,7 @@ export default async function TermoEntregaPage({ params, searchParams }: { param
                     </FormularioAcaoTermo>
                   </details>
                 </div>
-              </Painel>
+              </PainelDetalheV08>
             )}
             {status === "cancelado" && (
               <p className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
@@ -366,7 +354,7 @@ export default async function TermoEntregaPage({ params, searchParams }: { param
             )}
 
             {t.anexos.length > 0 && (
-              <Painel titulo={`Anexos (${t.anexos.length})`} icone={<Paperclip size={15} className="text-ink-muted" />}>
+              <PainelDetalheV08 tom="azul" titulo={`Anexos (${t.anexos.length})`} icone={<Paperclip size={15} className="text-ink-muted" />}>
                 <ul className="space-y-1.5 text-xs">
                   {t.anexos.map((a) => (
                     <li key={a.id} className="flex items-center justify-between gap-2">
@@ -377,7 +365,7 @@ export default async function TermoEntregaPage({ params, searchParams }: { param
                     </li>
                   ))}
                 </ul>
-              </Painel>
+              </PainelDetalheV08>
             )}
           </div>
         </div>
@@ -385,7 +373,7 @@ export default async function TermoEntregaPage({ params, searchParams }: { param
 
       {/* versões e histórico: sempre visíveis */}
       <div className="grid gap-5 lg:grid-cols-2">
-        <Painel titulo="Versões">
+        <PainelDetalheV08 titulo="Versões" tom="ouro">
           {t.versoes.length === 0 ? (
             <p className="text-xs text-ink-muted">Nenhuma versão gerada ainda. A versão {termo.versao} está em rascunho.</p>
           ) : (
@@ -428,9 +416,9 @@ export default async function TermoEntregaPage({ params, searchParams }: { param
               })}
             </ul>
           )}
-        </Painel>
+        </PainelDetalheV08>
 
-        <Painel id="historico" titulo="Histórico" icone={<History size={15} className="text-ink-muted" />}>
+        <PainelDetalheV08 id="historico" titulo="Histórico" tom="azul" icone={<History size={15} className="text-ink-muted" />}>
           {t.eventos.length === 0 ? (
             <p className="text-xs text-ink-muted">Nenhum registro.</p>
           ) : (
@@ -446,7 +434,7 @@ export default async function TermoEntregaPage({ params, searchParams }: { param
               ))}
             </ol>
           )}
-        </Painel>
+        </PainelDetalheV08>
       </div>
     </div>
   );
