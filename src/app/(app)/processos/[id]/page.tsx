@@ -4,13 +4,14 @@ import { agruparFontes } from "@/lib/vendas/fontes-leads";
 import { obterFontesLead } from "@/lib/vendas/fontes-leads-server";
 import { SeletorCorretor } from "@/components/seletor-corretor";
 import { NavegacaoSecoes } from "@/components/navegacao-secoes";
+import { AtalhoSecaoProcesso } from "@/components/atalho-secao-processo";
 import { HISTORICO_VGV } from "../../painel-sacra/dados";
 import { AtualizacoesCorretor } from "../../minhas-vendas/atualizacoes-equipe";
 import { identificacaoProcesso } from "@/lib/identificacao-processo";
 import type { Etapa } from "@/lib/types";
 import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
-import { anexarUrgencia, URGENCIA_COR, formatarPrazo } from "@/lib/alertas";
+import { anexarUrgencia, URGENCIA_COR, URGENCIA_LABEL, formatarPrazo } from "@/lib/alertas";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { VoltarLink } from "@/components/voltar-link";
@@ -39,6 +40,10 @@ import {
   AlertTriangle,
   type LucideIcon,
   Trash2,
+  ChevronDown,
+  Wallet,
+  UserRound,
+  ClipboardList,
 } from "lucide-react";
 import { FormularioNativo } from "@/components/formulario-nativo";
 import { BotaoEnviar } from "@/components/botao-enviar";
@@ -173,28 +178,28 @@ export default async function ProcessoDetalhePage({
   return (
     <div className="mx-auto w-full min-w-0 space-y-4">
       <NavegacaoSecoes secoes={[
-        { id: "resumo-processo", label: "Resumo" }, { id: "dados-processo", label: "Dados e responsáveis" },
-        { id: "prazos-processo", label: "Prazos" }, { id: "etapas-processo", label: "Etapas e checklist" },
+        { id: "resumo-processo", label: "Resumo" },
+        { id: "prazos-processo", label: "Linha do tempo" }, { id: "etapas-processo", label: "Etapas" },
+        { id: "dados-processo", label: "Dados e responsáveis" },
         ...(ehFinanciamento ? [{ id: "checklist-processo", label: "Checklist de conformidade" }] : []),
         { id: "comissao-processo", label: "Comissão" },
         ...(!ehFinanciamento && p.categoria === "venda" ? [{ id: "atualizacoes-corretor", label: "Atualizações ao corretor" }] : []),
         { id: "comunicacao-processo", label: "Comentários internos" },
         { id: "historico-processo", label: "Histórico" },
       ]} />
-      <div id="resumo-processo" className="scroll-mt-20 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
-        <div className="h-[3px] bg-brand" />
+      <div id="resumo-processo" className="v08-card v08-marca scroll-mt-20 rounded-xl border border-border bg-surface shadow-sm">
         <div className="p-4 md:p-5">
         <VoltarLink
           href={p.categoria === "financiamento" ? "/financiamentos?aba=andamento" : "/vendas?aba=andamento"}
           label={p.categoria === "financiamento" ? "Financiamentos" : "Vendas"}
         />
-        <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
+        <div className="mt-1 flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 flex-1 basis-full lg:basis-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-brand-soft px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-brand">
                 {p.categoria === "financiamento" ? "Financiamento" : "Venda"}
               </span>
-              <span className="font-mono text-xs text-ink-muted">{identificacaoProcesso(p, ehFinanciamento ? "financiamento" : "venda")}</span>
+              <span className="text-xs font-medium tabular-nums text-ink-muted">{identificacaoProcesso(p, ehFinanciamento ? "financiamento" : "venda")}</span>
               <span
                 className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
                   p.status === "concluido"
@@ -219,19 +224,7 @@ export default async function ProcessoDetalhePage({
             </p>
           </div>
 
-          {!ehFinanciamento && p.categoria === "venda" && <AtalhoTermoEntrega processoId={p.id} />}
-
-          <form action={apagarProcesso}>
-            <input type="hidden" name="id" value={p.id} />
-            <BotaoComConfirmacao
-              mensagem="Excluir este processo? Etapas, comentários, histórico e comissões dele também serão apagados. Essa ação não pode ser desfeita."
-              textoEnviando="Excluindo…"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-rose-200 bg-surface px-3 py-2 text-sm font-medium text-rose-700 transition hover:bg-rose-50"
-            >
-              <Trash2 size={15} aria-hidden="true" /> Excluir
-            </BotaoComConfirmacao>
-          </form>
-
+          <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:shrink-0 [&>a]:min-h-11">
           <ModalEdicaoProcesso
             key={`editar-${p.id}-${p.comprador?.nome}-${p.vendedor?.nome}-${p.imoveis?.endereco}-${p.bancos?.nome}-${p.corretores?.nome}-${p.usuarios?.nome}-${p.codigo_san}-${p.numero_proposta_contrato}-${p.valor_total}-${p.valor_financiado}-${p.modalidade_financiamento}-${p.origem}-${p.indicacao?.nome}-${p.data_assinatura}-${p.data_final_contrato}`}
           >
@@ -384,21 +377,36 @@ export default async function ProcessoDetalhePage({
               </BotaoSubmit>
             </form>
           </ModalEdicaoProcesso>
+          {!ehFinanciamento && p.categoria === "venda" && <AtalhoTermoEntrega processoId={p.id} />}
+
+          <form action={apagarProcesso}>
+            <input type="hidden" name="id" value={p.id} />
+            <BotaoComConfirmacao
+              mensagem="Excluir este processo? Etapas, comentários, histórico e comissões dele também serão apagados. Essa ação não pode ser desfeita."
+              textoEnviando="Excluindo…"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-rose-200 bg-surface px-3 py-2 text-sm font-medium text-rose-700 transition hover:bg-rose-50"
+            >
+              <Trash2 size={15} aria-hidden="true" /> Excluir
+            </BotaoComConfirmacao>
+          </form>
+          </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 overflow-hidden rounded-xl border border-border bg-background md:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-2.5 xl:grid-cols-4">
           <ResumoProcesso
             icon={CheckCircle2}
             label="Progresso"
             value={`${progresso}%`}
             detail={`${etapasConcluidas} de ${etapasSequenciais.length} etapas`}
             tom="verde"
+            progress={progresso}
           />
           <ResumoProcesso
             icon={Clock3}
             label="Etapa atual"
             value={etapaAtual?.nome ?? (etapasSequenciais.length ? "Concluído" : "Sem etapas")}
             detail={etapaAtual?.data_prevista ? `Prazo ${format(parseISO(etapaAtual.data_prevista), "dd/MM/yyyy")}` : "Sem prazo definido"}
+            tom="dourado"
           />
           <ResumoProcesso
             icon={AlertTriangle}
@@ -412,63 +420,11 @@ export default async function ProcessoDetalhePage({
             label="Prazo final"
             value={p.data_final_contrato ? format(parseISO(p.data_final_contrato), "dd/MM/yyyy") : "Não definido"}
             detail={p.data_assinatura ? `Assinado em ${format(parseISO(p.data_assinatura), "dd/MM/yyyy")}` : "Contrato sem assinatura"}
+            tom="azul"
           />
         </div>
 
-        <details id="dados-processo" className="scroll-mt-20 group mt-5 rounded-xl border border-border/70 bg-surface">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 text-sm font-semibold text-ink hover:bg-background/60">
-            <span>Dados do processo</span>
-            <span className="text-xs font-medium text-brand group-open:hidden">Ver detalhes</span>
-            <span className="hidden text-xs font-medium text-brand group-open:inline">Ocultar detalhes</span>
-          </summary>
-          <div className="grid grid-cols-1 gap-x-6 gap-y-5 min-[400px]:grid-cols-2 border-t border-border/70 p-4 sm:grid-cols-3 lg:grid-cols-4">
-            <Info label="Comprador" value={p.comprador?.nome} />
-            {!ehFinanciamento && <Info label="Vendedor" value={p.vendedor?.nome} />}
-            <Info label="Imóvel" value={p.imoveis?.endereco} />
-            <Info label="Banco" value={p.bancos?.nome} />
-            <Info label={p.categoria === "venda" ? "Corretor vendedor" : "Corretor"} value={vendedorExibido} />
-            {p.categoria === "venda" && <Info label="Captador" value={captadorExibido} />}
-            {p.categoria === "venda" && <Info label="Fonte do lead" value={p.fonte_lead} />}
-            {p.categoria === "venda" && <Info label="Obs. da fonte" value={p.fonte_lead_observacoes} />}
-            <Info label="Responsável" value={p.usuarios?.nome} />
-            <Info label={ehFinanciamento ? "Proposta/contrato" : "Código SAN"} value={ehFinanciamento ? p.numero_proposta_contrato : p.codigo_san} />
-            {ehFinanciamento && (
-              <>
-                <Info
-                  label="Valor financiado"
-                  value={
-                    p.valor_financiado
-                      ? `R$ ${Number(p.valor_financiado).toLocaleString("pt-BR")}`
-                      : undefined
-                  }
-                />
-                <Info label="Modalidade" value={nomeModalidade(p.modalidade_financiamento)} />
-                <Info label="Origem" value={p.origem} />
-                <Info label="Indicação" value={p.indicacao?.nome} />
-              </>
-            )}
-            <Info
-              label={ehFinanciamento ? "Valor do imóvel" : "Valor"}
-              value={p.valor_total ? `R$ ${Number(p.valor_total).toLocaleString("pt-BR")}` : undefined}
-            />
-            <Info
-              label="Data de assinatura"
-              value={p.data_assinatura ? format(parseISO(p.data_assinatura), "dd/MM/yyyy", { locale: ptBR }) : undefined}
-            />
-            <Info
-              label="Prazo final do contrato"
-              value={
-                p.data_final_contrato
-                  ? format(parseISO(p.data_final_contrato), "dd/MM/yyyy", { locale: ptBR })
-                  : undefined
-              }
-            />
-            <Info
-              label="Criado em"
-              value={format(parseISO(p.data_criacao), "dd/MM/yyyy", { locale: ptBR })}
-            />
-          </div>
-        </details>
+
         </div>
       </div>
 
@@ -506,19 +462,19 @@ export default async function ProcessoDetalhePage({
 
       {/* Timeline */}
       <section id="prazos-processo" className="v08-card v08-ouro scroll-mt-20 rounded-xl border border-border bg-surface p-4 shadow-sm md:p-5">
-        <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between md:mb-7">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-lg font-semibold text-ink">Linha do tempo</h2>
+            <h2 className="flex items-center gap-2 text-base font-semibold text-ink"><CalendarDays size={19} className="text-amber-800" aria-hidden /> Linha do tempo</h2>
             <p className="mt-0.5 text-xs text-ink-muted">
               {etapaAtual ? `Etapa atual: ${etapaAtual.nome}` : etapasSequenciais.length ? "Todas as etapas foram concluídas" : "Ainda sem etapas"}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 [&>button]:min-h-11">
             <details className="relative">
-              <summary className="cursor-pointer list-none rounded-md border border-border px-3 py-1.5 text-xs font-medium text-ink-muted hover:bg-background">
+              <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-brand hover:bg-background">
                 Editar linha do tempo
               </summary>
-              <div className="absolute right-0 z-20 mt-1 w-[min(26rem,calc(100vw-2rem))] rounded-md border border-border bg-surface p-2 shadow-md">
+              <div className="absolute left-0 z-20 mt-1 w-[min(26rem,calc(100vw-4rem))] rounded-xl border border-border bg-surface p-2 shadow-lg sm:left-auto sm:right-0">
                 <EditorLinhaTempo
                   processoId={p.id}
                   etapasIniciais={etapasSequenciais.map((e) => ({
@@ -550,88 +506,49 @@ export default async function ProcessoDetalhePage({
             </form>
           </div>
         )}
-        <div className="overflow-x-auto pb-1">
-          <div
-            className="grid"
-            style={{
-              gridTemplateColumns: `repeat(${etapasSequenciais.length}, minmax(150px, 1fr))`,
-            }}
-          >
+        {etapasSequenciais.length > 0 && (
+          <ol aria-label="Etapas da linha do tempo" className="grid grid-flow-col auto-cols-[minmax(144px,1fr)] gap-2 overflow-x-auto overscroll-x-contain pb-2">
             {etapasSequenciais.map((e, i) => {
               const concluida = e.status === "concluida";
-              const atual =
-                !concluida &&
-                (i === 0 ? true : etapasSequenciais[i - 1].status === "concluida");
+              const atual = i === indiceEtapaAtual;
+              const atrasada = e.urgencia === "atrasada";
+              const urgente = e.urgencia === "vence_hoje" || e.urgencia === "vence_em_breve";
+              const cor = concluida ? "border-emerald-200 bg-emerald-50/70" : atrasada ? "border-rose-200 bg-rose-50/70" : atual || urgente ? "border-amber-200 bg-amber-50/70" : "border-border bg-background/60";
+              const corIcone = concluida ? "bg-emerald-100 text-emerald-800" : atrasada ? "bg-rose-100 text-rose-800" : atual || urgente ? "bg-gold-soft text-amber-900" : "bg-surface text-ink-muted";
+              const data = concluida ? e.data_realizada : e.data_prevista;
               return (
-                <div
-                  key={`label-${e.id}`}
-                  style={{ gridRow: 1, gridColumn: i + 1 }}
-                  className="flex items-end justify-center px-1 pb-2 md:px-2 md:pb-3"
-                >
-                  <p
-                    className={`break-words text-center text-[11px] font-medium leading-tight md:text-[12px] ${
-                      concluida || atual ? "text-ink" : "text-ink-muted"
-                    }`}
-                    title={e.data_prevista ? `${e.nome}: ${e.data_prevista}` : e.nome}
-                  >
-                    {e.nome}
-                  </p>
-                </div>
+                <li key={e.id} className="min-w-0">
+                  <AtalhoSecaoProcesso secaoId={`etapa-${e.id}`} atual={atual}
+                    className={`flex h-full min-h-[104px] flex-col gap-1.5 rounded-lg border px-3 py-2.5 transition hover:border-brand focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${cor} ${atual ? "ring-1 ring-brand/30" : ""}`}>
+                    <span className="flex items-center gap-1.5">
+                      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[11px] font-bold ${corIcone}`}>
+                        {concluida ? <CheckCircle2 size={15} aria-hidden /> : i + 1}
+                      </span>
+                      <span className={`text-[11px] font-semibold leading-tight ${atrasada ? "text-rose-800" : concluida ? "text-emerald-800" : atual || urgente ? "text-amber-900" : "text-ink-muted"}`}>
+                        {atual && !atrasada && !urgente ? "Etapa atual" : atual ? `Atual · ${URGENCIA_LABEL[e.urgencia].toLocaleLowerCase("pt-BR")}` : URGENCIA_LABEL[e.urgencia]}
+                      </span>
+                    </span>
+                    <span className="break-words text-xs font-semibold leading-snug text-ink">{e.nome}</span>
+                    <span className="mt-auto text-[11px] tabular-nums text-ink-muted">
+                      {data ? `${concluida ? "Real." : "Prev."} ${format(parseISO(data), "dd/MM/yyyy")}` : "Sem data registrada"}
+                    </span>
+                  </AtalhoSecaoProcesso>
+                </li>
               );
             })}
-            {etapasSequenciais.map((e, i) => {
-              const concluida = e.status === "concluida";
-              const anteriorConcluida = i === 0 ? true : etapasSequenciais[i - 1].status === "concluida";
-              const atual = !concluida && anteriorConcluida;
-
-              return (
-                <div
-                  key={`circulo-${e.id}`}
-                  style={{ gridRow: 2, gridColumn: i + 1 }}
-                  className="flex items-center"
-                >
-                  <div
-                    className={`h-0.5 flex-1 md:h-1 ${i === 0 ? "invisible" : anteriorConcluida ? "bg-brand" : "bg-border"}`}
-                  />
-                  <div
-                    className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-[2.5px] md:h-7 md:w-7 md:border-[3px] ${
-                      concluida
-                        ? "border-brand bg-brand"
-                        : atual
-                          ? "border-gold bg-surface"
-                          : "border-border bg-surface"
-                    }`}
-                  >
-                    {concluida && (
-                      <svg viewBox="0 0 12 12" fill="none" className="h-2 w-2 md:h-3 md:w-3">
-                        <path
-                          d="M2 6.5L4.5 9L10 3"
-                          stroke="white"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    )}
-                  </div>
-                  <div
-                    className={`h-0.5 flex-1 md:h-1 ${i === etapasSequenciais.length - 1 ? "invisible" : concluida ? "bg-brand" : "bg-border"}`}
-                  />
-                </div>
-              );
-            })}
-          </div>
-        </div>
+          </ol>
+        )}
       </section>
 
       {/* Etapas do processo */}
-      <section id="etapas-processo" className="scroll-mt-20 space-y-3">
-        <div className="flex flex-wrap items-end justify-between gap-2">
+      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
+      <section id="etapas-processo" className="min-w-0 scroll-mt-20 space-y-2.5">
+        <div className="v08-card v08-marca flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface px-4 py-3 shadow-sm">
           <div>
-            <h2 className="text-lg font-semibold text-ink">Etapas do processo</h2>
+            <h2 className="flex items-center gap-2 text-base font-semibold text-ink"><ClipboardList size={19} className="text-brand" aria-hidden /> Etapas do processo</h2>
             <p className="mt-0.5 text-xs text-ink-muted">Prazos, responsáveis e checklists de cada fase.</p>
           </div>
-          <span className="text-xs font-medium text-ink-muted">{etapasConcluidas}/{etapasSequenciais.length} concluídas</span>
+          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold tabular-nums text-emerald-800">{etapasConcluidas}/{etapasSequenciais.length} concluídas</span>
         </div>
 
         {etapasSequenciais.map((etapa, indice) => {
@@ -643,17 +560,15 @@ export default async function ProcessoDetalhePage({
               id={`etapa-${etapa.id}`}
               key={etapa.id}
               open={indice === indiceEtapaAtual}
-              className={`group scroll-mt-24 rounded-xl border bg-surface shadow-sm transition ${
-                indice === indiceEtapaAtual
-                  ? "border-brand/40 ring-2 ring-brand/10"
-                  : "border-border/60"
-              }`}
+              className={`group min-w-0 scroll-mt-24 rounded-xl border border-l-4 bg-surface shadow-sm transition ${
+                etapa.status === "concluida" ? "border-border/70 border-l-emerald-600" : etapa.urgencia === "atrasada" ? "border-rose-200 border-l-rose-600" : indice === indiceEtapaAtual ? "border-brand/30 border-l-brand" : "border-border/70 border-l-stone-300"
+              } ${indice === indiceEtapaAtual ? "ring-1 ring-brand/15" : ""}`}
             >
-              <summary className="flex cursor-pointer list-none flex-wrap items-start justify-between gap-3 p-4 sm:flex-nowrap sm:p-5">
-                <div className="flex min-w-0 gap-3">
-                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+              <summary className="flex min-h-14 cursor-pointer list-none flex-wrap items-center justify-between gap-2.5 rounded-t-lg px-3 py-3 hover:bg-background/60 sm:flex-nowrap sm:px-4">
+                <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-semibold ${
                     etapa.status === "concluida"
-                      ? "bg-brand text-white"
+                      ? "bg-emerald-100 text-emerald-800"
                       : indice === indiceEtapaAtual
                         ? "bg-brand-soft text-brand"
                         : "bg-background text-ink-muted"
@@ -661,7 +576,7 @@ export default async function ProcessoDetalhePage({
                     {etapa.status === "concluida" ? <CheckCircle2 size={16} /> : indice + 1}
                   </span>
                   <div className="min-w-0">
-                  <p className="text-sm font-semibold text-ink">{etapa.nome}</p>
+                  <p className="break-words text-sm font-semibold text-ink">{etapa.nome} {indice === indiceEtapaAtual && <span className="ml-1 inline-block rounded bg-brand-soft px-1.5 py-0.5 text-[10px] font-semibold text-brand">Atual</span>}</p>
                   <p className="mt-0.5 text-xs text-ink-muted">
                     Responsável: {nome ?? "Não informado"}
                     {etapa.data_prevista && (
@@ -677,10 +592,12 @@ export default async function ProcessoDetalhePage({
                       </>
                     )}
                   </p>
+                  {itensChecklist.length > 0 && <p className="mt-0.5 text-[11px] tabular-nums text-ink-muted">{itensChecklist.filter(item => item.concluido).length}/{itensChecklist.length} itens do checklist</p>}
                   </div>
                 </div>
+                <div className="flex shrink-0 items-center gap-2">
                 <span
-                  className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-medium ${
+                  className={`rounded-full border px-2 py-0.5 text-xs font-medium ${
                     etapa.status === "concluida"
                       ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                       : URGENCIA_COR[etapa.urgencia]
@@ -690,14 +607,16 @@ export default async function ProcessoDetalhePage({
                     ? "Concluída"
                     : formatarPrazo(etapa.dias_para_vencer) || "Sem data"}
                 </span>
+                <ChevronDown size={16} className="text-ink-muted transition group-open:rotate-180" aria-hidden />
+                </div>
               </summary>
 
-              <div className="border-t border-border/70 px-4 pb-4 pt-3 sm:px-5 sm:pb-5">
+              <div className="border-t border-border/70 bg-background/30 px-4 pb-4 pt-3">
 
               {itensChecklist.length > 0 && (
-                <ul className="mt-3 space-y-1.5 border-t border-border pt-3">
+                <ul className="divide-y divide-border/60 rounded-lg border border-border/70 bg-surface px-3">
                   {itensChecklist.map((item) => (
-                    <li key={item.id} className="flex items-center gap-2 text-sm">
+                    <li key={item.id} className="text-sm">
                       <form action={alternarChecklistItem}>
                         <input type="hidden" name="item_id" value={item.id} />
                         <input type="hidden" name="processo_id" value={p.id} />
@@ -706,7 +625,7 @@ export default async function ProcessoDetalhePage({
                           name="concluido_atual"
                           value={String(item.concluido)}
                         />
-                        <BotaoEnviar className="flex min-h-11 items-center gap-3 text-left">
+                        <BotaoEnviar className="flex min-h-11 w-full items-center gap-3 py-1.5 text-left">
                           <span
                             className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded border ${
                               item.concluido
@@ -784,14 +703,14 @@ export default async function ProcessoDetalhePage({
                 </div>
               )}
 
-              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
+              <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface p-3">
                 {etapa.status !== "concluida" ? (
                   <FormularioNativo action={`/processos/${p.id}/etapas`} className="flex items-center gap-2">
                     <input type="hidden" name="acao" value="concluir" />
                     <input type="hidden" name="etapa_id" value={etapa.id} />
                     <input type="hidden" name="processo_id" value={p.id} />
                     <BotaoEnviar
-                      className="rounded-md bg-brand px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
+                      className="inline-flex min-h-11 items-center rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-white hover:opacity-90"
                     >
                       Marcar como concluída
                     </BotaoEnviar>
@@ -832,15 +751,101 @@ export default async function ProcessoDetalhePage({
           );
         })}
       </section>
+      <aside aria-label="Informações do negócio" className="min-w-0 space-y-3">
+        <section className="v08-card v08-verde rounded-xl border border-border bg-surface shadow-sm">
+          <header className="flex items-center gap-2 rounded-t-lg border-b border-border bg-emerald-50/50 px-4 py-3">
+            <Wallet size={18} className="text-emerald-800" aria-hidden />
+            <h2 className="text-sm font-semibold text-emerald-900">Valores do negócio</h2>
+          </header>
+          <div className="space-y-3 p-4">
+            <div>
+              <p className="text-xs font-medium text-ink-muted">{ehFinanciamento ? "Valor do imóvel" : "Valor da venda"}</p>
+              <p className="mt-1 break-words text-xl font-bold tabular-nums text-ink">{valorResumo(p.valor_total)}</p>
+            </div>
+            {ehFinanciamento && <div className="border-t border-border pt-3">
+              <p className="text-xs font-medium text-ink-muted">Valor financiado</p>
+              <p className="mt-1 break-words text-lg font-bold tabular-nums text-emerald-800">{valorResumo(p.valor_financiado)}</p>
+            </div>}
+            <AtalhoSecaoProcesso secaoId="comissao-processo" className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-brand hover:underline">Consultar comissões <ChevronDown size={14} aria-hidden /></AtalhoSecaoProcesso>
+          </div>
+        </section>
+        <section className="v08-card v08-marca rounded-xl border border-border bg-surface shadow-sm">
+          <header className="flex items-center gap-2 rounded-t-lg border-b border-border bg-brand-soft/35 px-4 py-3">
+            <UserRound size={18} className="text-brand" aria-hidden />
+            <h2 className="text-sm font-semibold text-brand">Equipe responsável</h2>
+          </header>
+          <div className="grid min-w-0 gap-3 p-4 min-[420px]:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+            <Info label="Responsável" value={p.usuarios?.nome} />
+            <Info label={p.categoria === "venda" ? "Corretor vendedor" : "Corretor"} value={vendedorExibido} />
+            {p.categoria === "venda" && <Info label="Captador" value={captadorExibido} />}
+            {ehFinanciamento && <Info label="Banco" value={p.bancos?.nome} />}
+          </div>
+        </section>
+        <details id="dados-processo" className="v08-card v08-azul scroll-mt-20 group rounded-xl border border-border/70 bg-surface shadow-sm">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 min-h-12 rounded-t-lg bg-sky-50/40 px-4 py-3 text-sm font-semibold text-ink hover:bg-sky-50">
+            <span className="flex items-center gap-2"><ClipboardList size={17} className="text-sky-700" aria-hidden /> Dados do processo</span>
+            <span className="text-xs font-medium text-brand group-open:hidden">Ver detalhes</span>
+            <span className="hidden text-xs font-medium text-brand group-open:inline">Ocultar detalhes</span>
+          </summary>
+          <div className="grid min-w-0 grid-cols-1 gap-x-4 gap-y-3 border-t border-border/70 p-4 min-[420px]:grid-cols-2">
+            <Info label="Comprador" value={p.comprador?.nome} />
+            {!ehFinanciamento && <Info label="Vendedor" value={p.vendedor?.nome} />}
+            <Info label="Imóvel" value={p.imoveis?.endereco} />
+            <Info label="Banco" value={p.bancos?.nome} />
+            <Info label={p.categoria === "venda" ? "Corretor vendedor" : "Corretor"} value={vendedorExibido} />
+            {p.categoria === "venda" && <Info label="Captador" value={captadorExibido} />}
+            {p.categoria === "venda" && <Info label="Fonte do lead" value={p.fonte_lead} />}
+            {p.categoria === "venda" && <Info label="Obs. da fonte" value={p.fonte_lead_observacoes} />}
+            <Info label="Responsável" value={p.usuarios?.nome} />
+            <Info label={ehFinanciamento ? "Proposta/contrato" : "Código SAN"} value={ehFinanciamento ? p.numero_proposta_contrato : p.codigo_san} />
+            {ehFinanciamento && (
+              <>
+                <Info
+                  label="Valor financiado"
+                  value={
+                    p.valor_financiado
+                      ? `R$ ${Number(p.valor_financiado).toLocaleString("pt-BR")}`
+                      : undefined
+                  }
+                />
+                <Info label="Modalidade" value={nomeModalidade(p.modalidade_financiamento)} />
+                <Info label="Origem" value={p.origem} />
+                <Info label="Indicação" value={p.indicacao?.nome} />
+              </>
+            )}
+            <Info
+              label={ehFinanciamento ? "Valor do imóvel" : "Valor"}
+              value={p.valor_total ? `R$ ${Number(p.valor_total).toLocaleString("pt-BR")}` : undefined}
+            />
+            <Info
+              label="Data de assinatura"
+              value={p.data_assinatura ? format(parseISO(p.data_assinatura), "dd/MM/yyyy", { locale: ptBR }) : undefined}
+            />
+            <Info
+              label="Prazo final do contrato"
+              value={
+                p.data_final_contrato
+                  ? format(parseISO(p.data_final_contrato), "dd/MM/yyyy", { locale: ptBR })
+                  : undefined
+              }
+            />
+            <Info
+              label="Criado em"
+              value={format(parseISO(p.data_criacao), "dd/MM/yyyy", { locale: ptBR })}
+            />
+          </div>
+        </details>
+      </aside>
+      </div>
 
       {ehFinanciamento && <ChecklistProcesso processoId={p.id} />}
 
 
       {/* Comissão */}
       <details id="comissao-processo" className="v08-card v08-verde scroll-mt-20 group rounded-xl border border-border/70 bg-surface shadow-sm">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 sm:p-5">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-t-lg bg-emerald-50/40 px-4 py-3">
           <div>
-            <h2 className="text-sm font-semibold text-ink">Comissão</h2>
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-emerald-900"><Wallet size={18} aria-hidden /> Comissão</h2>
             <p className="mt-1 text-xs text-ink-muted">
               {(comissoes ?? []).length > 0
                 ? `${(comissoes ?? []).length} pagamento${(comissoes ?? []).length === 1 ? "" : "s"} registrado${(comissoes ?? []).length === 1 ? "" : "s"}`
@@ -903,14 +908,14 @@ export default async function ProcessoDetalhePage({
               Enviar
             </BotaoEnviar>
           </form>
-          <ul className="max-h-72 space-y-2 overflow-y-auto">
+          <ul className="max-h-80 divide-y divide-border/70 overflow-y-auto rounded-lg border border-border/70">
             {(comentarios ?? []).length === 0 ? (
-              <li className="text-sm text-ink-muted">Nenhum comentário ainda.</li>
+              <li className="p-3 text-sm text-ink-muted">Nenhum comentário ainda.</li>
             ) : (
               (comentarios ?? []).map((c) => {
                 const nomeUsuario = (c as unknown as { usuarios: { nome: string } | null }).usuarios?.nome;
                 return (
-                  <li key={c.id} className="rounded-lg border border-border bg-background p-3 text-sm">
+                  <li key={c.id} className="bg-surface p-3 text-sm">
                     <p className="text-ink">{c.texto}</p>
                     <p className="mt-1 text-xs text-ink-muted">
                       {nomeUsuario ?? "Sistema"} · {format(parseISO(c.criado_em), "dd/MM HH:mm")}
@@ -924,14 +929,14 @@ export default async function ProcessoDetalhePage({
 
         <div id="historico-processo" className="v08-card v08-azul scroll-mt-20 rounded-xl border border-border/70 bg-surface p-4 shadow-sm sm:p-5">
           <CabecalhoSecao icon={History} titulo="Histórico" descricao="Acompanhe todas as movimentações do processo." />
-          <ul className="max-h-72 space-y-2 overflow-y-auto text-xs">
+          <ul className="max-h-80 divide-y divide-border/70 overflow-y-auto rounded-lg border border-border/70 text-xs">
             {(historico ?? []).length === 0 ? (
-              <li className="text-sm text-ink-muted">Sem movimentações registradas.</li>
+              <li className="p-3 text-sm text-ink-muted">Sem movimentações registradas.</li>
             ) : (
               (historico ?? []).map((h) => {
                 const nomeUsuario = (h as unknown as { usuarios: { nome: string } | null }).usuarios?.nome;
                 return (
-                  <li key={h.id} className="flex items-start gap-2 rounded-lg border border-border bg-background p-3">
+                  <li key={h.id} className="flex items-start gap-2 bg-surface p-3">
                     <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" />
                     <span className="text-ink-muted">
                       <span className="text-ink">{nomeUsuario ?? "Sistema"}</span> {h.acao}
@@ -1085,39 +1090,47 @@ function ResumoProcesso({
   value,
   detail,
   tom = "neutro",
+  progress,
 }: {
   icon: LucideIcon;
   label: string;
   value: string;
   detail: string;
-  tom?: "neutro" | "verde" | "vermelho";
+  tom?: "neutro" | "verde" | "vermelho" | "dourado" | "azul";
+  progress?: number;
 }) {
   const cores =
     tom === "vermelho"
       ? "bg-rose-50 text-rose-700"
       : tom === "verde"
         ? "bg-emerald-50 text-emerald-700"
-        : "bg-surface text-brand";
+        : tom === "dourado" ? "bg-gold-soft text-amber-900" : tom === "azul" ? "bg-sky-50 text-sky-800" : "bg-brand-soft text-brand";
+  const faixa = tom === "vermelho" ? "v08-rosa" : tom === "verde" ? "v08-verde" : tom === "dourado" ? "v08-ouro" : tom === "azul" ? "v08-azul" : "v08-marca";
 
   return (
-    <div className="border-b border-r border-border p-4 last:border-r-0 md:border-b-0">
+    <div className={`v08-card ${faixa} flex min-w-0 flex-col rounded-lg border border-border bg-surface p-3 shadow-sm`}>
       <div className="flex items-center gap-2">
         <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${cores}`}>
           <Icone size={16} strokeWidth={2} />
         </span>
         <p className="text-xs font-medium text-ink-muted">{label}</p>
       </div>
-      <p className="mt-2 truncate text-sm font-semibold text-ink" title={value}>{value}</p>
-      <p className="mt-0.5 truncate text-[11px] text-ink-muted" title={detail}>{detail}</p>
+      <p className="mt-2 break-words text-sm font-bold text-ink" title={value}>{value}</p>
+      <p className="mt-0.5 break-words text-xs text-ink-muted" title={detail}>{detail}</p>
+      {progress != null && <div role="progressbar" aria-label="Progresso das etapas" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} className="mt-2 h-1.5 overflow-hidden rounded-full bg-background"><div className="h-full rounded-full bg-emerald-600" style={{width: `${progress}%`}} /></div>}
     </div>
   );
+}
+
+function valorResumo(valor: number | null | undefined) {
+  return valor == null ? "Não informado" : new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(valor));
 }
 
 function Info({ label, value }: { label: string; value?: string | null }) {
   return (
     <div>
       <p className="text-xs text-ink-muted">{label}</p>
-      <p className="mt-0.5 text-sm font-medium text-ink">{value || "Não informado"}</p>
+      <p className="mt-0.5 break-words text-sm font-medium text-ink">{value || "Não informado"}</p>
     </div>
   );
 }
