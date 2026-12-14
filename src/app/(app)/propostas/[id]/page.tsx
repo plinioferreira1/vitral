@@ -1,5 +1,6 @@
+import { PainelDetalheV08, IndicadoresDetalheV08 } from "@/components/detalhe-v08";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
-import { CARD_CLASS, INPUT_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/ui/styles";
+import { INPUT_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/ui/styles";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -82,107 +83,29 @@ export default async function PropostaDetalhePage({
 
   return (
     <div className="mx-auto w-full min-w-0 space-y-4">
-      <div className="v08-card v08-marca rounded-xl border border-border bg-surface p-4 shadow-sm">
+      <div className="v08-card v08-marca rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5">
         <VoltarLink href="/propostas" label="Cartas Proposta" />
-        <div className="flex flex-wrap items-center gap-3">
-          <CabecalhoPagina titulo={p.imoveis?.endereco ?? "Imóvel não informado"} />
-          <span className={`rounded-full border px-2.5 py-1 text-xs font-medium ${STATUS_COR[p.status]}`}>
-            {STATUS_LABEL[p.status]}
-          </span>
-          {p.status === "pendente" && (
-            <Link
-              href={`/propostas/${p.id}/editar`}
-              className="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline"
-            >
-              Editar
-            </Link>
-          )}
-        </div>
+        <CabecalhoPagina titulo={p.imoveis?.endereco ?? "Imóvel não informado"} descricao="Carta proposta" acao={p.status === "pendente" ? <Link href={`/propostas/${p.id}/editar`} className={SECONDARY_BUTTON_CLASS}>Editar proposta</Link> : undefined} />
+        <span className={`mt-3 inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${STATUS_COR[p.status]}`}>{STATUS_LABEL[p.status]}</span>
         <p className="mt-1 text-sm text-ink-muted">Proponente: {p.clientes?.nome ?? "—"}</p>
         <p className="mt-0.5 text-xs text-ink-muted">Criado por: {p.usuarios?.nome ?? "—"}</p>
-        <form action={salvarResponsavelCartaProposta} className="mt-4 flex flex-wrap items-center gap-3">
-          <input type="hidden" name="id" value={p.id} />
-          <label htmlFor="responsavel-proposta" className="text-sm text-ink-muted">Responsável:</label>
-          <select
-            id="responsavel-proposta" name="responsavel_id"
-            defaultValue={p.responsavel?.id ?? ""}
-            className={`${INPUT_CLASS} min-h-11 w-full text-base sm:w-auto sm:text-sm`}
-          >
-            <option value="">Ninguém</option>
-            {(membros ?? []).map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.nome}
-              </option>
-            ))}
-          </select>
-          <BotaoEnviar
-            className={`${SECONDARY_BUTTON_CLASS} min-h-11`}
-          >
-            Salvar
-          </BotaoEnviar>
-        </form>
-        <p className="mt-0.5 text-[11px] text-ink-muted">
-          Só quem criou ou o responsável enxerga o formulário completo desta proposta.
-        </p>
-        {p.status === "assinado" && (
-          <div className="mt-3">
-            <a
-              href={`/propostas/${p.id}/pdf`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-block rounded-md border border-border px-4 py-2 text-sm font-medium text-ink hover:bg-background"
-            >
-              Baixar PDF da proposta assinada
-            </a>
-          </div>
-        )}
       </div>
 
-      <div className={`${CARD_CLASS} v08-card v08-ouro space-y-4 p-4 sm:p-5`}>
-        <h2 className="text-sm font-semibold text-ink">Como deseja encaminhar esta proposta?</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="rounded-xl border border-border p-4">
-            <p className="mb-1 text-sm font-semibold text-ink">Assinatura pelo VITRAL</p>
-            <p className="mb-3 text-xs text-ink-muted">Copie o link para o cliente assinar eletronicamente no próprio sistema. O link de cada signatário está na seção Assinaturas.</p>
-            <a href="#assinaturas-proposta" className="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline">
-              Ver links de assinatura
-            </a>
-          </div>
-          <div className="rounded-xl border border-border p-4">
-            <p className="mb-1 text-sm font-semibold text-ink">Gerar PDF para enviar</p>
-            <p className="mb-3 text-xs text-ink-muted">Baixe o documento para enviar por WhatsApp ou e-mail, sem registrar uma assinatura no VITRAL.</p>
-            <a href={`/propostas/${p.id}/pdf`} target="_blank" rel="noopener noreferrer" className={`${SECONDARY_BUTTON_CLASS} inline-flex min-h-11 items-center px-4`}>
-              {p.status === "assinado" ? "Baixar PDF assinado" : "Gerar PDF da proposta"}
-            </a>
-          </div>
-        </div>
-      </div>
+      <IndicadoresDetalheV08 itens={[
+        { rotulo: "Valor total da proposta", valor: brl(p.valor_total), tom: "verde" },
+        { rotulo: "Validade", valor: p.prazo_dias_validade ? `${p.prazo_dias_validade} dias úteis` : "—", tom: "ouro" },
+        { rotulo: "Código SAN", valor: p.codigo_san || "—", tom: "azul" },
+      ]} />
 
-      <div className={`${CARD_CLASS} v08-card v08-verde grid gap-4 p-5 sm:grid-cols-3 sm:p-7`}>
-        <div>
-          <p className="text-xs text-ink-muted">Valor total da proposta</p>
-          <p className="text-sm font-medium text-ink">{brl(p.valor_total)}</p>
-        </div>
-        <div>
-          <p className="text-xs text-ink-muted">Validade</p>
-          <p className="text-sm font-medium text-ink">
-            {p.prazo_dias_validade ? `${p.prazo_dias_validade} dias úteis` : "—"}
-          </p>
-        </div>
-        <div>
-          <p className="text-xs text-ink-muted">Código SAN</p>
-          <p className="text-sm font-medium text-ink">{p.codigo_san || "—"}</p>
-        </div>
-      </div>
-
-      <div className={`${CARD_CLASS} v08-card v08-marca p-4 sm:p-5`}>
-        <h2 className="mb-3 text-sm font-semibold text-ink">Condições de pagamento</h2>
+      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="min-w-0 space-y-4">
+      <PainelDetalheV08 titulo="Condições de pagamento" tom="verde">
         {(condicoes ?? []).length === 0 ? (
           <p className="text-sm text-ink-muted">Nenhuma condição informada.</p>
         ) : (
-          <ul className="space-y-1.5 text-sm text-ink">
+          <ul className="divide-y divide-border rounded-lg border border-border text-sm text-ink">
             {(condicoes ?? []).map((c, i) => (
-              <li key={i} className="flex flex-wrap items-start justify-between gap-3 break-words">
+              <li key={i} className="flex flex-wrap items-start justify-between gap-3 break-words px-3 py-3">
                 <span className="text-ink-muted">{c.descricao}</span>
                 <span className="font-medium">{brl(c.valor)}</span>
               </li>
@@ -194,36 +117,9 @@ export default async function PropostaDetalhePage({
             {p.observacoes}
           </p>
         )}
-      </div>
-
-      <div className={`${CARD_CLASS} v08-card v08-marca p-4 sm:p-5`}>
-        <h2 className="mb-2 text-base font-semibold text-ink">Como deseja enviar esta proposta?</h2>
-        <p className="mb-4 text-sm text-ink-muted">
-          Escolha entre a assinatura eletrônica pelo VITRAL ou o PDF para encaminhar ao cliente por conta própria.
-        </p>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {p.status === "pendente" && (
-            <a href="#assinaturas-proposta"
-              className="flex min-h-14 flex-col justify-center rounded-xl border border-brand bg-brand/5 px-4 py-3 text-sm font-semibold text-brand hover:bg-brand/10">
-              Enviar para assinatura pelo VITRAL
-              <span className="mt-1 text-xs font-normal text-ink-muted">
-                Copie o link individual do signatário abaixo
-              </span>
-            </a>
-          )}
-          <a href={`/propostas/${p.id}/pdf`} target="_blank" rel="noopener noreferrer"
-            className="flex min-h-14 flex-col justify-center rounded-xl border border-border px-4 py-3 text-sm font-semibold text-ink hover:bg-background">
-            {p.status === "assinado" ? "Gerar PDF assinado" : "Gerar PDF para enviar ao cliente"}
-            <span className="mt-1 text-xs font-normal text-ink-muted">
-              {p.status === "assinado" ? "Documento com assinaturas registradas" : "Documento sem assinatura, para envio manual"}
-            </span>
-          </a>
-        </div>
-      </div>
-
-      <div id="assinaturas-proposta" className={`${CARD_CLASS} v08-card v08-marca scroll-mt-6 p-5 sm:p-6`}>
-        <h2 className="mb-3 text-sm font-semibold text-ink">Assinaturas pelo VITRAL</h2>
-        <ul className="space-y-3">
+      </PainelDetalheV08>
+      <PainelDetalheV08 id="assinaturas-proposta" titulo={`Assinaturas pelo VITRAL (${(signatarios ?? []).filter(s => s.assinado_em).length} de ${(signatarios ?? []).length})`} tom="marca">
+        <ul className="divide-y divide-border rounded-lg border border-border">
           {(signatarios ?? []).map((s) => {
             const situacao = situacaoLink({
               assinadoEm: s.assinado_em,
@@ -232,7 +128,7 @@ export default async function PropostaDetalhePage({
               documentoAberto: p.status === "pendente",
             });
             return (
-            <li key={s.id} className="rounded-lg border border-border/60 bg-background p-4">
+            <li key={s.id} className="min-w-0 p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm font-medium text-ink">{s.nome_esperado}</p>
                 {situacao === "valido" ? (
@@ -297,8 +193,50 @@ export default async function PropostaDetalhePage({
             );
           })}
         </ul>
+      </PainelDetalheV08>
+      </div>
+      <div className="min-w-0 space-y-4">
+      <PainelDetalheV08 titulo="Enviar proposta" tom="ouro">
+        {p.status === "pendente" && <a href="#assinaturas-proposta" className="flex min-h-14 flex-col justify-center rounded-lg border border-brand/30 bg-brand/5 px-4 py-3 text-sm font-semibold text-brand hover:bg-brand/10">
+          Enviar para assinatura pelo VITRAL
+          <span className="mt-1 text-xs font-normal text-ink-muted">Copie o link individual do signatário.</span>
+        </a>}
+        <a href={`/propostas/${p.id}/pdf`} target="_blank" rel="noopener noreferrer" className="flex min-h-14 flex-col justify-center rounded-lg border border-border px-4 py-3 text-sm font-semibold text-ink hover:bg-background">
+          {p.status === "assinado" ? "Baixar PDF assinado" : "Gerar PDF para enviar ao cliente"}
+          <span className="mt-1 text-xs font-normal text-ink-muted">{p.status === "assinado" ? "Documento com assinaturas registradas" : "Documento para envio manual por WhatsApp ou e-mail"}</span>
+        </a>
+      </PainelDetalheV08>
+      <PainelDetalheV08 titulo="Responsável e acesso" tom="azul">
+        <form action={salvarResponsavelCartaProposta} className="v08-form flex flex-wrap items-end gap-2">
+          <input type="hidden" name="id" value={p.id} />
+          <label htmlFor="responsavel-proposta" className="w-full text-xs font-medium text-ink-muted">Responsável pela proposta</label>
+          <select
+            id="responsavel-proposta" name="responsavel_id"
+            defaultValue={p.responsavel?.id ?? ""}
+            className={`${INPUT_CLASS} min-h-11 min-w-0 flex-1 basis-48 text-base sm:text-sm`}
+          >
+            <option value="">Ninguém</option>
+            {(membros ?? []).map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.nome}
+              </option>
+            ))}
+          </select>
+          <BotaoEnviar
+            className={`${SECONDARY_BUTTON_CLASS} min-h-11`}
+          >
+            Salvar
+          </BotaoEnviar>
+        </form>
+        <p className="mt-0.5 text-[11px] text-ink-muted">
+          Só quem criou ou o responsável enxerga o formulário completo desta proposta.
+        </p>
+      </PainelDetalheV08>
+      </div>
       </div>
 
+      <PainelDetalheV08 titulo="Gerenciar documento" tom="rosa">
+        <div className="flex flex-wrap items-center gap-2">
       {p.status === "pendente" && (
         <form action={cancelarCartaProposta}>
           <input type="hidden" name="id" value={p.id} />
@@ -317,6 +255,8 @@ export default async function PropostaDetalhePage({
           Apagar proposta
         </BotaoComConfirmacao>
       </form>
+        </div>
+      </PainelDetalheV08>
     </div>
   );
 }
