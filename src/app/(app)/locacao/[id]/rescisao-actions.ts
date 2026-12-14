@@ -139,6 +139,7 @@ export async function iniciarRescisao(formData: FormData) {
   }
 
   revalidatePath(`/locacao/${contratoId}`);
+  revalidatePath("/locacao");
 }
 
 export async function alternarChecklistItemRescisao(formData: FormData) {

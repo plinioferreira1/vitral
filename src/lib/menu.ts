@@ -63,9 +63,13 @@ export function montarMenu(p: PermissoesUsuario): ItemMenu[] {
       label: "Locação",
       children: [
         { href: "/locacao?aba=resumo", label: "Visão geral" },
-        { href: "/locacao?aba=contratos", label: "Contratos" },
-        ...(verDebitos ? [{ href: "/locacao/debitos", label: "Inadimplências" }] : []),
-        { href: "/locacao/caucoes", label: "Cauções" },
+        { href: "/locacao?aba=contratos", label: "Carteira de locação" },
+        { href: "/locacao?aba=entrada", label: "Novas locações" },
+        { href: "/locacao?aba=agenda", label: "Reajustes e renovações" },
+        ...(verDebitos ? [{ href: "/locacao/debitos", label: "Débitos e encargos" }] : []),
+        { href: "/locacao?aba=rescisao", label: "Rescisões e desocupações" },
+        { href: "/locacao/caucoes", label: "Garantias e cauções" },
+        { href: "/locacao?aba=recursos", label: "Documentos e ferramentas" },
         {
           label: "Mais da Locação",
           children: [

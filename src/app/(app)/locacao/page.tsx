@@ -8,11 +8,15 @@ import { TIPO_CONTA_LABEL } from "@/lib/types";
 import { calcularUrgencia, URGENCIA_COR } from "@/lib/alertas";
 import { CabecalhoSecao } from "@/components/cabecalho-secao";
 import { House, Plus } from "lucide-react";
+import { NavegacaoContexto } from "@/components/navegacao-contexto";
+import { getPermissoesUsuario } from "@/lib/permissoes";
+import { montarMenu } from "@/lib/menu";
+import { AcessosLocacaoV08, AgendaContratualV08, carregarRescisoesV08, QuadroRescisoes } from "./fluxos-v08";
 import { CalculadoraMultaRescisoria } from "@/components/calculadora-multa-rescisoria";
 import { hojeISO } from "@/lib/data-br";
 import { addMonths, format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-type Aba = "resumo" | "contratos" | "inadimplencias" | "multa";
+type Aba = "resumo" | "contratos" | "inadimplencias" | "multa" | "entrada" | "agenda" | "rescisao" | "recursos";
 type Filtro = "mes" | "atrasadas" | "pagas" | undefined;
 
 export default async function LocacaoPage({
@@ -28,7 +32,7 @@ export default async function LocacaoPage({
         ? "inadimplencias"
         : abaParam === "multa"
           ? "multa"
-          : "resumo";
+          : abaParam === "entrada" || abaParam === "agenda" || abaParam === "rescisao" || abaParam === "recursos" ? abaParam : "resumo";
   const filtro: Filtro =
     filtroParam === "mes" || filtroParam === "atrasadas" || filtroParam === "pagas"
       ? filtroParam
@@ -36,7 +40,20 @@ export default async function LocacaoPage({
 
   const supabase = await createClient();
   const hojeTarefas = hojeISO();
-  const sessao = aba === "resumo" ? await getUsuarioAtual() : null;
+  const sessao = await getUsuarioAtual();
+  const permissoes = sessao.user && sessao.usuario ? await getPermissoesUsuario(supabase, sessao.user.id, sessao.usuario.nivel_acesso) : null;
+  const menuLocacao = permissoes ? montarMenu(permissoes).find(i => i.label === "Locação") : null;
+  const temDebitos = !!menuLocacao && "children" in menuLocacao && menuLocacao.children.some(i => "href" in i && i.href === "/locacao/debitos");
+  const linksLocacao = [
+    { href: "/locacao?aba=resumo", label: "Visão geral" },
+    { href: "/locacao?aba=contratos", label: "Carteira de locação" },
+    { href: "/locacao?aba=entrada", label: "Novas locações" },
+    { href: "/locacao?aba=agenda", label: "Reajustes e renovações" },
+    ...(temDebitos ? [{ href: "/locacao/debitos", label: "Débitos e encargos" }] : []),
+    { href: "/locacao?aba=rescisao", label: "Rescisões e desocupações" },
+    { href: "/locacao/caucoes", label: "Garantias e cauções" },
+    { href: "/locacao?aba=recursos", label: "Documentos e ferramentas" },
+  ];
 
   const mesReferencia = mes && /^\d{4}-(0[1-9]|1[0-2])$/.test(mes) ? parseISO(`${mes}-01`) : new Date(`${hojeISO()}T00:00:00`);
   const inicioMes = format(mesReferencia, "yyyy-MM-01");
@@ -49,11 +66,12 @@ export default async function LocacaoPage({
     { data: contasPendentesRaw },
     { data: contasPagasNoMesRaw },
     visao,
+    rescisoes,
   ] = await Promise.all([
     supabase
       .from("contratos_locacao")
       .select(
-        `id, numero, ativo, criado_em,
+        `id, numero, ativo, criado_em, vigencia_fim,
          imoveis ( endereco ),
          locador:clientes!contratos_locacao_locador_id_fkey ( nome ),
          locatario:clientes!contratos_locacao_locatario_id_fkey ( nome )`
@@ -71,7 +89,8 @@ export default async function LocacaoPage({
       .gte("competencia", inicioMes)
       .lt("competencia", fimMes)
       .order("competencia", { ascending: false }),
-    sessao?.user && sessao.usuario?.tenant_id ? comPrazo(carregarVisaoLocacao(supabase, sessao.usuario.tenant_id, sessao.user.id, sessao.usuario.nivel_acesso, hojeTarefas), 8000, null) : null,
+    (aba === "resumo" || aba === "agenda") && sessao.user && sessao.usuario?.tenant_id ? comPrazo(carregarVisaoLocacao(supabase, sessao.usuario.tenant_id, sessao.user.id, sessao.usuario.nivel_acesso, hojeTarefas), 8000, null) : null,
+    (aba === "resumo" || aba === "rescisao") && permissoes?.temLocacao && sessao.usuario?.tenant_id ? comPrazo(carregarRescisoesV08(supabase, sessao.usuario.tenant_id), 8000, null) : null,
   ]);
 
   type ContaLinha = {
@@ -98,6 +117,7 @@ export default async function LocacaoPage({
     id: string;
     numero: string;
     ativo: boolean;
+    vigencia_fim: string | null;
     imoveis: { endereco: string } | null;
     locador: { nome: string } | null;
     locatario: { nome: string } | null;
@@ -117,6 +137,9 @@ export default async function LocacaoPage({
     }
   });
   const totalContratosAtivos = listaContratos.filter((c) => c.ativo).length;
+  const vencidos = listaContratos.flatMap(c => c.ativo && c.vigencia_fim && c.vigencia_fim < hojeTarefas
+    ? [{ id:c.id, titulo:c.imoveis?.endereco || c.numero, data:c.vigencia_fim }] : []).sort((a,b)=>a.data.localeCompare(b.data));
+  const titulos: Record<Aba,string> = { resumo:"Locação", contratos:"Carteira de locação", entrada:"Novas locações", agenda:"Reajustes e renovações", rescisao:"Rescisões e desocupações", recursos:"Documentos e ferramentas", inadimplencias:"Contas da locação", multa:"Multa rescisória" };
 
   // qual lista mostrar embaixo, conforme o cartão clicado
   const listaExibida =
@@ -131,19 +154,18 @@ export default async function LocacaoPage({
           : "Contas pendentes";
 
   return (
-    <div className="space-y-4">
+    <div className="w-full min-w-0 space-y-4">
       <div className="flex flex-col gap-3 rounded-xl border border-border border-t-[3px] border-t-brand bg-surface px-4 py-3 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand"><House size={22} aria-hidden="true" /></div>
           <div>
-          <h1 className="text-[28px] font-bold leading-tight tracking-tight text-ink">{aba === "contratos" ? "Contratos de locação" : "Locação"}</h1>
+          <h1 className="text-[28px] font-bold leading-tight tracking-tight text-ink">{titulos[aba]}</h1>
           <p className="mt-1 text-sm text-ink-muted">
-            {totalContratosAtivos} contratos ativos · {contasPendentes.length} contas
-            pendentes
+            {aba === "resumo" ? "Acompanhe sua carteira, prazos e processos em um só lugar." : `${totalContratosAtivos} contratos ativos · ${contasPendentes.length} contas pendentes`}
           </p>
           </div>
         </div>
-        {aba === "contratos" && (
+        {(aba === "contratos" || aba === "resumo") && (
           <Link
             href="/locacao/novo"
             className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90"
@@ -153,6 +175,7 @@ export default async function LocacaoPage({
         )}
       </div>
 
+      {permissoes?.temLocacao && !permissoes.ehCorretor && !permissoes.ehSocialMedia && <NavegacaoContexto links={linksLocacao} nome="Módulos da locação" hrefAtivo={"/locacao?aba="+aba} />}
       {aba === "contratos" ? (
         <div className="space-y-6">
           <CabecalhoSecao icon={House} titulo="Contratos ativos" descricao="Imóvel, partes do contrato e contas vencidas em um só lugar." />
@@ -163,7 +186,13 @@ export default async function LocacaoPage({
           </details>}
         </div>
       ) : aba === "resumo" ? (
-        <VisaoLocacao visao={visao?.valor ?? null} ativos={totalContratosAtivos} gestor={["diretor", "gerente"].includes(sessao?.usuario?.nivel_acesso ?? "")} />
+        <VisaoLocacao visao={visao?.valor ?? null} ativos={totalContratosAtivos} gestor={["diretor", "gerente"].includes(sessao.usuario?.nivel_acesso ?? "")} rescisoes={rescisoes?.valor?.length ?? null} vencidos={vencidos} />
+      ) : aba === "rescisao" ? (
+        <QuadroRescisoes rescisoes={rescisoes?.valor ?? null} contratos={listaContratos} />
+      ) : aba === "agenda" ? (
+        <AgendaContratualV08 carteira={visao?.valor?.carteira ?? null} vencidos={vencidos} />
+      ) : aba === "entrada" || aba === "recursos" ? (
+        <AcessosLocacaoV08 tipo={aba} permissoes={permissoes} />
       ) : aba === "inadimplencias" ? (
         <div className="space-y-6">
           <div className="rounded-xl border border-border/60 bg-surface shadow-sm p-5">
