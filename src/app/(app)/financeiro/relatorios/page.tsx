@@ -193,7 +193,7 @@ export default async function RelatoriosFinanceirosPage({
 
   return (
     <div className="financeiro-ui mx-auto w-full min-w-0 space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="v08-card v08-marca flex flex-wrap items-end justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 shadow-sm">
         <CabecalhoPagina titulo="Relatórios financeiros" descricao={<> Visualize e exporte os dados de recebimentos e despesas da sua imobiliária.
            </>} />
         <div className="flex flex-wrap gap-2">
@@ -204,7 +204,7 @@ export default async function RelatoriosFinanceirosPage({
         </div>
       </div>
 
-      <form method="get" className="flex flex-wrap items-end gap-3 rounded-2xl border border-border/70 bg-surface p-4 shadow-sm">
+      <form method="get" className="flex flex-wrap items-end gap-3 v08-card v08-azul rounded-xl border border-border/70 bg-surface p-4 shadow-sm">
         <input type="hidden" name="aba" value={aba} />
         <div>
           <label className="mb-1 block text-xs font-medium text-ink-muted">De</label>
@@ -281,7 +281,7 @@ export default async function RelatoriosFinanceirosPage({
         <CartaoKpi icon={Tag} tom="info" label={`Sem categoria (${semCategoria.length})`} valor={brl(valorSemCategoria)} />
       </div>
 
-      <div className="rounded-2xl border border-border/70 bg-surface p-5 shadow-sm">
+      <div className="v08-card v08-verde rounded-xl border border-border/70 bg-surface p-5 shadow-sm">
         {aba === "recebimentos" && (
           <div className="space-y-6">
             <div>

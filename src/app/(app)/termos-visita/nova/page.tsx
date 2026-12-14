@@ -12,9 +12,9 @@ const field = INPUT_CLASS + " min-h-11 w-full text-base sm:text-sm";
 export default function NovoTermoVisitaPage() {
   const hoje = hojeISO();
   return (
-    <div className="mx-auto w-full min-w-0 space-y-6">
-      <div><VoltarLink href="/termos-visita" label="Termos de Visita" /><CabecalhoPagina titulo="Novo termo de visita" descricao="Ficha de visita no formato comercial da Sacra, com até sete imóveis, feedback e assinatura digital." /></div>
-      <form action={criarTermoVisita} className={CARD_CLASS + " space-y-7 p-5 sm:p-7"}>
+    <div className="mx-auto w-full min-w-0 space-y-4">
+      <div><VoltarLink href="/termos-visita" label="Termos de Visita" /><CabecalhoPagina destaque titulo="Novo termo de visita" descricao="Ficha de visita no formato comercial da Sacra, com até sete imóveis, feedback e assinatura digital." /></div>
+      <form action={criarTermoVisita} className={CARD_CLASS + " v08-card v08-marca space-y-6 p-4 sm:p-6"}>
         <div className="flex items-end justify-between gap-3 border-b border-border pb-4"><h1 className="text-xl font-semibold text-ink">TERMO DE VISITA DE IMÓVEIS</h1><span className="text-xs text-ink-muted">SACRA NETIMÓVEIS</span></div>
         <section>
           <h2 className="mb-3 text-base font-semibold text-brand">Imóveis visitados</h2>

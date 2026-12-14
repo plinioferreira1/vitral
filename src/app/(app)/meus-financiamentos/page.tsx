@@ -70,8 +70,8 @@ export default async function MeusFinanciamentosPage({ searchParams }: { searchP
   const link = (f: string) => `/meus-financiamentos?filtro=${f}${sufixoResponsavel}`;
 
   return (
-    <div className="mx-auto w-full min-w-0 space-y-6">
-      <CabecalhoPagina
+    <div className="mx-auto w-full min-w-0 space-y-4">
+      <CabecalhoPagina destaque
         titulo="Meus financiamentos"
         descricao={nomeAlvo ? `Financiamentos sob responsabilidade de ${nomeAlvo}: etapas, prazos e checklist.` : "Acompanhe os financiamentos em que você é o responsável: etapas, prazos e checklist."}
       />
@@ -101,9 +101,9 @@ export default async function MeusFinanciamentosPage({ searchParams }: { searchP
         <ComissoesParticipante tenantId={usuario.tenant_id} alvo={alvo} nomes={opcoes} pagamento={params.pagamento} sufixo={sufixoResponsavel} />
       ) : <>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-border p-4"><p className="text-2xl font-bold">{resumo.andamento}</p><p className="text-sm">Em andamento</p></div>
-        <div className="rounded-xl border border-border p-4"><p className={`text-2xl font-bold ${resumo.vencidos ? "text-rose-700" : ""}`}>{resumo.vencidos}</p><p className="text-sm">Com prazo vencido</p></div>
-        <div className="rounded-xl border border-border p-4"><p className="text-2xl font-bold tabular-nums">{brl(resumo.valorEmAndamento)}</p><p className="text-sm">Valor financiado em andamento</p></div>
+        <div className="v08-card v08-marca rounded-xl border border-border bg-surface p-4 shadow-sm"><p className="text-2xl font-bold">{resumo.andamento}</p><p className="text-sm">Em andamento</p></div>
+        <div className="v08-card v08-rosa rounded-xl border border-border bg-surface p-4 shadow-sm"><p className={`text-2xl font-bold ${resumo.vencidos ? "text-rose-700" : ""}`}>{resumo.vencidos}</p><p className="text-sm">Com prazo vencido</p></div>
+        <div className="v08-card v08-verde rounded-xl border border-border bg-surface p-4 shadow-sm"><p className="text-2xl font-bold tabular-nums">{brl(resumo.valorEmAndamento)}</p><p className="text-sm">Valor financiado em andamento</p></div>
       </div>
 
       <nav aria-label="Filtrar financiamentos" className="flex flex-wrap gap-2">
@@ -122,7 +122,7 @@ export default async function MeusFinanciamentosPage({ searchParams }: { searchP
           {visiveis.map((f) => {
             const vencido = comPrazoVencido(f);
             return (
-              <Link key={f.id} href={`/processos/${f.id}`} className={`min-w-0 rounded-xl border bg-white p-5 hover:border-brand ${vencido ? "border-rose-200" : "border-border"}`}>
+              <Link key={f.id} href={`/processos/${f.id}`} className={`v08-card min-w-0 rounded-xl border bg-surface p-4 hover:border-brand ${vencido ? "v08-rosa border-rose-200" : "v08-marca border-border"}`}>
                 <p className="text-xs text-ink-muted">{f.numero} · {STATUS_VENDA[f.status]?.replace("Concluída", "Concluído") ?? f.status}</p>
                 <h2 className="mt-2 break-words font-semibold">{f.cliente}</h2>
                 <p className="mt-1 text-sm text-ink-muted">

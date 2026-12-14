@@ -49,7 +49,7 @@ export default async function DetalheDemandaPage({params}:{params:Promise<{id:st
   const statusNome=(s:string|null)=>STATUS.find(x=>x.id===s)?.nome??s??"";
   return <main className="w-full min-w-0 space-y-5">
     <Link href="/demandas" className="inline-flex items-center gap-2 text-sm font-medium text-brand hover:underline"><ArrowLeft size={16}/> Voltar às demandas</Link>
-    <CabecalhoPagina titulo={demanda.titulo} descricao="Acompanhe as atualizações, informe o andamento e registre o que foi feito."/>
+    <CabecalhoPagina destaque titulo={demanda.titulo} descricao="Acompanhe as atualizações, informe o andamento e registre o que foi feito."/>
     {excluida&&<div role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
       Esta demanda está na lixeira. Seu histórico foi preservado, mas não é possível atualizar o andamento nem enviar novas respostas antes de restaurá-la.
     </div>}
@@ -68,16 +68,16 @@ export default async function DetalheDemandaPage({params}:{params:Promise<{id:st
         </form>}
     </div>}
     <div className="grid gap-3 sm:grid-cols-3">
-      <div className={`${CARD_CLASS} p-4`}><span className="text-xs text-ink-muted">Responsável</span><p className="mt-2 font-semibold text-ink">{nomes.get(demanda.responsavel_id)??"Colaborador"}</p></div>
-      <div className={`${CARD_CLASS} p-4`}><span className="text-xs text-ink-muted">Prazo</span><p className="mt-2 font-semibold text-ink">{dia(demanda.prazo)}</p></div>
-      <div className={`${CARD_CLASS} p-4`}><span className="text-xs text-ink-muted">Situação</span><p className="mt-2 font-semibold text-ink">{statusNome(demanda.status)}</p></div>
+      <div className={`${CARD_CLASS} v08-card v08-marca p-4`}><span className="text-xs text-ink-muted">Responsável</span><p className="mt-2 font-semibold text-ink">{nomes.get(demanda.responsavel_id)??"Colaborador"}</p></div>
+      <div className={`${CARD_CLASS} v08-card v08-ouro p-4`}><span className="text-xs text-ink-muted">Prazo</span><p className="mt-2 font-semibold text-ink">{dia(demanda.prazo)}</p></div>
+      <div className={`${CARD_CLASS} v08-card v08-azul p-4`}><span className="text-xs text-ink-muted">Situação</span><p className="mt-2 font-semibold text-ink">{statusNome(demanda.status)}</p></div>
     </div>
     {audioOriginal&&<section className={CARD_CLASS+" space-y-3 p-4 sm:p-5"}>
       <h2 className="font-semibold text-ink">Áudio original das orientações</h2>
       <p className="text-xs text-ink-muted">Ouça a mensagem do gestor que originou este conjunto de demandas. O acesso é privado.</p>
       <audio controls preload="none" className="w-full" src={`/api/demandas/lote-audio/${audioOriginal.lote_id}`}>Seu navegador não reproduz o áudio.</audio>
     </section>}
-    <section className={`${CARD_CLASS} space-y-3 p-4 sm:p-5`}>
+    <section className={`${CARD_CLASS} v08-card v08-marca space-y-3 p-4 sm:p-5`}>
       <h2 className="font-semibold text-ink">Orientações</h2>
       <p className="whitespace-pre-wrap text-sm leading-6 text-ink">{demanda.descricao??"Nenhuma orientação adicional registrada."}</p>
       <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-border pt-3 text-xs text-ink-muted">
@@ -88,7 +88,7 @@ export default async function DetalheDemandaPage({params}:{params:Promise<{id:st
         {demanda.processo_id && <Link href={`/processos/${demanda.processo_id}`} className="font-medium text-brand underline">Ver processo relacionado</Link>}
       </div>
     </section>
-    {podeAlterar && <section className={`${CARD_CLASS} p-4 sm:p-5`}>
+    {podeAlterar && <section className={`${CARD_CLASS} v08-card v08-verde p-4 sm:p-5`}>
       <h2 className="mb-3 flex items-center gap-2 font-semibold text-ink"><CheckCircle2 size={18}/> Atualizar andamento</h2>
       <form action={atualizarStatusDemanda} className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <input type="hidden" name="demanda_id" value={id}/>

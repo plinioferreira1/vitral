@@ -70,13 +70,13 @@ export default async function ComissoesVendasPage({ searchParams }: { searchPara
 
   return (
     <div className="financeiro-ui w-full min-w-0 space-y-5">
-      <CabecalhoPagina titulo="Comissões de vendas" descricao="O que a Sacra tem a receber e o que falta pagar à equipe e aos parceiros, venda por venda. Os valores vêm das comissões cadastradas em cada processo." />
+      <CabecalhoPagina destaque titulo="Comissões de vendas" descricao="O que a Sacra tem a receber e o que falta pagar à equipe e aos parceiros, venda por venda. Os valores vêm das comissões cadastradas em cada processo." />
       <AbasComissoes atual="vendas" />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-border bg-surface p-4"><p className="text-xs text-ink-muted">Sacra a receber</p><p className="mt-1 text-xl font-bold tabular-nums text-emerald-700">{brl(totais.sacra)}</p></div>
-        <div className="rounded-xl border border-border bg-surface p-4"><p className="text-xs text-ink-muted">A pagar à equipe</p><p className="mt-1 text-xl font-bold tabular-nums text-rose-700">{brl(totais.equipe)}</p></div>
-        <div className="rounded-xl border border-border bg-surface p-4"><p className="text-xs text-ink-muted">A pagar a parceiros e externos</p><p className="mt-1 text-xl font-bold tabular-nums text-rose-700">{brl(totais.parceiros)}</p></div>
+        <div className="v08-card v08-verde rounded-xl border border-border bg-surface p-4 shadow-sm"><p className="text-xs text-ink-muted">Sacra a receber</p><p className="mt-1 text-xl font-bold tabular-nums text-emerald-700">{brl(totais.sacra)}</p></div>
+        <div className="v08-card v08-rosa rounded-xl border border-border bg-surface p-4 shadow-sm"><p className="text-xs text-ink-muted">A pagar à equipe</p><p className="mt-1 text-xl font-bold tabular-nums text-rose-700">{brl(totais.equipe)}</p></div>
+        <div className="v08-card v08-ouro rounded-xl border border-border bg-surface p-4 shadow-sm"><p className="text-xs text-ink-muted">A pagar a parceiros e externos</p><p className="mt-1 text-xl font-bold tabular-nums text-rose-700">{brl(totais.parceiros)}</p></div>
       </div>
       {f.mes && <p className="text-xs text-ink-muted">Totais do mês de {nomeMes(f.mes)}.</p>}
 
@@ -112,7 +112,7 @@ export default async function ComissoesVendasPage({ searchParams }: { searchPara
           {[...porVenda.entries()].map(([processoId, itens]) => {
             const p = proc.get(processoId);
             return (
-              <section key={processoId} className="rounded-xl border border-border bg-surface">
+              <section key={processoId} className="v08-card v08-marca rounded-xl border border-border bg-surface">
                 <Link href={`/processos/${processoId}`} className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border/70 px-4 py-3 hover:bg-background">
                   <span className="min-w-0 break-words font-semibold text-ink">{p?.imoveis?.endereco || p?.numero_processo || "Venda"}</span>
                   <span className="text-xs text-ink-muted">{p?.numero_processo}{p?.status === "concluido" ? " · concluída" : ""}</span>

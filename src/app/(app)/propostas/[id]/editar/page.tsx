@@ -61,17 +61,17 @@ export default async function EditarCartaPropostaPage({
   const temSegundoProponente = (signatarios ?? []).some((s) => s.ordem === 2);
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-3xl space-y-6">
+    <div className="mx-auto w-full min-w-0 max-w-3xl space-y-4">
       <div>
         <VoltarLink href={`/propostas/${id}`} label="Proposta" />
-        <CabecalhoPagina titulo="Editar carta proposta" descricao={<>
+        <CabecalhoPagina destaque titulo="Editar carta proposta" descricao={<>
           Só é possível editar enquanto ninguém tiver assinado.
         </>} />
       </div>
 
       <form
         action={atualizarCartaProposta}
-        className={`${CARD_CLASS} space-y-6 p-5 sm:p-7`}
+        className={`${CARD_CLASS} v08-card v08-marca space-y-5 p-4 sm:p-6`}
       >
         <input type="hidden" name="id" value={p.id} />
 

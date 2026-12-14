@@ -73,13 +73,13 @@ export default async function NovoLancamentoFinanceiroPage({
       <input type="hidden" name="tipo" value={tipo} />
       <input type="hidden" name="return_to" value={retorno} />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="v08-card v08-marca flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 shadow-sm">
         <div>
           <Link href={retorno} className="mb-2 inline-flex items-center gap-2 text-sm font-medium text-brand hover:underline">
             <ArrowLeft size={16} />
             Voltar
           </Link>
-          <h1 className="text-[28px] font-bold leading-tight tracking-tight text-ink">{titulo}</h1>
+          <h1 className="text-2xl font-bold leading-tight tracking-tight text-ink">{titulo}</h1>
           <p className="mt-1 text-sm text-ink-muted">
             {clone
               ? "Revise os dados clonados, ajuste vencimento/valor se necessário e salve como um novo lançamento."
@@ -91,7 +91,7 @@ export default async function NovoLancamentoFinanceiroPage({
         </BotaoEnviar>
       </div>
 
-      <section className="rounded-2xl border border-border/70 bg-surface p-5 shadow-sm">
+      <section className="v08-card v08-marca rounded-xl border border-border/70 bg-surface p-5 shadow-sm">
         <div className="mb-4 flex items-center gap-2 border-b border-border pb-3">
           <FileText size={18} className="text-brand" />
           <h2 className="text-base font-bold text-ink">Informações do lançamento</h2>
@@ -192,7 +192,7 @@ export default async function NovoLancamentoFinanceiroPage({
         </details>
       </section>
 
-      <section className="rounded-2xl border border-border/70 bg-surface p-5 shadow-sm">
+      <section className="v08-card v08-azul rounded-xl border border-border/70 bg-surface p-5 shadow-sm">
         <div className="mb-4 flex items-center gap-2 border-b border-border pb-3">
           <Wallet size={18} className="text-brand" />
           <h2 className="text-base font-bold text-ink">Condição de pagamento</h2>

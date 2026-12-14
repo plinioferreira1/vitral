@@ -74,14 +74,14 @@ export function ConfiguracoesPainel({ ehDiretor = false }: { ehDiretor?: boolean
       </p>
 
       {grupos.length ? (
-        <div className="grid items-start gap-5 lg:grid-cols-2">
+        <div className="grid items-start gap-4 lg:grid-cols-2">
           {grupos.map((grupo) => (
-            <section key={grupo.titulo} aria-labelledby={`${id}-${grupo.titulo}`} className="space-y-2">
-              <div className="px-1">
+            <section key={grupo.titulo} aria-labelledby={`${id}-${grupo.titulo}`} className="v08-config-group v08-card rounded-xl border border-border bg-surface shadow-sm">
+              <div className="v08-config-heading rounded-t-lg border-b border-border px-4 py-3">
                 <h2 id={`${id}-${grupo.titulo}`} className="text-sm font-semibold text-ink">{grupo.titulo}</h2>
                 <p className="text-xs text-ink-muted">{grupo.descricao}</p>
               </div>
-              <ul className={`${CARD_CLASS} divide-y divide-border/70 overflow-hidden`}>
+              <ul className="divide-y divide-border/70 overflow-hidden rounded-b-xl">
                 {grupo.links.map((link) => {
                   const Icone = ICONES[link.icone];
                   return (
@@ -90,7 +90,7 @@ export function ConfiguracoesPainel({ ehDiretor = false }: { ehDiretor?: boolean
                         href={link.href}
                         className="group flex min-h-16 items-center gap-3 px-4 py-3 transition hover:bg-background focus-visible:bg-background focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
                       >
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg v08-config-icon">
                           <Icone size={18} aria-hidden />
                         </span>
                         <span className="min-w-0 flex-1">

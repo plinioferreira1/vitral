@@ -36,7 +36,7 @@ export default async function LancamentosPage({ searchParams }: { searchParams: 
 
   return (
     <div className="financeiro-ui min-w-0 space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="v08-card v08-marca flex flex-wrap items-end justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 shadow-sm">
         <CabecalhoPagina titulo="Lançamentos" descricao="Despesas e receitas em uma única área de trabalho." />
         <Link href={"/financeiro/lancamentos/novo?tipo=" + tipo}
           className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90">
@@ -51,13 +51,13 @@ export default async function LancamentosPage({ searchParams }: { searchParams: 
           {mesSelecionado !== mesAtual && <Link href={"/financeiro/lancamentos?tipo=" + tipo + "&referencia=mes"} className="rounded-lg px-2 py-1.5 text-xs font-medium text-brand hover:bg-background">Mês atual</Link>}
         </div>
       </div>
-      <div className="flex w-full flex-wrap items-center gap-2 rounded-xl border border-border bg-surface p-2">
+      <div className="flex w-full flex-wrap items-center gap-2 rounded-xl border border-border bg-surface p-2 shadow-sm">
         <Link href={tab("despesa")} aria-current={tipo === "despesa" ? "page" : undefined}
-          className={"rounded-lg px-5 py-2.5 text-sm font-semibold transition " + (tipo === "despesa" ? "bg-brand text-white" : "text-ink-muted hover:bg-background hover:text-ink")}>
+          className={"min-h-11 rounded-lg px-5 py-2.5 text-sm font-semibold transition " + (tipo === "despesa" ? "bg-brand text-white" : "text-ink-muted hover:bg-background hover:text-ink")}>
           Contas a pagar
         </Link>
         <Link href={tab("receita")} aria-current={tipo === "receita" ? "page" : undefined}
-          className={"rounded-lg px-5 py-2.5 text-sm font-semibold transition " + (tipo === "receita" ? "bg-brand text-white" : "text-ink-muted hover:bg-background hover:text-ink")}>
+          className={"min-h-11 rounded-lg px-5 py-2.5 text-sm font-semibold transition " + (tipo === "receita" ? "bg-brand text-white" : "text-ink-muted hover:bg-background hover:text-ink")}>
           Contas a receber
         </Link>
       </div>

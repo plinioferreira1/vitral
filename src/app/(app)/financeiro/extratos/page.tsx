@@ -39,7 +39,7 @@ export default async function ExtratosPage({ searchParams }: { searchParams: Pro
   if (!conta) {
     return (
       <div className="financeiro-ui w-full min-w-0 space-y-5">
-        <CabecalhoPagina titulo="Conciliação bancária" descricao="Cadastre uma conta bancária para importar extratos." />
+        <CabecalhoPagina destaque titulo="Conciliação bancária" descricao="Cadastre uma conta bancária para importar extratos." />
       </div>
     );
   }
@@ -173,11 +173,11 @@ export default async function ExtratosPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="financeiro-ui w-full min-w-0 space-y-5">
-      <CabecalhoPagina
+      <CabecalhoPagina destaque
         titulo="Conciliação bancária"
         descricao="Confira cada movimento do banco com o que está no Vitral. Nada vira lançamento sozinho."
       />
-      <details className={`${CARD_CLASS} p-4`}>
+      <details className={`${CARD_CLASS} v08-card v08-azul p-4`}>
         <summary className="cursor-pointer text-sm font-semibold text-ink">Como conciliar</summary>
         <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-ink-muted">
           <li>Escolha a conta e o mês e clique em <strong className="text-ink">Mostrar</strong>.</li>
@@ -219,7 +219,7 @@ export default async function ExtratosPage({ searchParams }: { searchParams: Pro
         </form>
       </div>
 
-      <section className={`${CARD_CLASS} grid gap-4 p-5 sm:grid-cols-3`}>
+      <section className={`${CARD_CLASS} v08-card v08-verde grid gap-4 p-5 sm:grid-cols-3`}>
         <div>
           <p className="text-xs font-medium text-ink-muted">Saldo no banco{ultimo ? ` em ${dataBR(ultimo.saldo_data!)}` : ""}</p>
           <p className={"num mt-1 text-xl font-bold "+(banco!==null&&banco<0?"text-rose-700":"text-ink")}>{banco === null ? "—" : brl(banco)}</p>
@@ -265,7 +265,7 @@ export default async function ExtratosPage({ searchParams }: { searchParams: Pro
         status={status}
       />
 
-      <details className={`${CARD_CLASS} p-5`}>
+      <details className={`${CARD_CLASS} v08-card v08-ouro p-5`}>
         <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-ink">
           <FileUp size={16} /> Importar extrato (OFX)
         </summary>
