@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { Building2, CalendarCheck2, FileSignature, ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
 import { SacraLogo } from "@/components/sacra-logo";
@@ -48,13 +47,7 @@ export function AcessoV08({
     <main className="min-h-dvh bg-background text-ink">
       <div className="mx-auto flex min-h-dvh w-full max-w-[1440px] flex-col px-4 py-4 sm:px-6 sm:py-6">
         <header className="flex min-w-0 items-center justify-between gap-4 border-b border-border pb-4 sm:pb-5">
-          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-            <Image src="/brand/vitral-icone-bordo-dourado.svg" alt="" width={44} height={44} priority className="h-11 w-11 shrink-0" />
-            <div className="min-w-0">
-              <p className="text-[22px] font-bold leading-none tracking-[.1em] text-brand">VITRAL</p>
-              <p className="mt-1 hidden text-xs font-medium text-ink-muted sm:block">Gestão de processos inteligentes</p>
-            </div>
-          </div>
+          <p className="flex min-h-11 items-center text-[25px] font-bold leading-none tracking-tight text-brand">Vitral</p>
           <SacraLogo className="w-28 sm:w-48" />
         </header>
 
@@ -68,7 +61,7 @@ export function AcessoV08({
                   Sua operação, em um só lugar.
                 </h2>
                 <p className="max-w-[27rem] text-sm leading-relaxed text-white/90">
-                  Acompanhe os processos da Sacra Netimóveis com organização e clareza.
+                  Acompanhe seus processos com organização e clareza.
                 </p>
               </div>
             </section>
