@@ -8,6 +8,12 @@ describe("acompanhamento preventivo do início", () => {
     expect(r.renovacoes.map(x=>x.id)).toEqual(["a"]);
     expect([r.semInicio,r.semFim]).toEqual([1,1]);
   });
+  it("preserva os papéis reais de locador e locatário nas duas listas", () => {
+    const contrato = { ...c("a","2025-12-05","2027-02-08"), locador: { nome: "Proprietária" }, locatario: { nome: "Inquilino" } };
+    const r = classificarContratos([contrato], "2026-12-10");
+    expect(r.reajustes[0].partes).toEqual([{ rotulo: "Locador", nome: "Proprietária" }, { rotulo: "Locatário", nome: "Inquilino" }]);
+    expect(r.renovacoes[0].partes).toEqual(r.reajustes[0].partes);
+  });
   it("ajusta aniversário de 29 de fevereiro para o último dia do mês", () => {
     expect(classificarContratos([c("a","2024-02-29",null)],"2027-02-01").reajustes[0].data).toBe("2027-02-28");
   });

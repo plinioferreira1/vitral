@@ -13,6 +13,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { CATEGORIA_LABEL } from "@/lib/types";
 import type { CategoriaProcesso } from "@/lib/types";
+import type { PartePanorama } from "@/lib/partes-panorama";
 
 type IndicadorId = "andamento" | "atrasados" | "venceHoje" | "venceEmBreve";
 type TomIndicador = "neutro" | "perigo" | "alerta";
@@ -21,6 +22,7 @@ export type DashboardIndicadorItem = {
   id: string;
   titulo: string;
   subtitulo: string;
+  partes?: PartePanorama[];
   detalhe: string;
   categoria: Extract<CategoriaProcesso, "venda" | "financiamento">;
   href: string;

@@ -6,9 +6,29 @@ import { AlertTriangle, CalendarClock, CalendarDays, CheckCircle2, FileText, Arr
 import type { DashboardIndicadorItem, DashboardIndicadoresDados } from "@/components/dashboard-indicadores";
 import type { FinanceiroHome, CompromissoHome, RevisaoLocacao } from "@/lib/inicio-v08";
 import { indicadoresDaPessoa, type VisaoPanorama } from "@/lib/responsabilidade";
+import { CATEGORIA_LABEL, type CategoriaProcesso } from "@/lib/types";
+import type { PartePanorama } from "@/lib/partes-panorama";
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const dataBR = (d: string) => d.split("-").reverse().join("/");
+
+const TONS_CATEGORIA: Record<CategoriaProcesso, string> = {
+  venda: "border-brand/20 bg-brand-soft text-brand",
+  financiamento: "border-sky-200 bg-sky-50 text-sky-800",
+  locacao: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  marketing: "border-violet-200 bg-violet-50 text-violet-800",
+};
+
+function EtiquetaCategoria({ categoria }: { categoria: CategoriaProcesso }) {
+  return <span className={`shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-semibold leading-4 ${TONS_CATEGORIA[categoria]}`}>{CATEGORIA_LABEL[categoria]}</span>;
+}
+
+function PartesIdentificadas({ partes }: { partes: PartePanorama[] }) {
+  return <span className="flex min-w-0 flex-wrap gap-x-4 gap-y-0.5 text-xs leading-4 text-ink-muted">
+    {partes.map(p => <span key={p.rotulo} className="min-w-0 break-words"><span className="font-semibold text-ink">{p.rotulo}:</span> {p.nome}</span>)}
+  </span>;
+}
+
 
 export function PanoramaV08({ indicadores: todos, usuarioId, falha }: { indicadores: DashboardIndicadoresDados; usuarioId: string; falha: boolean }) {
   // Padrão: só os processos de que a pessoa é responsável. "Toda a operação"
@@ -54,7 +74,19 @@ export function PanoramaV08({ indicadores: todos, usuarioId, falha }: { indicado
     </div>
     {selecionado && <div className="rounded-lg border border-border border-l-[3px] border-l-brand bg-surface p-3">
       <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-sm">{selecionado.label} · {selecionado.valor}</strong><button className="text-xs font-semibold text-brand" onClick={()=>setAtivo(null)}>Recolher</button></div><p className="mt-1 text-xs text-ink-muted">{selecionado.descricao}</p>
-      <div className="mt-2 grid max-h-80 gap-2 overflow-y-auto sm:grid-cols-2">{selecionado.itens.map((i:DashboardIndicadorItem)=><Link className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-background p-2 hover:border-brand/40" key={i.id} href={i.href}><span className="min-w-0 flex-1"><strong className="block break-words text-xs">{i.titulo}</strong><small className="block break-words text-ink-muted">{i.subtitulo} · {i.detalhe}</small>{visao==="todos"&&<small className={`block text-[11px] font-semibold ${i.responsavelId===usuarioId?"text-brand":"text-ink-muted"}`}>Resp.: {i.responsavelId===usuarioId?"você":(i.responsavelNome ?? "sem responsável")}</small>}</span><ArrowRight size={14} className="shrink-0 text-brand"/></Link>)}</div>
+      <div className="mt-2 grid max-h-96 gap-2 overflow-y-auto sm:grid-cols-2">{selecionado.itens.map((i:DashboardIndicadorItem)=>
+        <Link className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 hover:border-brand/40" key={i.id} href={i.href}>
+          <span className="min-w-0 flex-1 space-y-1">
+            <span className="flex min-w-0 flex-wrap items-start justify-between gap-x-2 gap-y-1"><strong className="min-w-0 flex-1 break-words text-xs leading-5">{i.titulo}</strong><EtiquetaCategoria categoria={i.categoria}/></span>
+            {i.partes?.length ? <PartesIdentificadas partes={i.partes}/> : <small className="block break-words text-ink-muted">{i.subtitulo}</small>}
+            <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-t border-border/70 pt-1">
+              <small className="min-w-0 break-words text-xs font-medium text-ink-muted">{i.detalhe}</small>
+              {visao==="todos"&&<small className={`min-w-0 break-words text-[11px] font-semibold ${i.responsavelId===usuarioId?"text-brand":"text-ink-muted"}`}>Resp.: {i.responsavelId===usuarioId?"você":(i.responsavelNome ?? "sem responsável")}</small>}
+            </span>
+          </span>
+          <ArrowRight size={14} className="shrink-0 text-brand" aria-hidden="true"/>
+        </Link>
+      )}</div>
       {!selecionado.itens.length&&<p className="mt-2 text-xs text-ink-muted">{visao==="meus"?"Nenhum processo seu nesta situação.":"Nenhum processo nesta situação."}</p>}
     </div>}
   </section>;
@@ -73,5 +105,5 @@ export function DetalheFinanceiroV08({ financeiro }: { financeiro: FinanceiroHom
 }
 
 export function ListaLocacaoV08({ titulo, descricao, itens, renovacao=false }: { titulo:string; descricao:string; itens:RevisaoLocacao[]; renovacao?:boolean }) {
-  return <details className="group flex-1 border-t border-border/70"><summary className="flex min-h-[64px] cursor-pointer list-none items-center gap-3 px-3 py-3 hover:bg-background"><span className={`grid size-9 shrink-0 place-items-center rounded-lg ${renovacao?"bg-gold-soft text-amber-800":"bg-brand-soft text-brand"}`}>{renovacao?<CalendarClock size={18}/>:<FileText size={18}/>}</span><span className="min-w-0 flex-1"><strong className="block text-sm">{titulo}</strong><small className="block text-xs text-ink-muted">{descricao}</small></span><span className={`text-right ${renovacao?"text-amber-800":"text-brand"}`}><strong className="num block text-xl leading-none">{itens.length}</strong><small className="text-[10px] text-ink-muted">A conferir</small></span><ChevronDown size={15} className="shrink-0 text-ink-muted group-open:rotate-180"/></summary><div className="max-h-64 divide-y divide-border overflow-y-auto border-t border-border bg-background px-3">{itens.map(item=><Link href={`/locacao/${item.id}`} key={item.id} className="flex min-w-0 items-center justify-between gap-2 py-3 text-xs hover:text-brand"><span className="min-w-0 break-words font-medium">{item.titulo}</span><span className="shrink-0 text-ink-muted">{dataBR(item.data)}</span><ArrowRight className="shrink-0" size={14}/></Link>)}{!itens.length&&<p className="py-3 text-xs text-ink-muted">Nenhum contrato neste período.</p>}</div></details>;
+  return <details className="group flex-1 border-t border-border/70"><summary className="flex min-h-[64px] cursor-pointer list-none items-center gap-3 px-3 py-3 hover:bg-background"><span className={`grid size-9 shrink-0 place-items-center rounded-lg ${renovacao?"bg-gold-soft text-amber-800":"bg-brand-soft text-brand"}`}>{renovacao?<CalendarClock size={18}/>:<FileText size={18}/>}</span><span className="min-w-0 flex-1"><strong className="block text-sm">{titulo}</strong><small className="block text-xs text-ink-muted">{descricao}</small></span><span className={`text-right ${renovacao?"text-amber-800":"text-brand"}`}><strong className="num block text-xl leading-none">{itens.length}</strong><small className="text-[10px] text-ink-muted">A conferir</small></span><ChevronDown size={15} className="shrink-0 text-ink-muted group-open:rotate-180"/></summary><div className="max-h-64 divide-y divide-border overflow-y-auto border-t border-border bg-background px-3">{itens.map(item=><Link href={`/locacao/${item.id}`} key={item.id} className="flex min-w-0 items-center justify-between gap-2 py-3 text-xs hover:text-brand"><span className="min-w-0 flex-1 space-y-1"><span className="flex min-w-0 flex-wrap items-start gap-2"><strong className="min-w-0 flex-1 break-words font-semibold">{item.titulo}</strong><EtiquetaCategoria categoria="locacao"/></span>{item.partes?.length ? <PartesIdentificadas partes={item.partes}/> : null}<small className="block text-xs text-ink-muted">{dataBR(item.data)}</small></span><ArrowRight className="shrink-0" size={14} aria-hidden="true"/></Link>)}{!itens.length&&<p className="py-3 text-xs text-ink-muted">Nenhum contrato neste período.</p>}</div></details>;
 }

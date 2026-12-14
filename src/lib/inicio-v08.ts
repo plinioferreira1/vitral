@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { saldoEmAberto } from "@/lib/financeiro/baixa";
 import { lerTodasPaginas } from "@/lib/financeiro/resumo-lista";
+import { partesPanorama, type PartePanorama } from "@/lib/partes-panorama";
 
 export function somarDiasISO(data: string, dias: number) {
   const d = new Date(data + "T00:00:00Z");
@@ -9,8 +10,8 @@ export function somarDiasISO(data: string, dias: number) {
   return d.toISOString().slice(0, 10);
 }
 
-type Contrato = { id: string; numero: string; vigencia_inicio: string | null; vigencia_fim: string | null; imoveis: { endereco: string } | null };
-export type RevisaoLocacao = { id: string; titulo: string; data: string };
+type Contrato = { id: string; numero: string; vigencia_inicio: string | null; vigencia_fim: string | null; imoveis: { endereco: string } | null; locador?: { nome: string } | null; locatario?: { nome: string } | null };
+export type RevisaoLocacao = { id: string; titulo: string; data: string; partes?: PartePanorama[] };
 export type AcompanhamentoLocacao = { reajustes: RevisaoLocacao[]; renovacoes: RevisaoLocacao[]; semInicio: number; semFim: number; error: boolean };
 export const LOCACAO_INDISPONIVEL: AcompanhamentoLocacao = { reajustes: [], renovacoes: [], semInicio: 0, semFim: 0, error: true };
 
@@ -23,21 +24,22 @@ export function classificarContratos(contratos: Contrato[], hoje: string): Acomp
   let semInicio = 0, semFim = 0;
   for (const c of contratos) {
     const titulo = c.imoveis?.endereco || c.numero;
+    const partes = partesPanorama("locacao", { locador: c.locador?.nome, locatario: c.locatario?.nome });
     if (!c.vigencia_inicio) semInicio++;
     else if (c.vigencia_inicio.slice(5, 7) === mes && Number(c.vigencia_inicio.slice(0, 4)) < ano) {
       const ultimoDia = new Date(Date.UTC(ano, Number(mes), 0)).getUTCDate();
       const dia = Math.min(Number(c.vigencia_inicio.slice(8, 10)), ultimoDia);
-      reajustes.push({ id: c.id, titulo, data: ano + "-" + mes + "-" + String(dia).padStart(2, "0") });
+      reajustes.push({ id: c.id, titulo, partes, data: ano + "-" + mes + "-" + String(dia).padStart(2, "0") });
     }
     if (!c.vigencia_fim) semFim++;
-    else if (c.vigencia_fim >= hoje && c.vigencia_fim <= limite) renovacoes.push({ id: c.id, titulo, data: c.vigencia_fim });
+    else if (c.vigencia_fim >= hoje && c.vigencia_fim <= limite) renovacoes.push({ id: c.id, titulo, partes, data: c.vigencia_fim });
   }
   return { reajustes: reajustes.sort((a,b) => a.data.localeCompare(b.data)), renovacoes: renovacoes.sort((a,b) => a.data.localeCompare(b.data)), semInicio, semFim, error: false };
 }
 
 export async function obterAcompanhamentoLocacao(supabase: SupabaseClient<Database>, tenantId: string, hoje: string) {
   const { data } = await lerTodasPaginas((inicio, fim) => supabase.from("contratos_locacao")
-    .select("id, numero, vigencia_inicio, vigencia_fim, imoveis ( endereco )")
+    .select("id, numero, vigencia_inicio, vigencia_fim, imoveis ( endereco ), locador:clientes!contratos_locacao_locador_id_fkey ( nome ), locatario:clientes!contratos_locacao_locatario_id_fkey ( nome )")
     .eq("tenant_id", tenantId).eq("ativo", true).order("id").range(inicio, fim));
   return classificarContratos(data, hoje);
 }
