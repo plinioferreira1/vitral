@@ -13,3 +13,11 @@ Atualizações da gestão são registros próprios em `processo_atualizacoes_cor
 Validação: testes de prazos/filtros em `src/lib/minhas-vendas.test.ts`; proteção do menu em `menu.test.ts`; teste integrado do banco em `scripts/minhas-vendas-seguranca.sql`. Este último cria dados fictícios dentro de uma transação e termina em ROLLBACK, verificando isolamento de duas contas, IDs de terceiros e outra empresa, ausência de campos internos, bloqueio de edição, vínculo direto, publicação por corretor, conta desativada, revogação após mudança e acesso anônimo.
 
 A migração `20261007124508_acompanhamento_corretor.sql` já foi aplicada pelo conector e tem a mesma versão do histórico remoto; o workflow não deve reaplicá-la.
+
+## Comissões da gerência (dez/2026)
+
+Aba extra de `/minhas-vendas` (`?aba=gerencia`), **só para o nível gerente**, pedida pela direção: o gerente recebe comissão em vendas e financiamentos de toda a equipe, inclusive nas que não são dele como corretor. Só leitura, sem mudança no banco: o nível gerente já lê `comissoes` e `financeiro_comissoes_financiamento` pela RLS.
+
+- **Vendas:** comissões em que o beneficiário é um cadastro de corretor ligado à conta (`corretores.usuario_id`) ou um beneficiário externo marcado pela pessoa na própria tela (a empresa pela qual recebe). A primeira marcação é uma sugestão (externo com o primeiro e o último nome da conta) que a pessoa confirma ou muda; nunca é usada para dar acesso. Totais em centavos, canceladas fora. Regras em `src/lib/comissoes-gerencia.ts` (com teste).
+- **Financiamentos:** a parte da pessoa pelas mesmas regras de "Meus financiamentos" (`partesDaPessoa`), com link para o detalhe por operação.
+- A aba de corretor ("Minhas comissões") e a RPC `minhas_vendas` não mudam.
