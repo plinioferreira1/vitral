@@ -4,9 +4,19 @@ import { LIMIARES_PADRAO, type AvaliacaoBase } from "@/lib/avaliacao/tipos";
 import type { AvaliacaoCompleta } from "./dados";
 
 const m = vi.hoisted(() => ({
-  sessao: vi.fn(), carregar: vi.fn(), avisar: vi.fn(), revalidate: vi.fn(), pdf: vi.fn(), upload: vi.fn(),
+  ativo: true, sessao: vi.fn(), carregar: vi.fn(), avisar: vi.fn(), revalidate: vi.fn(), pdf: vi.fn(), upload: vi.fn(),
   from: vi.fn(), writes: [] as { table: string; patch: Record<string, unknown> }[],
 }));
+// Simula a reativação apenas nos testes de regras de negócio. A pausa real
+// é verificada separadamente, inclusive com um formulário previamente aberto.
+vi.mock("@/lib/avaliacao/permissoes", async (original) => {
+  const real = await original<typeof import("@/lib/avaliacao/permissoes")>();
+  return {
+    ...real,
+    get AVALIACOES_ATIVAS() { return m.ativo; },
+    podeAcessarModulo: (nivel: string) => real.podeAcessarModulo(nivel, m.ativo),
+  };
+});
 vi.mock("@/lib/usuario-atual", () => ({ exigirUsuario: m.sessao }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ from: m.from, storage: { from: () => ({ upload: m.upload }) } }) }));
 vi.mock("@/lib/aviso", () => ({ avisar: m.avisar, checar: async (op: PromiseLike<{ error: unknown }>) => !(await op).error }));
@@ -18,7 +28,7 @@ vi.mock("./dados", async (original) => ({
   ...await original<typeof import("./dados")>(), carregarAvaliacao: m.carregar,
   carregarImagensPdf: async () => ({}), carregarFontesPdf: async () => null,
 }));
-import { emitirLaudoComercial, salvarEtapa, salvarLaudoComercial, salvarMetodoComercial } from "./actions";
+import { criarAvaliacao, emitirLaudoComercial, salvarEtapa, salvarLaudoComercial, salvarMetodoComercial, salvarConfigAvaliacao, salvarAssinaturaAvaliadora } from "./actions";
 
 let c: AvaliacaoCompleta;
 function form(valores: Record<string, string> = {}) {
@@ -27,7 +37,7 @@ function form(valores: Record<string, string> = {}) {
   return f;
 }
 beforeEach(() => {
-  vi.clearAllMocks(); m.writes.length = 0;
+  vi.clearAllMocks(); m.writes.length = 0; m.ativo = true;
   m.sessao.mockResolvedValue({ userId: "gestor", tenantId: "empresa", nivel: "gerente", usuario: { nome: "Gestor fictício" } });
   const a: AvaliacaoBase = {
     id: "av-teste", codigo: "AV-TESTE", modalidade: "estudo_comercial", finalidade: "venda", tipologia: "residencial", status: "rascunho",
@@ -153,5 +163,23 @@ describe("método opcional do laudo", () => {
     c.conteudo.dados.metodologia!.taxaCapitalizacaoPct = 0;
     await emitirLaudoComercial(form());
     expect(m.pdf).not.toHaveBeenCalled();
+  });
+});
+
+describe("módulo em pausa operacional", () => {
+  it("recusa criação, edição, emissão e configuração sem consultar ou gravar dados", async () => {
+    m.ativo = false;
+    await criarAvaliacao(form());
+    await salvarEtapa(form({ etapa: "dados_comerciais", titulo: "Não gravar" }));
+    await emitirLaudoComercial(form());
+    await salvarConfigAvaliacao(form());
+    await salvarAssinaturaAvaliadora(form());
+    expect(m.avisar).toHaveBeenCalledTimes(5);
+    expect(m.avisar).toHaveBeenCalledWith("erro", "Avaliações de Imóveis temporariamente indisponíveis.");
+    expect(m.carregar).not.toHaveBeenCalled();
+    expect(m.from).not.toHaveBeenCalled();
+    expect(m.writes).toHaveLength(0);
+    expect(m.pdf).not.toHaveBeenCalled();
+    expect(m.upload).not.toHaveBeenCalled();
   });
 });
