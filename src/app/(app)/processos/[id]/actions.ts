@@ -1,7 +1,7 @@
 "use server";
 
 import { modalidadeFinanciamento } from "@/lib/processos/modalidade";
-import { validarCorretores } from "@/lib/corretores-servidor";
+import { resolverCorretorEscolhido, validarCorretores } from "@/lib/corretores-servidor";
 import { HISTORICO_VGV } from "../../painel-sacra/dados";
 import { exigirUsuario } from "@/lib/usuario-atual";
 import { ETAPAS_OPCIONAIS, valorEmCentavos } from "@/lib/vendas/lembretes";
@@ -361,6 +361,16 @@ export async function salvarDadosProcesso(formData: FormData) {
   const erroCorretores = await validarCorretores(supabase, tenantId, [{ id: corretorId, atual: corretorAtual }, ...(existente.categoria === "venda" ? [{ id: captadorId, atual: captadorAtual }] : [])]);
   if (erroCorretores) { await avisar("erro", erroCorretores); return; }
 
+  // Indicação (financiamento): escolhida na lista ou "Cadastrar novo" explícito.
+  // Resolvida antes de qualquer gravação, para um nome recusado não salvar pela metade.
+  const informouIndicacao = formData.has("indicacao_id") || formData.has("indicacao_novo");
+  let indicacaoId: string | null = null;
+  if (ehFinanciamento && informouIndicacao) {
+    const r = await resolverCorretorEscolhido(supabase, tenantId, { id: campo("indicacao_id"), novo: campo("indicacao_novo") });
+    if ("erro" in r) { await avisar("erro", r.erro); return; }
+    indicacaoId = r.id;
+  }
+
   // Comprador
   const compradorNome = campo("comprador_nome");
   if (compradorNome && existente.comprador_id) {
@@ -385,11 +395,8 @@ export async function salvarDadosProcesso(formData: FormData) {
     await checar(supabase.from("imoveis").update({ endereco: enderecoImovel }).eq("id", existente.imovel_id), "atualizar");
   }
 
-  // Banco e indicação externa continuam aceitando nomes; equipe é selecionada por ID.
+  // Banco continua aceitando nome digitado; equipe e indicação vêm por ID.
   const bancoId = await resolverOuCriar(supabase, "bancos", "nome", tenantId, campo("banco_nome") ?? "");
-  const indicacaoId = ehFinanciamento
-    ? await resolverOuCriar(supabase, "corretores", "nome", tenantId, campo("indicacao_nome") ?? "")
-    : null;
 
   // Responsável — escolhido na lista (id); o nome digitado fica só como compatibilidade
   let responsavelId: string | null = null;
@@ -429,7 +436,8 @@ export async function salvarDadosProcesso(formData: FormData) {
   if (responsavelId) dadosProcesso.responsavel_id = responsavelId;
   if (ehFinanciamento) {
     if (formData.has("numero_proposta_contrato")) dadosProcesso.numero_proposta_contrato = campo("numero_proposta_contrato");
-    if (indicacaoId) dadosProcesso.indicacao_id = indicacaoId;
+    // "Sem indicação" na lista limpa o campo.
+    if (informouIndicacao) dadosProcesso.indicacao_id = indicacaoId;
     dadosProcesso.valor_financiado = formData.get("valor_financiado")
       ? Number(formData.get("valor_financiado"))
       : null;

@@ -1,7 +1,7 @@
 "use server";
 
 import { modalidadeFinanciamento } from "@/lib/processos/modalidade";
-import { validarCorretores } from "@/lib/corretores-servidor";
+import { resolverCorretorEscolhido, validarCorretores } from "@/lib/corretores-servidor";
 import { exigirUsuario } from "@/lib/usuario-atual";
 
 import { checar } from "@/lib/aviso";
@@ -64,7 +64,6 @@ export async function criarProcesso(formData: FormData) {
   const vendedorNome = String(formData.get("vendedor_nome") ?? "");
   const imovelEndereco = String(formData.get("imovel_endereco") ?? "");
   const bancoNome = String(formData.get("banco_nome") ?? "");
-  const corretorNome = String(formData.get("corretor_nome") ?? "");
   const responsavelNome = String(formData.get("responsavel_nome") ?? "");
   const dataBase = String(formData.get("data_base") ?? "");
   const valorTotal = String(formData.get("valor_total") ?? "");
@@ -93,13 +92,25 @@ export async function criarProcesso(formData: FormData) {
     const erro = !formData.has("corretor_id") ? "Atualize a página e selecione o corretor novamente." : await validarCorretores(supabase, tenantId, [{ id: corretorSelecionado }, { id: captadorId }]);
     if (erro) redirect('/processos/novo?erro=' + encodeURIComponent(erro));
   }
+  // Financiamento: "Indicação" vem da lista (indicacao_id) ou, de forma
+  // explícita, de "Cadastrar novo" (indicacao_novo). Resolvida antes de criar
+  // qualquer outro registro, para um nome recusado não deixar sobras.
+  let indicacaoEscolhida: string | null = null;
+  if (categoria === "financiamento") {
+    const r = await resolverCorretorEscolhido(supabase, tenantId, {
+      id: String(formData.get("indicacao_id") ?? "").trim() || null,
+      novo: String(formData.get("indicacao_novo") ?? "").trim() || null,
+    });
+    if ("erro" in r) redirect('/processos/novo?erro=' + encodeURIComponent(r.erro));
+    indicacaoEscolhida = r.id;
+  }
 
   // Resolve (ou cria na hora) cada entidade digitada
   const compradorId = await resolverOuCriar(supabase, "clientes", "nome", tenantId, compradorNome);
   const vendedorId = await resolverOuCriar(supabase, "clientes", "nome", tenantId, vendedorNome);
   const imovelId = await resolverOuCriar(supabase, "imoveis", "endereco", tenantId, imovelEndereco);
   const bancoId = await resolverOuCriar(supabase, "bancos", "nome", tenantId, bancoNome);
-  const corretorId = categoria === "financiamento" ? await resolverOuCriar(supabase, "corretores", "nome", tenantId, corretorNome) : corretorSelecionado;
+  const corretorId = categoria === "financiamento" ? indicacaoEscolhida : corretorSelecionado;
   // o campo "Indicação" na tela virou o mesmo campo que antes era
   // "Corretor" — usa a mesma pessoa resolvida pros dois papéis.
   const indicacaoId = corretorId;

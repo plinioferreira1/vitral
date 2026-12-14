@@ -5,6 +5,7 @@ import { nomeModalidade } from "@/lib/processos/modalidade";
 import { agruparFontes } from "@/lib/vendas/fontes-leads";
 import { obterFontesLead } from "@/lib/vendas/fontes-leads-server";
 import { SeletorCorretor } from "@/components/seletor-corretor";
+import { CampoCorretorIndicacao } from "@/components/campo-corretor-indicacao";
 import { NavegacaoSecoes } from "@/components/navegacao-secoes";
 import { AtalhoSecaoProcesso } from "@/components/atalho-secao-processo";
 import { HISTORICO_VGV } from "../../painel-sacra/dados";
@@ -79,7 +80,7 @@ export default async function ProcessoDetalhePage({
       .from("processos")
       .select(
         `id, tenant_id, numero_processo, codigo_san, numero_proposta_contrato, status, valor_total, valor_financiado, modalidade_financiamento, origem, fonte_lead, fonte_lead_observacoes, data_venda, mes_venda, categoria, data_criacao,
-         data_assinatura, data_final_contrato, imovel_id, corretor_id, captador_id, responsavel_id, participacao_vgv_revisada,
+         data_assinatura, data_final_contrato, imovel_id, corretor_id, captador_id, indicacao_id, responsavel_id, participacao_vgv_revisada,
          comprador:clientes!processos_comprador_id_fkey ( nome, telefone ),
          vendedor:clientes!processos_vendedor_id_fkey ( nome, telefone ),
          imoveis ( endereco ), bancos ( nome ),
@@ -141,6 +142,7 @@ export default async function ProcessoDetalhePage({
     usuarios: { nome: string } | null;
     modelos_processo: { nome: string } | null;
     indicacao: { nome: string } | null;
+    indicacao_id: string | null;
     categoria: string;
     valor_financiado: number | null;
     modalidade_financiamento: string | null;
@@ -332,12 +334,7 @@ export default async function ProcessoDetalhePage({
                     </div>
                     <CampoTexto label="Origem" name="origem" defaultValue={p.origem} />
                   </div>
-                  <CampoTexto
-                    label="Indicação"
-                    name="indicacao_nome"
-                    defaultValue={p.indicacao?.nome}
-                    listaId="lista-corretores"
-                  />
+                  <CampoCorretorIndicacao base="indicacao" rotulo="Indicação" corretores={corretoresLista ?? []} atual={p.indicacao_id} />
                 </>
               )}
 
@@ -374,11 +371,6 @@ export default async function ProcessoDetalhePage({
               </div>
 
               </SecaoFormularioV08>
-              <datalist id="lista-corretores">
-                {(corretoresLista ?? []).map((c) => (
-                  <option key={c.id} value={c.nome} />
-                ))}
-              </datalist>
 
               <div className="v08-form-actions flex justify-end">
                 <BotaoSubmit className="min-h-11 w-full rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:opacity-90 sm:w-auto">Salvar alterações</BotaoSubmit>
