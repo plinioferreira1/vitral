@@ -5805,6 +5805,130 @@ export type Database = {
         }
         Relationships: []
       }
+      locacao_anuncios: {
+        Row: {
+          atualizado_em: string
+          criado_em: string
+          criado_por: string
+          id: string
+          imovel: string
+          observacoes: string
+          portais: string
+          proprietario: string
+          publicado_em: string
+          status: string
+          tenant_id: string
+          valor_centavos: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          criado_em?: string
+          criado_por?: string
+          id?: string
+          imovel: string
+          observacoes?: string
+          portais?: string
+          proprietario: string
+          publicado_em?: string
+          status?: string
+          tenant_id: string
+          valor_centavos?: number | null
+        }
+        Update: {
+          atualizado_em?: string
+          criado_em?: string
+          criado_por?: string
+          id?: string
+          imovel?: string
+          observacoes?: string
+          portais?: string
+          proprietario?: string
+          publicado_em?: string
+          status?: string
+          tenant_id?: string
+          valor_centavos?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "locacao_anuncios_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      locacao_anuncios_semanas: {
+        Row: {
+          anuncio_id: string
+          atualizado_em: string
+          contatos: number
+          criado_em: string
+          criado_por: string
+          feedback_enviado_em: string | null
+          id: string
+          percepcoes: string
+          propostas: number
+          proximos_passos: string
+          semana_inicio: string
+          tenant_id: string
+          visitas_agendadas: number
+          visitas_realizadas: number
+          visualizacoes: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          anuncio_id: string
+          atualizado_em?: string
+          contatos: number
+          criado_em?: string
+          criado_por?: string
+          feedback_enviado_em?: string | null
+          id?: string
+          percepcoes?: string
+          propostas: number
+          proximos_passos?: string
+          semana_inicio: string
+          tenant_id: string
+          visitas_agendadas: number
+          visitas_realizadas: number
+          visualizacoes?: number | null
+        }
+        Update: {
+          anuncio_id?: string
+          atualizado_em?: string
+          contatos?: number
+          criado_em?: string
+          criado_por?: string
+          feedback_enviado_em?: string | null
+          id?: string
+          percepcoes?: string
+          propostas?: number
+          proximos_passos?: string
+          semana_inicio?: string
+          tenant_id?: string
+          visitas_agendadas?: number
+          visitas_realizadas?: number
+          visualizacoes?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "locacao_anuncios_semanas_anuncio_fkey"
+            columns: ["tenant_id", "anuncio_id"]
+            isOneToOne: false
+            referencedRelation: "locacao_anuncios"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "locacao_anuncios_semanas_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       locacao_comunicado_envios: {
         Row: {
           cliente_id: string | null

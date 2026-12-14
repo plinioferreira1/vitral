@@ -48,6 +48,7 @@ export default async function LocacaoPage({
     { href: "/locacao?aba=resumo", label: "Visão geral" },
     { href: "/locacao?aba=contratos", label: "Carteira de locação" },
     { href: "/locacao?aba=entrada", label: "Novas locações" },
+    { href: "/locacao/anuncios", label: "Anúncios de locação" },
     { href: "/locacao?aba=agenda", label: "Reajustes e renovações" },
     ...(temDebitos ? [{ href: "/locacao/debitos", label: "Débitos e encargos" }] : []),
     { href: "/locacao?aba=rescisao", label: "Rescisões e desocupações" },
