@@ -100,6 +100,8 @@ describe("navegação por acesso", () => {
     expect(mais && "children" in mais ? mais.children.map(item => item.href) : [])
       .toEqual(["/locacao/documentos", "/locacao/ficha-cadastral", "/locacao/contratos", "/locacao/emails", "/locacao/comunicados"]);
     expect(destinos([locacao])).toContain("/locacao/debitos");
+    expect(destinos([locacao])).toContain("/locacao?aba=rescisao");
+    expect(destinos([locacao])).toContain("/locacao?aba=agenda");
     const semGestao = montarMenu({ ...gestor, podeConfigurar: false, nivelComAcessoTotal: false });
     const destinosRestritos = destinos(semGestao);
     expect(destinosRestritos).not.toContain("/locacao/emails");
@@ -135,6 +137,8 @@ describe("destino ativo", () => {
     ["/financeiro/configuracoes-email", "", "/configuracoes"],
     ["/locacao/ficha-cadastral/123", "", "/locacao/ficha-cadastral"],
     ["/locacao", "aba=contratos", "/locacao?aba=contratos"],
+    ["/locacao", "aba=rescisao", "/locacao?aba=rescisao"],
+    ["/locacao", "aba=agenda", "/locacao?aba=agenda"],
     ["/financeiro/pessoas/123/editar", "", "/financeiro/contas-e-cartoes"],
     ["/financeiro/contas-a-receber", "", "/financeiro/lancamentos"],
     ["/financeiro/extratos", "", "/financeiro/extratos"],
