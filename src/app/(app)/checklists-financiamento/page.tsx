@@ -58,16 +58,16 @@ export default async function ChecklistsFinanciamentoPage() {
   return (
     <div className="w-full min-w-0 space-y-6">
       <ContextoConfiguracao />
-      <CabecalhoPagina titulo="Modelos de checklist de financiamento" descricao={<> Crie quantos checklists quiser (ex: Conformidade, Assinatura E-notariado). Cada um pode
+      <CabecalhoPagina destaque titulo="Modelos de checklist de financiamento" descricao={<> Crie quantos checklists quiser (ex: Conformidade, Assinatura E-notariado). Cada um pode
           ter várias seções, e cada seção seus próprios itens. Aparece na aba Checklists de
           Financiamentos e, para marcar, dentro de cada processo de financiamento.
          </>} />
 
       <form
         action={criarChecklist}
-        className="flex flex-wrap items-end gap-3 rounded-2xl border border-border/70 bg-surface p-4 shadow-sm"
+        className="v08-card v08-marca v08-form flex flex-wrap items-end gap-3 rounded-xl border border-border/70 bg-surface p-4 shadow-sm"
       >
-        <div className="flex-1 min-w-[200px]">
+        <div className="min-w-0 flex-1 basis-52">
           <label className="mb-1 block text-xs font-medium text-ink-muted">Nome do checklist</label>
           <input
             name="nome"
@@ -76,7 +76,7 @@ export default async function ChecklistsFinanciamentoPage() {
             className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand"
           />
         </div>
-        <div className="flex-1 min-w-[200px]">
+        <div className="min-w-0 flex-1 basis-52">
           <label className="mb-1 block text-xs font-medium text-ink-muted">Descrição (opcional)</label>
           <input
             name="descricao"
@@ -85,7 +85,7 @@ export default async function ChecklistsFinanciamentoPage() {
           />
         </div>
         <BotaoEnviar
-          className="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+          className="min-h-11 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:opacity-90"
         >
           + Novo checklist
         </BotaoEnviar>
@@ -98,8 +98,8 @@ export default async function ChecklistsFinanciamentoPage() {
           </p>
         ) : (
           checklists.map((checklist) => (
-            <div key={checklist.id} className="rounded-2xl border border-border/70 bg-surface shadow-sm">
-              <div className="flex items-start justify-between gap-3 border-b border-border p-4">
+            <div key={checklist.id} className="v08-card v08-azul min-w-0 rounded-xl border border-border/70 bg-surface shadow-sm">
+              <div className="v08-form-heading flex flex-wrap items-start justify-between gap-3 rounded-t-lg p-4">
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-ink">{checklist.nome}</p>
                   {checklist.descricao && <p className="mt-0.5 text-xs text-ink-muted">{checklist.descricao}</p>}
@@ -111,7 +111,7 @@ export default async function ChecklistsFinanciamentoPage() {
                     </summary>
                     <form
                       action={editarChecklist}
-                      className="absolute right-0 z-10 mt-1 w-72 space-y-2 rounded-md border border-border bg-surface p-3 shadow-md"
+                      className="absolute right-0 z-10 mt-1 w-[min(18rem,calc(100vw-3rem))] space-y-2 rounded-md border border-border bg-surface p-3 shadow-md"
                     >
                       <input type="hidden" name="id" value={checklist.id} />
                       <input

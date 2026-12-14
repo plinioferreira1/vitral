@@ -1,3 +1,4 @@
+import { PainelDetalheV08 } from "@/components/detalhe-v08";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Bell, Mic, CalendarClock, CheckCircle2, ClipboardList, Plus, Search, AlertTriangle, CalendarDays, Repeat2, PauseCircle, PlayCircle, Trash2, Tags, LayoutGrid, List, ChevronDown, SlidersHorizontal } from "lucide-react";
@@ -122,15 +123,16 @@ export default async function DemandasPage({searchParams}:{
     const venceHoje=d.prazo===agora&&status!=="concluida";
     const href="/demandas/"+d.id;
     const podeConcluir=compacto && status!=="concluida" && (gestor || d.responsavel_id===user.id);
+    const tom = atrasada || status==="bloqueada" ? "v08-rosa" : status==="concluida" ? "v08-verde" : venceHoje || status==="aguardando" ? "v08-ouro" : status==="em_andamento" ? "v08-azul" : "v08-marca";
     return <div key={d.id}
-      className={CARD_CLASS+" space-y-3 transition hover:border-brand/40 hover:shadow-sm "+(compacto?"p-3":"p-4")+(atrasada?" border-rose-200":"")}>
+      className={CARD_CLASS+" v08-card "+tom+" min-w-0 space-y-3 transition hover:border-brand/40 "+(compacto?"p-3":"p-4")+(atrasada?" border-rose-200":"")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className={"rounded-md px-2 py-1 text-xs font-semibold "+(estiloStatus[status]??"bg-background text-ink")}>{LABEL[status]??d.status}</span>
         <span className={"text-xs font-semibold "+(atrasada?"text-rose-700":venceHoje?"text-amber-700":"text-ink-muted")}>
           {atrasada?"Vencida · ":venceHoje?"Vence hoje · ":"Prazo: "}{fmt(d.prazo)}
         </span>
       </div>
-      <h3 className="text-sm font-semibold leading-6 text-ink">
+      <h3 className="break-words text-sm font-semibold leading-5 text-ink">
         <Link href={href} className="rounded-sm hover:text-brand hover:underline focus-visible:outline-2 focus-visible:outline-brand">{d.titulo}</Link>
       </h3>
       <span className="inline-flex rounded-md border border-border bg-background px-2 py-1 text-xs font-medium text-ink-muted">
@@ -163,7 +165,7 @@ export default async function DemandasPage({searchParams}:{
         {gestor&&<Link href="/demandas/lixeira" className={SECONDARY_BUTTON_CLASS}><Trash2 size={16}/> Lixeira</Link>}
         <Link href="/demandas/resumo" className={SECONDARY_BUTTON_CLASS}><ClipboardList size={16}/> Fechamento do dia</Link>
       </div>}/>
-    <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {[
         {t:"Vencidas",n:contagens.atrasadas,icon:AlertTriangle,cor:"text-rose-700",fundo:"border-t-rose-600"},
         {t:"Vencem hoje",n:contagens.hoje,icon:CalendarClock,cor:"text-amber-700",fundo:"border-t-gold"},
@@ -178,8 +180,7 @@ export default async function DemandasPage({searchParams}:{
 
     <NotificacoesPush/>
 
-    {(rAvisos.data??[]).length>0 && <section className={`${CARD_CLASS} border-t-[3px] border-t-brand space-y-2 p-4`} aria-label="Notificações não lidas">
-      <h2 className="flex items-center gap-2 text-sm font-semibold text-ink"><Bell size={16}/> Novidades para você <span className="text-xs text-ink-muted">({rAvisos.data?.length})</span></h2>
+    {(rAvisos.data??[]).length>0 && <PainelDetalheV08 titulo={<>Novidades para você <span className="text-xs text-ink-muted">({rAvisos.data?.length})</span></>} icone={<Bell size={16} aria-hidden/>} tom="marca">
       {(rAvisos.data??[]).map(n=><div key={n.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-background p-3">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-ink">{n.titulo}</p>
@@ -193,16 +194,16 @@ export default async function DemandasPage({searchParams}:{
           </form>
         </div>
       </div>)}
-    </section>}
+    </PainelDetalheV08>}
 
-    {gestor && <details className={`${CARD_CLASS} border-t-[3px] border-t-brand group/acoes p-3 sm:p-4`}>
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-lg px-2 text-sm font-semibold text-brand focus-visible:outline-2 focus-visible:outline-brand">
+    {gestor && <details className={`${CARD_CLASS} v08-card v08-marca group/acoes min-w-0`}>
+      <summary className="v08-form-heading flex min-h-12 cursor-pointer list-none flex-wrap items-center gap-2 rounded-t-lg px-4 py-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-brand">
         <Plus size={17}/> Ações de gestão
         <span className="ml-auto text-xs font-normal text-ink-muted">Criar · Voz · Recorrências · Categorias</span>
         <ChevronDown size={17} className="shrink-0 transition-transform group-open/acoes:rotate-180"/>
       </summary>
-      <div className="mt-3 grid gap-2 border-t border-border pt-3">
-    <details className="group rounded-lg border border-border bg-background/50">
+      <div className="v08-form grid min-w-0 gap-3 p-3 sm:p-4">
+    <details className="group min-w-0 rounded-lg border border-border bg-background/50">
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-semibold text-brand focus-visible:outline-2 focus-visible:outline-brand">
         <Mic size={16}/> Distribuir por voz
         <ChevronDown size={16} className="ml-auto text-ink-muted transition-transform group-open:rotate-180"/>
@@ -212,7 +213,7 @@ export default async function DemandasPage({searchParams}:{
       </div>
     </details>
 
-    {gestor && <details className="group rounded-lg border border-border bg-background/50">
+    {gestor && <details className="group min-w-0 rounded-lg border border-border bg-background/50">
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-semibold text-brand"><Plus size={16}/> Nova demanda
         <span className="ml-auto text-xs font-normal text-ink-muted">Abrir cadastro</span>
       </summary>
@@ -251,7 +252,7 @@ export default async function DemandasPage({searchParams}:{
       <p className="mx-3 mt-3 text-xs text-ink-muted">Para várias demandas, use o ditado e revise a prévia acima. Para uma atividade isolada, preencha este formulário.</p>
     </details>}
 
-    {gestor && <details className="group rounded-lg border border-border bg-background/50">
+    {gestor && <details className="group min-w-0 rounded-lg border border-border bg-background/50">
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-semibold text-brand">
         <Repeat2 size={18}/> Demandas recorrentes
         <span className="ml-auto text-xs font-normal text-ink-muted">{(rRotinas.data??[]).filter(r=>r.ativa).length} ativas · abrir configuração</span>
@@ -305,7 +306,7 @@ export default async function DemandasPage({searchParams}:{
           <form action={alternarRecorrenciaDemanda}>
             <input type="hidden" name="recorrencia_id" value={rotina.id}/>
             <input type="hidden" name="ativa" value={rotina.ativa?"false":"true"}/>
-            <button className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold text-ink" type="submit">
+            <button className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold text-ink" type="submit">
               {rotina.ativa?<PauseCircle size={15}/>:<PlayCircle size={15}/>} {rotina.ativa?"Pausar":"Reativar"}
             </button>
           </form>
@@ -314,8 +315,8 @@ export default async function DemandasPage({searchParams}:{
       </div>
     </details>}
 
-    {gestor&&<details className="group rounded-lg border border-border bg-background/50">
-      <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-brand">
+    {gestor&&<details className="group min-w-0 rounded-lg border border-border bg-background/50">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-semibold text-brand">
         <Tags size={18}/> Gerenciar categorias
         <span className="ml-auto text-xs font-normal text-ink-muted">{categoriasAtivas.length} ativas · adicionar ou arquivar</span>
       </summary>
@@ -344,26 +345,26 @@ export default async function DemandasPage({searchParams}:{
       </div>
     </details>}
 
-    <section className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-2">
+    <section className="min-w-0 space-y-3">
+      <div className="v08-card v08-azul v08-form-heading flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-4 py-3 shadow-sm">
         <h2 className="text-lg font-semibold text-ink">Acompanhamento</h2>
         <div className="flex flex-wrap items-center gap-2">
           <span className="mr-1 text-xs text-ink-muted">{filtradas.length} exibidas · até 250 registros recentes</span>
-          <Link href={"/demandas?" + new URLSearchParams({status:"concluida",modo, ...(gestor&&escopo==="minhas"?{escopo:"minhas"}:{})}).toString()} className="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold text-brand hover:bg-background hover:underline">Ver concluídas ({contagens.concluidas})</Link>
+          <Link href={"/demandas?" + new URLSearchParams({status:"concluida",modo, ...(gestor&&escopo==="minhas"?{escopo:"minhas"}:{})}).toString()} className="inline-flex min-h-11 items-center rounded-lg px-3 text-xs font-semibold text-brand hover:bg-background hover:underline">Ver concluídas ({contagens.concluidas})</Link>
           <div className="flex items-center rounded-lg border border-border bg-surface p-1" role="group" aria-label="Modo de visualização">
             <Link href={modoLink("kanban")} aria-current={modo==="kanban"?"page":undefined}
-              className={"inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-xs font-semibold "+(modo==="kanban"?"bg-brand text-white":"text-ink-muted hover:bg-background")}>
+              className={"inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-xs font-semibold "+(modo==="kanban"?"bg-brand text-white":"text-ink-muted hover:bg-background")}>
               <LayoutGrid size={15}/> Kanban
             </Link>
             <Link href={modoLink("lista")} aria-current={modo==="lista"?"page":undefined}
-              className={"inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-xs font-semibold "+(modo==="lista"?"bg-brand text-white":"text-ink-muted hover:bg-background")}>
+              className={"inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-xs font-semibold "+(modo==="lista"?"bg-brand text-white":"text-ink-muted hover:bg-background")}>
               <List size={15}/> Lista
             </Link>
           </div>
         </div>
       </div>
       {/* Celular: filtros recolhidos liberam espaço para as demandas. */}
-      <details className="group rounded-xl border border-border bg-surface lg:hidden">
+      <details className="v08-card v08-azul group rounded-xl border border-border bg-surface lg:hidden">
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 p-3 text-sm font-semibold text-ink">
           <span className="flex items-center gap-2"><SlidersHorizontal size={17}/> Buscar e filtrar</span>
           <span className="flex items-center gap-2 text-xs font-medium text-ink-muted">
@@ -371,7 +372,7 @@ export default async function DemandasPage({searchParams}:{
             <ChevronDown size={16} className="transition-transform group-open:rotate-180"/>
           </span>
         </summary>
-        <div className="border-t border-border p-2"><form method="get" className="grid gap-3 p-2">
+        <div className="border-t border-border p-2"><form method="get" className="v08-form grid gap-3 p-2">
         <input type="hidden" name="modo" value={modo}/>
         <label className="text-xs font-medium text-ink-muted">Buscar
           <span className="relative block">
@@ -410,7 +411,7 @@ export default async function DemandasPage({searchParams}:{
         <button type="submit" className={SECONDARY_BUTTON_CLASS}>Filtrar</button>
       </form></div>
       </details>
-      <div className="hidden lg:block"><form method="get" className={`${CARD_CLASS} grid gap-3 p-3 sm:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto] sm:items-end`}>
+      <div className="hidden lg:block"><form method="get" className={`${CARD_CLASS} v08-form grid min-w-0 gap-3 p-3 lg:grid-cols-3 2xl:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))_auto] lg:items-end`}>
         <input type="hidden" name="modo" value={modo}/>
         <label className="text-xs font-medium text-ink-muted">Buscar
           <span className="relative block">
@@ -455,8 +456,8 @@ export default async function DemandasPage({searchParams}:{
               const abertas=coluna.demandas.filter(d=>d.status!=="concluida").length;
               const vencidas=coluna.demandas.filter(d=>d.status!=="concluida"&&!!d.prazo&&d.prazo<agora).length;
               const iniciais=coluna.nome.split(" ").filter(Boolean).slice(0,2).map(x=>x[0]).join("").toLocaleUpperCase("pt-BR");
-              return <details key={coluna.id} open={indice===0} className="group min-w-0 rounded-xl border border-border bg-surface shadow-sm">
-                <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 p-3 focus-visible:outline-2 focus-visible:outline-brand">
+              return <details key={coluna.id} open={indice===0} className={`v08-card ${vencidas>0?"v08-rosa":"v08-marca"} group min-w-0 rounded-xl border border-border bg-surface shadow-sm`}>
+                <summary className="v08-form-heading flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-t-lg p-3 focus-visible:outline-2 focus-visible:outline-brand">
                   <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-background text-sm font-semibold text-brand">{iniciais||"?"}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold text-ink">{coluna.nome}</span>
@@ -482,8 +483,8 @@ export default async function DemandasPage({searchParams}:{
               const vencidas=coluna.demandas.filter(d=>d.status!=="concluida"&&!!d.prazo&&d.prazo<agora).length;
               const iniciais=coluna.nome.split(" ").filter(Boolean).slice(0,2).map(x=>x[0]).join("").toLocaleUpperCase("pt-BR");
               return <section key={coluna.id} aria-label={"Demandas de "+coluna.nome}
-                className="flex max-h-[75vh] w-[310px] shrink-0 flex-col rounded-xl border border-border bg-background/50 p-3 sm:w-[330px]">
-                <div className="mb-3 border-b border-border pb-3">
+                className={`v08-card ${vencidas>0?"v08-rosa":"v08-marca"} flex max-h-[75vh] w-[310px] shrink-0 flex-col rounded-xl border border-border bg-surface shadow-sm sm:w-[330px]`}>
+                <div className="v08-form-heading rounded-t-lg px-3 py-3">
                   <div className="flex items-center gap-2">
                     <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface font-semibold text-brand">
                       {iniciais||"?"}
@@ -498,7 +499,7 @@ export default async function DemandasPage({searchParams}:{
                     {vencidas>0&&<span className="font-semibold text-rose-700">{vencidas} vencida{vencidas===1?"":"s"}</span>}
                   </div>
                 </div>
-                <div className="min-h-0 space-y-3 overflow-y-auto pr-1">
+                <div className="min-h-0 space-y-3 overflow-y-auto bg-background/50 p-3">
                   {coluna.demandas.map(d=>cartaoDemanda(d,true))}
                 </div>
               </section>;

@@ -128,12 +128,12 @@ function Corpo({ t }: { t: Topico }) {
 function CartaoTopico({ t, aberto, alternar }: { t: Topico; aberto: boolean; alternar: () => void }) {
   const { rotulo, icone: Icone } = TIPOS[t.tipo];
   return (
-    <li id={t.slug} className="scroll-mt-24 rounded-xl border border-border/60 bg-surface shadow-sm">
+    <li id={t.slug} className="v08-card v08-marca min-w-0 scroll-mt-24 rounded-xl border border-border/60 bg-surface shadow-sm">
       <button
         type="button"
         onClick={alternar}
         aria-expanded={aberto}
-        className="flex w-full min-h-11 items-start gap-3 p-4 text-left"
+        className={`flex w-full min-h-11 items-start gap-3 rounded-t-lg p-4 text-left ${aberto ? "v08-form-heading" : "hover:bg-background/60"}`}
       >
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
           <Icone size={18} aria-hidden />
@@ -208,7 +208,7 @@ export function CentralAjuda({
 
   return (
     <section className="space-y-4" aria-label="Tutoriais e materiais">
-      <div className="relative">
+      <div className="v08-form relative">
         <Search size={18} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
         <input
           type="search"
@@ -216,7 +216,7 @@ export function CentralAjuda({
           onChange={(e) => setBusca(e.target.value)}
           placeholder="O que você procura? Ex.: captação, CredSign, IPTU"
           aria-label="Buscar na Central de ajuda"
-          className={`${INPUT_CLASS} pl-10 text-base sm:text-sm`}
+          className={`${INPUT_CLASS} min-h-11 pl-10 pr-12 text-base sm:text-sm`}
         />
         {busca && (
           <button
@@ -230,7 +230,7 @@ export function CentralAjuda({
         )}
       </div>
 
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Assuntos">
+      <div className="flex min-w-0 gap-2 overflow-x-auto pb-1 sm:flex-wrap" role="group" aria-label="Assuntos">
         <button type="button" aria-pressed={assunto === null} onClick={() => setAssunto(null)} className={chip(assunto === null)}>
           Todos <span className="tabular-nums">({topicos.length})</span>
         </button>
@@ -266,7 +266,7 @@ export function CentralAjuda({
         <div className="space-y-6">
           {agruparPorAssunto(resultado).map((g) => (
             <section key={g.assunto} aria-labelledby={`assunto-${g.assunto}`} className="space-y-2">
-              <h3 id={`assunto-${g.assunto}`} className="flex items-baseline justify-between gap-3 text-sm font-semibold text-ink">
+              <h3 id={`assunto-${g.assunto}`} className="v08-card v08-azul v08-form-heading flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-4 py-2 text-sm font-semibold">
                 <span>{g.assunto}</span>
                 <button type="button" onClick={() => setAssunto(g.assunto)} className="min-h-11 text-xs font-medium text-brand hover:underline sm:min-h-0">
                   Ver só {g.assunto.toLocaleLowerCase("pt-BR")}

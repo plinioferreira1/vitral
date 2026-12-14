@@ -1,5 +1,7 @@
 "use client";
 
+import { PainelDetalheV08 } from "@/components/detalhe-v08";
+
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
 
 import { useState } from "react";
@@ -158,8 +160,9 @@ export default function CartorioPage() {
     <div className="w-full min-w-0 space-y-4">
       <CabecalhoPagina destaque titulo="Simulação de Custas" descricao="Estimativa de ITBI, escritura e registro pra passar pro cliente." />
 
-      <div className="space-y-5">
-        <div className="v08-card v08-marca rounded-xl border border-border/60 bg-surface p-5 shadow-sm">
+      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+        <PainelDetalheV08 titulo="Dados da simulação" tom="marca">
+        <div className="v08-form space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-medium text-ink-muted">
@@ -265,16 +268,17 @@ export default function CartorioPage() {
         <button
           type="button"
           onClick={calcular}
-          className="rounded-md bg-brand px-5 py-2.5 text-sm font-medium text-white hover:opacity-90"
+          className="min-h-11 w-full rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90"
         >
           Calcular
         </button>
+        </PainelDetalheV08>
 
-        {resultado && (
-          <div className="v08-card v08-verde rounded-xl border border-border/60 bg-surface p-5 shadow-sm">
-            <p className="mb-3 text-sm font-semibold text-ink">Resultado</p>
+        <PainelDetalheV08 titulo="Resultado da simulação" tom="verde">
+        {resultado ? (
+          <>
             <ul className="divide-y divide-border text-sm">
-              <li className="flex items-center justify-between py-2">
+              <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3">
                 <span className="text-ink">
                   ITBI ({tipoImovel === "novo" ? "1%" : "2%"} do valor da compra e venda)
                   <span className="block text-xs text-ink-muted">
@@ -283,7 +287,7 @@ export default function CartorioPage() {
                 </span>
                 <span className="font-mono text-ink">{brl(resultado.itbi)}</span>
               </li>
-              <li className="flex items-center justify-between py-2">
+              <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3">
                 <span className="text-ink">
                   Escritura da Compra e Venda
                   <span className="block text-xs text-ink-muted">
@@ -294,7 +298,7 @@ export default function CartorioPage() {
                 <span className="font-mono text-ink">{brl(resultado.escrituraCompraVenda)}</span>
               </li>
               {resultado.escrituraAlienacao > 0 && !resultado.instrumentoParticular && (
-                <li className="flex items-center justify-between py-2">
+                <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3">
                   <span className="text-ink">
                     Escritura da Alienação Fiduciária
                     <span className="block text-xs text-ink-muted">
@@ -305,7 +309,7 @@ export default function CartorioPage() {
                   <span className="font-mono text-ink">{brl(resultado.escrituraAlienacao)}</span>
                 </li>
               )}
-              <li className="flex items-center justify-between py-2">
+              <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3">
                 <span className="text-ink">
                   Registro da Compra e Venda
                   <span className="block text-xs text-ink-muted">
@@ -323,7 +327,7 @@ export default function CartorioPage() {
                 </span>
               </li>
               {resultado.registroAlienacao > 0 && (
-                <li className="flex items-center justify-between py-2">
+                <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3">
                   <span className="text-ink">
                     Registro da Alienação Fiduciária
                     <span className="block text-xs text-ink-muted">
@@ -342,10 +346,10 @@ export default function CartorioPage() {
                 </li>
               )}
             </ul>
-            <div className="mt-3 border-t border-border pt-3">
-              <div className="flex items-center justify-between">
+            <div className="mt-3 rounded-lg border border-emerald-100 bg-emerald-50/70 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-sm font-semibold text-ink">Total estimado</span>
-                <span className="font-mono text-base font-semibold text-brand">
+                <span className="break-words text-2xl font-bold tabular-nums text-emerald-900">
                   {brl(resultado.total)}
                 </span>
               </div>
@@ -359,9 +363,11 @@ export default function CartorioPage() {
             >
               {gerandoImagem ? "Gerando imagem..." : "Baixar imagem para enviar ao cliente"}
             </button>
-          </div>
-        )}
+          </>
+        ) : <p className="rounded-lg border border-dashed border-border p-4 text-sm text-ink-muted">Preencha os dados da compra e venda e clique em Calcular.</p>}
+        </PainelDetalheV08>
 
+        <div className="space-y-2 text-xs leading-5 text-ink-muted xl:col-span-2">
         <p className="text-xs text-ink-muted">
           * Caso haja algum registro/averbação acessório (pacto antenupcial, cédula de crédito
           imobiliário, cancelamento de alienação fiduciária, usufruto, etc), o valor pode sofrer
@@ -375,6 +381,7 @@ export default function CartorioPage() {
             Os valores são estimados, e podem sofrer alterações sem aviso prévio.
           </strong>
         </p>
+        </div>
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { PainelDetalheV08 } from "@/components/detalhe-v08";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, CheckCircle2, ClipboardList, Clock3, AlertTriangle } from "lucide-react";
@@ -47,8 +48,8 @@ export default async function ResumoDemandasPage({searchParams}:{
   }
   return <main className="space-y-5">
     <Link href="/demandas" className="inline-flex items-center gap-2 text-sm font-medium text-brand hover:underline"><ArrowLeft size={16}/> Voltar às demandas</Link>
-    <CabecalhoPagina titulo="Fechamento das Demandas" descricao="Resumo gerado a partir das atividades registradas no VITRAL, sem presumir tarefas concluídas."/>
-    <form method="get" className={`${CARD_CLASS} flex flex-wrap items-end gap-3 p-4`}>
+    <CabecalhoPagina destaque titulo="Fechamento das Demandas" descricao="Resumo gerado a partir das atividades registradas no VITRAL, sem presumir tarefas concluídas."/>
+    <form method="get" className={`${CARD_CLASS} v08-form flex flex-wrap items-end gap-3 p-4`}>
       <label className="text-xs font-medium text-ink-muted">Dia do relatório
         <input type="date" name="dia" defaultValue={dia} className="mt-1 block min-h-11 rounded-lg border border-border bg-surface px-3 text-sm text-ink"/>
       </label>
@@ -57,17 +58,16 @@ export default async function ResumoDemandasPage({searchParams}:{
     </form>
     <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
       {[
-        {titulo:"Criadas no dia",n:criadas.length,icone:ClipboardList},
-        {titulo:"Concluídas no dia",n:concluidas.length,icone:CheckCircle2},
-        {titulo:"Com atualização",n:atualizadas.length,icone:Clock3},
-        {titulo:"Atrasadas",n:atrasadas.length,icone:AlertTriangle},
-      ].map(({titulo,n,icone:Icon})=><div className={`${CARD_CLASS} border-l-[3px] border-l-brand/45 px-3 py-2.5`} key={titulo}>
+        {titulo:"Criadas no dia",tom:"marca",n:criadas.length,icone:ClipboardList},
+        {titulo:"Concluídas no dia",tom:"verde",n:concluidas.length,icone:CheckCircle2},
+        {titulo:"Com atualização",tom:"azul",n:atualizadas.length,icone:Clock3},
+        {titulo:"Atrasadas",tom:"rosa",n:atrasadas.length,icone:AlertTriangle},
+      ].map(({titulo,n,icone:Icon,tom})=><div className={`${CARD_CLASS} v08-card v08-${tom} px-4 py-3`} key={titulo}>
         <p className="flex items-center gap-2 text-xs text-ink-muted"><Icon size={15}/>{titulo}</p>
         <p className="mt-2 text-2xl font-bold tabular-nums text-ink">{n}</p>
       </div>)}
     </div>
-    <section className={`${CARD_CLASS} space-y-3 p-4 sm:p-5`}>
-      <h2 className="font-semibold text-ink">Visão da equipe</h2>
+    <PainelDetalheV08 titulo="Visão da equipe" tom="marca">
       <p className="text-xs text-ink-muted">As contagens abaixo representam o estado atual de cada fila. O histórico diário é contabilizado acima.</p>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {[...pessoas.values()].sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR")).map(p=><div key={p.nome} className="rounded-lg border border-border p-3">
@@ -76,9 +76,9 @@ export default async function ResumoDemandasPage({searchParams}:{
         </div>)}
       </div>
       {!pessoas.size&&<p className="text-sm text-ink-muted">Nenhuma demanda registrada.</p>}
-    </section>
-    <section className={`${CARD_CLASS} space-y-3 p-4 sm:p-5`}>
-      <h2 className="font-semibold text-ink">Prioridades que exigem atenção</h2>
+    </PainelDetalheV08>
+    <div className="grid min-w-0 items-start gap-4 xl:grid-cols-2">
+    <PainelDetalheV08 titulo="Prioridades que exigem atenção" tom="rosa">
       {[...bloqueadas,...atrasadas.filter(d=>d.status!=="bloqueada")].slice(0,30).map(t=><Link key={t.id}
         className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3 hover:border-brand"
         href={`/demandas/${t.id}`}>
@@ -86,9 +86,8 @@ export default async function ResumoDemandasPage({searchParams}:{
         <span className="text-xs text-rose-700">{t.status==="bloqueada"?"Bloqueada":"Atrasada"} · {nomes.get(t.responsavel_id)??"Colaborador"}</span>
       </Link>)}
       {!bloqueadas.length&&!atrasadas.length&&<p className="text-sm text-ink-muted">Nenhuma demanda bloqueada ou vencida no período selecionado.</p>}
-    </section>
-    <section className={`${CARD_CLASS} space-y-2 p-4 sm:p-5`}>
-      <h2 className="font-semibold text-ink">O que aconteceu no dia</h2>
+    </PainelDetalheV08>
+    <PainelDetalheV08 titulo="O que aconteceu no dia" tom="azul">
       <p className="text-xs text-ink-muted">O resumo considera ações registradas, não inferências de produtividade. A listagem exibe até 1.200 eventos recentes.</p>
       {eventos.slice(0,100).map((ev,i)=><Link key={ev.demanda_id+"-"+i} href={`/demandas/${ev.demanda_id}`}
         className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-background p-3 text-sm hover:text-brand">
@@ -96,6 +95,7 @@ export default async function ResumoDemandasPage({searchParams}:{
         <span className="text-xs text-ink-muted">{nomes.get(ev.autor_id??"")??"Sistema"} · {new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",hour:"2-digit",minute:"2-digit"}).format(new Date(ev.criada_em))}</span>
       </Link>)}
       {!eventos.length&&<p className="text-sm text-ink-muted">Nenhuma atualização registrada neste dia.</p>}
-    </section>
+    </PainelDetalheV08>
+    </div>
   </main>;
 }

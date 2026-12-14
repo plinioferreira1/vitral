@@ -1,3 +1,4 @@
+import { PainelDetalheV08 } from "@/components/detalhe-v08";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
 import { ContextoConfiguracao } from "@/components/contexto-configuracao";
 import { createClient } from "@/lib/supabase/server";
@@ -28,15 +29,13 @@ export default async function OnboardingCorretorPage() {
   return (
     <div className="mx-auto w-full min-w-0 space-y-6">
       <ContextoConfiguracao />
-      <CabecalhoPagina titulo="Checklist de primeiros passos" descricao={<> Checklist de primeiros passos que aparece na Central de ajuda. Cada item pode ter um link
+      <CabecalhoPagina destaque titulo="Checklist de primeiros passos" descricao={<> Checklist de primeiros passos que aparece na Central de ajuda. Cada item pode ter um link
           que leva direto pra tela certa.
          </>} />
 
-      <form
-        action={adicionarEtapaOnboarding}
-        className="space-y-3 rounded-2xl border border-border/70 bg-surface shadow-sm p-4"
-      >
-        <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Novo passo</p>
+      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+      <PainelDetalheV08 titulo="Novo passo" tom="marca">
+      <form action={adicionarEtapaOnboarding} className="v08-form space-y-3">
         <input
           name="nome"
           required
@@ -55,13 +54,14 @@ export default async function OnboardingCorretorPage() {
           className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand"
         />
         <BotaoEnviar
-          className="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+          className="min-h-11 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:opacity-90"
         >
           Adicionar
         </BotaoEnviar>
       </form>
+      </PainelDetalheV08>
 
-      <div className="rounded-2xl border border-border/70 bg-surface shadow-sm">
+      <PainelDetalheV08 titulo="Etapas cadastradas" tom="azul">
         {rows.length === 0 ? (
           <p className="p-6 text-center text-sm text-ink-muted">Nenhum passo cadastrado.</p>
         ) : (
@@ -122,6 +122,7 @@ export default async function OnboardingCorretorPage() {
             ))}
           </ul>
         )}
+      </PainelDetalheV08>
       </div>
     </div>
   );

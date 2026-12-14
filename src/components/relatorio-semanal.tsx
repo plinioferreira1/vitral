@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { BotaoCopiarLink } from "@/components/botao-copiar-link";
 import { gerarRelatorioSemanalPNG, type ItemRelatorio } from "@/lib/canvas-relatorio-semanal";
-import { CabecalhoSecao } from "@/components/cabecalho-secao";
+import { CabecalhoPagina } from "@/components/cabecalho-pagina";
+import { PainelDetalheV08 } from "@/components/detalhe-v08";
 import { CartaoIndicador } from "@/components/cartao-indicador";
 import { LayoutGrid, Tag, Landmark, AlertTriangle, CalendarClock } from "lucide-react";
 
@@ -15,17 +16,13 @@ export interface DadosRelatorio {
   vencendo: ItemRelatorio[];
 }
 
-function ListaItens({ titulo, cor, dot, itens }: { titulo: string; cor: string; dot: string; itens: ItemRelatorio[] }) {
+function ListaItens({ titulo, cor, dot, tom, itens }: { titulo: string; cor: string; dot: string; tom: "rosa" | "ouro"; itens: ItemRelatorio[] }) {
   if (itens.length === 0) return null;
   return (
-    <div>
-      <p className={`mb-2 flex items-center gap-1.5 text-sm font-semibold ${cor}`}>
-        <span className={`h-2 w-2 rounded-full ${dot}`} />
-        {titulo} ({itens.length})
-      </p>
-      <ul className="space-y-2">
+    <PainelDetalheV08 titulo={`${titulo} (${itens.length})`} icone={<span className={`h-2 w-2 rounded-full ${dot}`} aria-hidden/>} tom={tom}>
+      <ul className="divide-y divide-border rounded-lg border border-border">
         {itens.map((item, i) => (
-          <li key={i} className="rounded-lg border border-border/60 bg-surface p-3 text-sm">
+          <li key={i} className="min-w-0 break-words p-3 text-sm">
             <p className="text-ink">
               <span className="text-xs font-medium text-ink-muted">[{item.categoria}]</span>{" "}
               <span className="font-medium">{item.imovel}</span> — {item.cliente} —{" "}
@@ -35,7 +32,7 @@ function ListaItens({ titulo, cor, dot, itens }: { titulo: string; cor: string; 
           </li>
         ))}
       </ul>
-    </div>
+    </PainelDetalheV08>
   );
 }
 
@@ -92,23 +89,16 @@ export function RelatorioSemanal({ dados }: { dados: DadosRelatorio }) {
   ].join("\n");
 
   return (
-    <div className="max-w-2xl space-y-6">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h1 className="text-[28px] font-bold leading-tight tracking-tight text-ink">Resumo semanal de vendas e financiamentos</h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            Vendas e Financiamentos em andamento — só o que precisa de atenção.
-          </p>
-        </div>
-      </div>
+    <div className="w-full min-w-0 space-y-4">
+      <CabecalhoPagina destaque titulo="Resumo semanal de vendas e financiamentos" descricao="Vendas e financiamentos em andamento — o que precisa de atenção." />
 
-      <div className="flex gap-1 rounded-lg bg-background p-1 text-sm w-fit">
+      <div className="flex flex-wrap gap-1 rounded-lg bg-background p-1 text-sm w-fit">
         {(["todos", "Venda", "Financiamento"] as const).map((opcao) => (
           <button
             key={opcao}
             type="button"
             onClick={() => setFiltro(opcao)}
-            className={`rounded-md px-4 py-1.5 text-center text-xs font-medium transition ${
+            className={`min-h-11 rounded-md px-4 py-1.5 text-center text-xs font-medium transition ${
               filtro === opcao ? "bg-surface text-brand shadow-sm" : "text-ink-muted"
             }`}
           >
@@ -117,8 +107,7 @@ export function RelatorioSemanal({ dados }: { dados: DadosRelatorio }) {
         ))}
       </div>
 
-      <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
-        <CabecalhoSecao icon={LayoutGrid} titulo="Panorama" />
+      <PainelDetalheV08 titulo="Panorama" icone={<LayoutGrid size={18} aria-hidden/>} tom="marca">
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           {filtro !== "Financiamento" && (
             <CartaoIndicador icon={Tag} valor={dadosFiltrados.totalAtivosVenda} label="Ativos em Vendas" />
@@ -143,7 +132,7 @@ export function RelatorioSemanal({ dados }: { dados: DadosRelatorio }) {
             tom={dadosFiltrados.vencendo.length > 0 ? "alerta" : "neutro"}
           />
         </div>
-      </div>
+      </PainelDetalheV08>
 
       <div className="flex flex-wrap gap-2">
         <BotaoCopiarLink texto={textoWhatsapp} rotulo="Copiar como texto (WhatsApp)" />
@@ -158,7 +147,7 @@ export function RelatorioSemanal({ dados }: { dados: DadosRelatorio }) {
               setExportando(false);
             }
           }}
-          className="rounded-md border border-border px-3 py-1.5 text-xs font-medium text-ink-muted hover:bg-background disabled:opacity-60"
+          className="min-h-11 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-ink-muted hover:bg-background disabled:opacity-60"
         >
           {exportando ? "Gerando..." : "Exportar imagem"}
         </button>
@@ -169,10 +158,11 @@ export function RelatorioSemanal({ dados }: { dados: DadosRelatorio }) {
           Tudo em dia — nenhum atraso ou vencimento próximo. ✅
         </p>
       ) : (
-        <div className="space-y-6">
-          <ListaItens titulo="Atrasados" cor="text-rose-700" dot="bg-rose-500" itens={dadosFiltrados.atrasados} />
+        <div className={`grid min-w-0 items-start gap-4 ${dadosFiltrados.atrasados.length && dadosFiltrados.vencendo.length ? "xl:grid-cols-2" : ""}`}>
+          <ListaItens titulo="Atrasados" tom="rosa" cor="text-rose-700" dot="bg-rose-500" itens={dadosFiltrados.atrasados} />
           <ListaItens
             titulo="Vencendo em breve"
+            tom="ouro"
             cor="text-amber-700"
             dot="bg-amber-500"
             itens={dadosFiltrados.vencendo}

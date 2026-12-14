@@ -1,8 +1,9 @@
+import { IndicadoresDetalheV08, PainelDetalheV08 } from "@/components/detalhe-v08";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, Clock3, MessageSquare, CheckCircle2, Trash2, RotateCcw } from "lucide-react";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
-import { CARD_CLASS, INPUT_CLASS, PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/ui/styles";
+import { INPUT_CLASS, PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/ui/styles";
 import { createClient } from "@/lib/supabase/server";
 import { getUsuarioAtual } from "@/lib/usuario-atual";
 import { atualizarStatusDemanda, comentarDemanda, excluirDemanda, restaurarDemanda } from "../actions";
@@ -53,33 +54,19 @@ export default async function DetalheDemandaPage({params}:{params:Promise<{id:st
     {excluida&&<div role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
       Esta demanda está na lixeira. Seu histórico foi preservado, mas não é possível atualizar o andamento nem enviar novas respostas antes de restaurá-la.
     </div>}
-    {gestor&&<div className="flex flex-wrap items-center gap-3">
-      {excluida?
-        <form action={restaurarDemanda}><input type="hidden" name="demanda_id" value={id}/>
-          <button type="submit" className={SECONDARY_BUTTON_CLASS}><RotateCcw size={16}/> Restaurar demanda</button>
-        </form>:
-        <form action={excluirDemanda} className="flex flex-wrap items-center gap-2">
-          <input type="hidden" name="demanda_id" value={id}/>
-          <label className="flex items-center gap-2 text-xs font-medium text-ink-muted">
-            <input type="checkbox" name="confirmacao" value="EXCLUIR" required className="h-4 w-4"/>
-            Confirmo mover esta demanda para a lixeira
-          </label>
-          <button type="submit" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-rose-300 px-3 text-sm font-semibold text-rose-800 hover:bg-rose-50"><Trash2 size={16}/> Excluir demanda</button>
-        </form>}
-    </div>}
-    <div className="grid gap-3 sm:grid-cols-3">
-      <div className={`${CARD_CLASS} v08-card v08-marca p-4`}><span className="text-xs text-ink-muted">Responsável</span><p className="mt-2 font-semibold text-ink">{nomes.get(demanda.responsavel_id)??"Colaborador"}</p></div>
-      <div className={`${CARD_CLASS} v08-card v08-ouro p-4`}><span className="text-xs text-ink-muted">Prazo</span><p className="mt-2 font-semibold text-ink">{dia(demanda.prazo)}</p></div>
-      <div className={`${CARD_CLASS} v08-card v08-azul p-4`}><span className="text-xs text-ink-muted">Situação</span><p className="mt-2 font-semibold text-ink">{statusNome(demanda.status)}</p></div>
-    </div>
-    {audioOriginal&&<section className={CARD_CLASS+" space-y-3 p-4 sm:p-5"}>
-      <h2 className="font-semibold text-ink">Áudio original das orientações</h2>
+    <IndicadoresDetalheV08 itens={[
+      { rotulo: "Responsável", valor: nomes.get(demanda.responsavel_id)??"Colaborador", tom: "marca" },
+      { rotulo: "Prazo", valor: dia(demanda.prazo), tom: "ouro" },
+      { rotulo: "Situação", valor: statusNome(demanda.status), tom: demanda.status === "concluida" ? "verde" : demanda.status === "bloqueada" ? "rosa" : "azul" },
+    ]}/>
+    <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+    <div className="min-w-0 space-y-4">
+    {audioOriginal&&<PainelDetalheV08 titulo="Áudio original das orientações" tom="ouro">
       <p className="text-xs text-ink-muted">Ouça a mensagem do gestor que originou este conjunto de demandas. O acesso é privado.</p>
       <audio controls preload="none" className="w-full" src={`/api/demandas/lote-audio/${audioOriginal.lote_id}`}>Seu navegador não reproduz o áudio.</audio>
-    </section>}
-    <section className={`${CARD_CLASS} v08-card v08-marca space-y-3 p-4 sm:p-5`}>
-      <h2 className="font-semibold text-ink">Orientações</h2>
-      <p className="whitespace-pre-wrap text-sm leading-6 text-ink">{demanda.descricao??"Nenhuma orientação adicional registrada."}</p>
+    </PainelDetalheV08>}
+    <PainelDetalheV08 titulo="Orientações" tom="marca">
+      <p className="whitespace-pre-wrap break-words text-sm leading-6 text-ink">{demanda.descricao??"Nenhuma orientação adicional registrada."}</p>
       <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-border pt-3 text-xs text-ink-muted">
         <span>Solicitado por: {nomes.get(demanda.solicitante_id)??"Gestão"}</span>
         <span>Prioridade: {demanda.prioridade}</span>
@@ -87,10 +74,9 @@ export default async function DetalheDemandaPage({params}:{params:Promise<{id:st
         <span>Solicitado em: {dataFormatada(demanda.criada_em)}</span>
         {demanda.processo_id && <Link href={`/processos/${demanda.processo_id}`} className="font-medium text-brand underline">Ver processo relacionado</Link>}
       </div>
-    </section>
-    {podeAlterar && <section className={`${CARD_CLASS} v08-card v08-verde p-4 sm:p-5`}>
-      <h2 className="mb-3 flex items-center gap-2 font-semibold text-ink"><CheckCircle2 size={18}/> Atualizar andamento</h2>
-      <form action={atualizarStatusDemanda} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+    </PainelDetalheV08>
+    {podeAlterar && <PainelDetalheV08 titulo="Atualizar andamento" icone={<CheckCircle2 size={18} aria-hidden/>} tom="verde">
+      <form action={atualizarStatusDemanda} className="v08-form flex flex-col gap-3 sm:flex-row sm:items-end">
         <input type="hidden" name="demanda_id" value={id}/>
         <label className="min-w-0 flex-1 text-xs font-medium text-ink-muted">Nova situação
           <select className={`${INPUT_CLASS} mt-1`} name="status" defaultValue={demanda.status}>
@@ -100,9 +86,8 @@ export default async function DetalheDemandaPage({params}:{params:Promise<{id:st
         <button className={PRIMARY_BUTTON_CLASS} type="submit">Salvar andamento</button>
       </form>
       <p className="mt-2 text-xs text-ink-muted">Toda mudança de situação entra automaticamente no histórico.</p>
-    </section>}
-    <section className={`${CARD_CLASS} space-y-4 p-4 sm:p-5`}>
-      <h2 className="flex items-center gap-2 font-semibold text-ink">Áudios da demanda</h2>
+    </PainelDetalheV08>}
+    <PainelDetalheV08 titulo="Áudios da demanda" tom="azul">
       {gestor&&!excluida&&<AudioDemanda demandaId={id}/>}
       {!gestor&&<p className="text-xs leading-5 text-ink-muted">Os áudios são orientações enviadas pela gestão. Para responder, utilize o campo de atualização por texto abaixo.</p>}
       {audiosResult.error && <p role="alert" className="text-xs text-rose-700">Não foi possível consultar os áudios da demanda.</p>}
@@ -113,10 +98,11 @@ export default async function DetalheDemandaPage({params}:{params:Promise<{id:st
         </audio>
       </div>)}
       {!audiosResult.error&&!audiosResult.data?.length&&<p className="text-xs text-ink-muted">Nenhum áudio registrado ainda.</p>}
-    </section>
-    <section className={`${CARD_CLASS} space-y-4 p-4 sm:p-5`}>
-      <h2 className="flex items-center gap-2 font-semibold text-ink"><MessageSquare size={18}/> Atualizações por texto</h2>
-      {!excluida&&<form action={comentarDemanda} className="space-y-3">
+    </PainelDetalheV08>
+    </div>
+    <div className="min-w-0 space-y-4">
+    <PainelDetalheV08 titulo="Atualizações por texto" icone={<MessageSquare size={18} aria-hidden/>} tom="marca">
+      {!excluida&&<form action={comentarDemanda} className="v08-form space-y-3">
         <input type="hidden" name="demanda_id" value={id}/>
         <label className="block text-xs font-medium text-ink-muted">Comente o que foi feito, o que está faltando ou o motivo de algum impedimento
           <textarea name="comentario" required minLength={1} maxLength={2000} rows={3} className={`${INPUT_CLASS} mt-1`}
@@ -136,6 +122,22 @@ export default async function DetalheDemandaPage({params}:{params:Promise<{id:st
         </div>)}
         {!eventosResult.error && !eventosResult.data?.length && <p className="text-sm text-ink-muted">Ainda não há atualizações.</p>}
       </div>
-    </section>
+    </PainelDetalheV08>
+    </div>
+    </div>
+    {gestor&&<PainelDetalheV08 titulo="Gerenciar demanda" tom={excluida ? "azul" : "rosa"}><div className="flex flex-wrap items-center gap-3">
+      {excluida?
+        <form action={restaurarDemanda}><input type="hidden" name="demanda_id" value={id}/>
+          <button type="submit" className={SECONDARY_BUTTON_CLASS}><RotateCcw size={16}/> Restaurar demanda</button>
+        </form>:
+        <form action={excluirDemanda} className="flex flex-wrap items-center gap-2">
+          <input type="hidden" name="demanda_id" value={id}/>
+          <label className="flex items-center gap-2 text-xs font-medium text-ink-muted">
+            <input type="checkbox" name="confirmacao" value="EXCLUIR" required className="h-4 w-4"/>
+            Confirmo mover esta demanda para a lixeira
+          </label>
+          <button type="submit" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-rose-300 px-3 text-sm font-semibold text-rose-800 hover:bg-rose-50"><Trash2 size={16}/> Excluir demanda</button>
+        </form>}
+    </div></PainelDetalheV08>}
   </main>;
 }

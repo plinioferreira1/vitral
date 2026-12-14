@@ -1,5 +1,7 @@
 "use client";
 
+import { PainelDetalheV08 } from "@/components/detalhe-v08";
+
 import { hojeISO } from "@/lib/data-br";
 import { INPUT_CLASS } from "@/components/ui/styles";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
@@ -44,8 +46,9 @@ export default function CalculadoraDataPage() {
     <div className="w-full min-w-0 space-y-4">
       <CabecalhoPagina destaque titulo="Cálculo de datas" descricao="Some ou subtraia dias, meses e anos de uma data — pra calcular prazos, vencimentos e cronogramas rapidinho." />
 
-      <div className="grid gap-5 lg:grid-cols-2">
-      <div className="space-y-5 v08-card v08-marca rounded-xl border border-border/60 bg-surface p-5 shadow-sm">
+      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
+      <PainelDetalheV08 titulo="Data e intervalo" tom="marca">
+      <div className="v08-form space-y-4">
         <div>
           <label htmlFor="data-inicial" className="mb-1 block text-xs font-medium text-ink-muted">Data inicial</label>
           <input
@@ -59,11 +62,11 @@ export default function CalculadoraDataPage() {
 
         <div>
           <label className="mb-1 block text-xs font-medium text-ink-muted">Operação</label>
-          <div className="flex gap-1 rounded-lg bg-background p-1 text-sm w-fit">
+          <div className="flex flex-wrap gap-1 rounded-lg bg-background p-1 text-sm w-fit">
             <button
               type="button"
               onClick={() => setOperacao("somar")}
-              className={`rounded-md px-4 py-1.5 font-medium transition ${
+              className={`min-h-11 rounded-md px-4 py-1.5 font-medium transition ${
                 operacao === "somar" ? "bg-surface text-ink shadow-sm" : "text-ink-muted"
               }`}
             >
@@ -72,7 +75,7 @@ export default function CalculadoraDataPage() {
             <button
               type="button"
               onClick={() => setOperacao("subtrair")}
-              className={`rounded-md px-4 py-1.5 font-medium transition ${
+              className={`min-h-11 rounded-md px-4 py-1.5 font-medium transition ${
                 operacao === "subtrair" ? "bg-surface text-ink shadow-sm" : "text-ink-muted"
               }`}
             >
@@ -120,16 +123,14 @@ export default function CalculadoraDataPage() {
           </div>
         </div>
       </div>
+      </PainelDetalheV08>
 
-      <div className="v08-card v08-verde rounded-xl border border-border/60 bg-surface p-5 shadow-sm">
-        <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-muted">
-          Resultado
-        </p>
+      <PainelDetalheV08 titulo="Resultado" tom="verde">
         {!resultado ? (
           <p className="text-sm text-ink-muted">Informe uma quantidade de dias, meses ou anos.</p>
         ) : (
           <>
-            <p className="font-mono text-3xl font-semibold text-ink">
+            <p className="break-words rounded-xl bg-emerald-50/70 p-4 text-3xl font-bold tabular-nums text-emerald-900">
               {format(resultado, "dd/MM/yyyy")}
             </p>
             <div className="mt-3 space-y-1 text-sm text-ink-muted">
@@ -148,7 +149,7 @@ export default function CalculadoraDataPage() {
             </div>
           </>
         )}
-      </div>
+      </PainelDetalheV08>
       </div>
     </div>
   );

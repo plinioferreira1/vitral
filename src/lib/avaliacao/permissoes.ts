@@ -16,8 +16,12 @@ export type PapelAvaliacao = {
 
 const EQUIPE_INTERNA = ["diretor", "gerente", "supervisor", "auxiliar", "gerente_locacao"];
 
-export function podeAcessarModulo(nivel: string): boolean {
-  return nivel !== "social_media" && liberadoParaNivel("avaliacoes", nivel);
+/** Pausa operacional: preserva estudos, versões, configuração e arquivos. */
+export const AVALIACOES_ATIVAS = false;
+export const MENSAGEM_AVALIACOES_INATIVAS = "Avaliações de Imóveis temporariamente indisponíveis.";
+
+export function podeAcessarModulo(nivel: string, ativo: boolean = AVALIACOES_ATIVAS): boolean {
+  return ativo && nivel !== "social_media" && liberadoParaNivel("avaliacoes", nivel);
 }
 
 /** Equipe interna vê tudo; corretor só o que criou. */
