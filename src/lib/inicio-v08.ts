@@ -11,7 +11,7 @@ export function somarDiasISO(data: string, dias: number) {
 }
 
 type Contrato = { id: string; numero: string; vigencia_inicio: string | null; vigencia_fim: string | null; imoveis: { endereco: string } | null; locador?: { nome: string } | null; locatario?: { nome: string } | null };
-export type RevisaoLocacao = { id: string; titulo: string; data: string; partes: PartePanorama[] };
+export type RevisaoLocacao = { id: string; titulo: string; data: string; partes?: PartePanorama[] };
 export type AcompanhamentoLocacao = { reajustes: RevisaoLocacao[]; renovacoes: RevisaoLocacao[]; semInicio: number; semFim: number; error: boolean };
 export const LOCACAO_INDISPONIVEL: AcompanhamentoLocacao = { reajustes: [], renovacoes: [], semInicio: 0, semFim: 0, error: true };
 
