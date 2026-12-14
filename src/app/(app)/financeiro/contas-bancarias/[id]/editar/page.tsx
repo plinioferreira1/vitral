@@ -53,7 +53,7 @@ export default async function EditarContaBancariaPage({
 
   return (
     <div className="financeiro-ui mx-auto w-full min-w-0 space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="v08-card v08-marca flex flex-wrap items-start justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 shadow-sm">
         <div>
           <Link
             href="/financeiro/contas-bancarias"
@@ -61,7 +61,7 @@ export default async function EditarContaBancariaPage({
           >
             <ArrowLeft size={15} /> Voltar para contas
           </Link>
-          <h1 className="text-[28px] font-bold leading-tight tracking-tight text-ink">Editar conta bancária</h1>
+          <h1 className="text-2xl font-bold leading-tight tracking-tight text-ink">Editar conta bancária</h1>
           <p className="mt-1 text-sm text-ink-muted">
             Atualize os dados da conta sem perder o histórico de baixas e lançamentos vinculados.
           </p>
@@ -70,7 +70,7 @@ export default async function EditarContaBancariaPage({
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
-        <form action={editarContaBancaria} className="space-y-5 rounded-2xl border border-border/70 bg-surface p-5 shadow-sm">
+        <form action={editarContaBancaria} className="v08-form v08-card v08-marca space-y-4 rounded-xl border border-border/70 bg-surface p-4 shadow-sm sm:p-5">
           <input type="hidden" name="id" value={conta.id} />
           <CabecalhoSecao icon={Landmark} titulo="Dados da conta" />
 

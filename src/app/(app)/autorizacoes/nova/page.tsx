@@ -1,12 +1,13 @@
+import Link from "next/link";
+import { SecaoFormularioV08 } from "@/components/secao-formulario-v08";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
-import { CARD_CLASS, INPUT_CLASS, PRIMARY_BUTTON_CLASS } from "@/components/ui/styles";
+import { INPUT_CLASS, PRIMARY_BUTTON_CLASS } from "@/components/ui/styles";
 import { VoltarLink } from "@/components/voltar-link";
 import { CampoMoeda } from "@/components/campo-moeda";
 import { BotaoSubmit } from "@/components/botao-submit";
 import { REGIOES_ADMINISTRATIVAS_DF } from "@/lib/circunscricoes-df";
 import { CampoCPF } from "@/components/campo-cpf";
 import { criarAutorizacao } from "../actions";
-import { User, Home } from "lucide-react";
 
 export default function NovaAutorizacaoPage() {
   return (
@@ -17,12 +18,8 @@ export default function NovaAutorizacaoPage() {
           passar o celular/tablet pra assinarem na hora.</>} />
       </div>
 
-      <form action={criarAutorizacao} className={`${CARD_CLASS} v08-card v08-marca space-y-5 p-4 sm:p-6`}>
-        <div>
-          <p className="mb-4 flex items-center gap-2 border-b border-border pb-3 text-sm font-semibold text-ink">
-            <User size={14} strokeWidth={2} />
-            Proprietário(a)
-          </p>
+      <form action={criarAutorizacao} className="v08-form space-y-4">
+        <SecaoFormularioV08 titulo="Proprietário(a)" tom="marca">
           <div className="space-y-3">
             <label className="block text-sm font-medium text-ink"><span className="mb-1.5 block">Nome completo do proprietário</span><input id="vendedor_nome"
               name="vendedor_nome"
@@ -51,9 +48,9 @@ export default function NovaAutorizacaoPage() {
               /></label>
             </div>
           </div>
-        </div>
+        </SecaoFormularioV08>
 
-        <details className="group rounded-xl border border-border bg-background/50 p-4">
+        <details className="v08-card v08-ouro group rounded-xl border border-border bg-surface p-4 shadow-sm">
           <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand">
             + Adicionar cônjuge / segundo proprietário
           </summary>
@@ -85,12 +82,12 @@ export default function NovaAutorizacaoPage() {
             </div>
           </div>
         </details>
+        <label className="flex min-h-11 items-center gap-3 rounded-lg border border-border bg-background/50 p-3 text-sm text-ink">
+          <input type="checkbox" name="segundo_proprietario" className="h-4 w-4 shrink-0 accent-brand" />
+          O cônjuge/segundo proprietário também precisa assinar
+        </label>
 
-        <div>
-          <p className="mb-4 flex items-center gap-2 border-b border-border pb-3 text-sm font-semibold text-ink">
-            <Home size={14} strokeWidth={2} />
-            Imóvel
-          </p>
+        <SecaoFormularioV08 titulo="Dados do imóvel" tom="azul">
           <div className="space-y-3">
             <label className="block text-sm font-medium text-ink"><span className="mb-1.5 block">Endereço do imóvel</span><input id="imovel"
               name="imovel"
@@ -152,12 +149,11 @@ export default function NovaAutorizacaoPage() {
               <label className="block text-sm font-medium text-ink"><span className="mb-1.5 block">Condomínio mensal</span><CampoMoeda id="valor_condominio" name="valor_condominio" placeholder="Condomínio (R$)" className={`${INPUT_CLASS} min-h-11 text-base sm:text-sm`} /></label>
             </div>
           </div>
-        </div>
+        </SecaoFormularioV08>
 
-        <label className="flex min-h-11 items-center gap-3 rounded-lg border border-border bg-background/50 p-3 text-sm text-ink">
-          <input type="checkbox" name="segundo_proprietario" className="h-4 w-4 shrink-0 accent-brand" />
-          O cônjuge/segundo proprietário também precisa assinar
-        </label>
+        <SecaoFormularioV08 titulo="Condições da autorização" tom="verde">
+
+
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
@@ -206,9 +202,14 @@ export default function NovaAutorizacaoPage() {
           />
         </div>
 
-        <BotaoSubmit className={`${PRIMARY_BUTTON_CLASS} min-h-11 w-full`}>
+        </SecaoFormularioV08>
+
+        <div className="v08-form-actions flex flex-wrap items-center justify-between gap-2">
+          <Link href="/autorizacoes" className="inline-flex items-center rounded-lg border border-border px-4 text-sm font-medium text-ink-muted hover:bg-background">Voltar</Link>
+          <BotaoSubmit className={`${PRIMARY_BUTTON_CLASS} flex-1 sm:flex-none`}>
           Criar autorização
         </BotaoSubmit>
+        </div>
       </form>
     </div>
   );

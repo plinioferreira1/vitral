@@ -90,10 +90,10 @@ export default async function BaixarLancamentoFinanceiroPage({
   const quitado = lancamento.status === "pago";
 
   return (
-    <div className="financeiro-ui mx-auto w-full min-w-0 space-y-5 pb-24">
+    <div className="financeiro-ui mx-auto w-full min-w-0 space-y-4 pb-4">
       <NavegacaoLancamento id={id} tipo={lancamento.tipo} status={lancamento.status} />
       <Link href={retorno} className="inline-flex items-center gap-2 text-sm font-medium text-brand hover:underline"><ArrowLeft size={16} /> Voltar à lista</Link>
-      <CabecalhoPagina titulo={quitado ? `Histórico de ${acao}` : titulo} descricao={lancamento.descricao} />
+      <CabecalhoPagina destaque titulo={quitado ? `Histórico de ${acao}` : titulo} descricao={lancamento.descricao} />
       {lancamento.observacoes?.trim() && (
         <section aria-label="Observações cadastradas" className="rounded-xl border border-brand/20 bg-brand/5 px-4 py-3">
           <div className="flex items-center justify-between gap-2">
@@ -104,8 +104,8 @@ export default async function BaixarLancamentoFinanceiroPage({
         </section>
       )}
       {listaBaixas.length > 0 && (
-        <section id="pagamentos" className="rounded-2xl border border-border/70 bg-surface p-5 shadow-sm">
-          <div className="mb-3 flex items-center gap-2 border-b border-border pb-3">
+        <section id="pagamentos" className="v08-card v08-azul rounded-xl border border-border/70 bg-surface p-5 shadow-sm">
+          <div className="v08-form-heading mb-4 flex items-center gap-2 rounded-lg px-3 py-2.5">
             <Undo2 size={18} className="text-brand" />
             <h2 className="text-base font-bold text-ink">
               {lancamento.tipo === "receita" ? "Recebimentos registrados" : "Pagamentos registrados"}
@@ -161,7 +161,7 @@ export default async function BaixarLancamentoFinanceiroPage({
           </Link>
         </div>
       ) : (
-    <form action={registrarBaixa} className="space-y-5">
+    <form action={registrarBaixa} className="v08-form space-y-4">
       <input type="hidden" name="lancamento_id" value={lancamento.id} />
       <input type="hidden" name="return_to" value={retorno} />
 
@@ -169,8 +169,8 @@ export default async function BaixarLancamentoFinanceiroPage({
         <BotaoEnviar className={botaoConfirmarClasse} textoEnviando="Registrando…">Confirmar {acao}</BotaoEnviar>
       </div>
 
-      <section className="rounded-2xl border border-border/70 bg-surface p-5 shadow-sm">
-        <div className="mb-4 flex items-center gap-2 border-b border-border pb-3">
+      <section className="v08-card v08-marca rounded-xl border border-border/70 bg-surface p-4 shadow-sm sm:p-5">
+        <div className="v08-form-heading mb-4 flex items-center gap-2 rounded-lg px-3 py-2.5">
           <FileText size={18} className="text-brand" />
           <h2 className="text-base font-bold text-ink">Resumo do lançamento</h2>
         </div>
@@ -197,8 +197,8 @@ export default async function BaixarLancamentoFinanceiroPage({
         </div>
       </section>
 
-      <section className="rounded-2xl border border-border/70 bg-surface p-5 shadow-sm">
-        <div className="mb-4 flex items-center gap-2 border-b border-border pb-3">
+      <section className="v08-card v08-verde rounded-xl border border-border/70 bg-surface p-4 shadow-sm sm:p-5">
+        <div className="v08-form-heading mb-4 flex items-center gap-2 rounded-lg px-3 py-2.5">
           <Wallet size={18} className="text-brand" />
           <h2 className="text-base font-bold text-ink">Condição do {acao}</h2>
         </div>
@@ -271,8 +271,8 @@ export default async function BaixarLancamentoFinanceiroPage({
         )}
       </section>
 
-      <section className="rounded-2xl border border-border/70 bg-surface p-5 shadow-sm">
-        <div className="mb-4 flex items-center gap-2 border-b border-border pb-3">
+      <section className="v08-card v08-ouro rounded-xl border border-border/70 bg-surface p-4 shadow-sm sm:p-5">
+        <div className="v08-form-heading mb-4 flex items-center gap-2 rounded-lg px-3 py-2.5">
           <CheckCircle2 size={18} className="text-brand" />
           <h2 className="text-base font-bold text-ink">Observações</h2>
         </div>
@@ -288,8 +288,8 @@ export default async function BaixarLancamentoFinanceiroPage({
         </div>
       </section>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface/95 px-6 py-3 backdrop-blur">
-        <div className="mx-auto flex max-w-[1180px] justify-between gap-3">
+      <div className="v08-form-actions">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Link href={retorno} className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-ink-muted hover:bg-background">
             Voltar
           </Link>

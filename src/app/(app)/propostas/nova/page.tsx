@@ -1,19 +1,20 @@
+import Link from "next/link";
+import { SecaoFormularioV08 } from "@/components/secao-formulario-v08";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
-import { CARD_CLASS, INPUT_CLASS, PRIMARY_BUTTON_CLASS } from "@/components/ui/styles";
+import { INPUT_CLASS, PRIMARY_BUTTON_CLASS } from "@/components/ui/styles";
 import { VoltarLink } from "@/components/voltar-link";
 import { CampoMoeda } from "@/components/campo-moeda";
 import { CampoCPF } from "@/components/campo-cpf";
 import { CondicoesPagamento } from "@/components/condicoes-pagamento";
 import { BotaoSubmit } from "@/components/botao-submit";
 import { criarCartaProposta } from "../actions";
-import { User, ListChecks } from "lucide-react";
 
 const campoClasse = `${INPUT_CLASS} min-h-11 text-base sm:text-sm`;
 
 
 export default function NovaCartaPropostaPage() {
   return (
-    <div className="mx-auto w-full min-w-0 max-w-3xl space-y-4">
+    <div className="mx-auto w-full min-w-0 space-y-4">
       <div>
         <VoltarLink href="/propostas" label="Cartas Proposta" />
         <CabecalhoPagina destaque titulo="Nova carta proposta" descricao={<>
@@ -24,14 +25,10 @@ export default function NovaCartaPropostaPage() {
 
       <form
         action={criarCartaProposta}
-        className={`${CARD_CLASS} v08-card v08-marca space-y-5 p-4 sm:p-6`}
+        className="v08-form space-y-4"
       >
-        <div>
-          <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-muted">
-            <User size={14} strokeWidth={2} />
-            Proponente (comprador)
-          </p>
-          <div className="space-y-3">
+        <SecaoFormularioV08 titulo="Proponente (comprador)" tom="marca">
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <label className="block text-sm font-medium text-ink">Nome completo do proponente<input name="proponente_nome"
               required
               placeholder="Nome completo"
@@ -39,13 +36,13 @@ export default function NovaCartaPropostaPage() {
             /></label>
             <label className="block text-sm font-medium text-ink">CPF do proponente<CampoCPF name="proponente_cpf" className={campoClasse} /></label>
           </div>
-        </div>
+        </SecaoFormularioV08>
 
-        <details className="group">
-          <summary className="flex min-h-11 cursor-pointer items-center rounded-xl border border-border bg-background/50 p-4 text-sm font-medium text-brand">
+        <details className="v08-card v08-ouro group rounded-xl border border-border bg-surface p-4 shadow-sm">
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand">
             + Adicionar segundo proponente
           </summary>
-          <div className="mt-3 space-y-3">
+          <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <label className="block text-sm font-medium text-ink">Nome completo do segundo proponente<input name="segundo_proponente_nome"
               placeholder="Nome completo"
               className={campoClasse}
@@ -54,7 +51,9 @@ export default function NovaCartaPropostaPage() {
           </div>
         </details>
 
-        <div>
+        <SecaoFormularioV08 titulo="Imóvel e valor da proposta" tom="azul">
+        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="sm:col-span-2">
           <label htmlFor="imovel" className="mb-1 block text-xs font-medium text-ink-muted">
             Imóvel (referência da proposta)
           </label>
@@ -77,18 +76,18 @@ export default function NovaCartaPropostaPage() {
           <CampoMoeda id="valor_total" className={campoClasse} name="valor_total" placeholder="735.000,00" />
         </div>
 
-        <div>
-          <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-muted">
-            <ListChecks size={14} strokeWidth={2} />
-            Condições de pagamento
-          </p>
+        </div>
+        </SecaoFormularioV08>
+
+        <SecaoFormularioV08 titulo="Condições de pagamento" tom="verde">
           <p className="mb-2 text-[11px] text-ink-muted">
             Uma linha pra cada forma de pagamento (ex: entrada, FGTS, financiamento). Deixe em
             branco as que não usar.
           </p>
           <CondicoesPagamento />
-        </div>
+        </SecaoFormularioV08>
 
+        <SecaoFormularioV08 titulo="Validade e observações" tom="ouro">
         <div>
           <label htmlFor="prazo_dias_validade" className="mb-1 block text-xs font-medium text-ink-muted">
             Prazo de validade da proposta (dias úteis)
@@ -111,9 +110,13 @@ export default function NovaCartaPropostaPage() {
           />
         </div>
 
-        <BotaoSubmit className={`${PRIMARY_BUTTON_CLASS} min-h-11 w-full`}>
+        </SecaoFormularioV08>
+        <div className="v08-form-actions flex flex-wrap items-center justify-between gap-2">
+          <Link href="/propostas" className="inline-flex items-center rounded-lg border border-border px-4 text-sm font-medium text-ink-muted hover:bg-background">Voltar</Link>
+          <BotaoSubmit className={`${PRIMARY_BUTTON_CLASS} flex-1 sm:flex-none`}>
           Criar proposta
         </BotaoSubmit>
+        </div>
       </form>
     </div>
   );

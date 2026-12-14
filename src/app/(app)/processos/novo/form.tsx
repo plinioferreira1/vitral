@@ -1,5 +1,7 @@
 "use client";
 
+import { SecaoFormularioV08 } from "@/components/secao-formulario-v08";
+
 
 import { agruparFontes, type FonteAgrupada } from "@/lib/vendas/fontes-leads";
 import { SeletorCorretor } from "@/components/seletor-corretor";
@@ -70,7 +72,7 @@ export function NovoProcessoForm({
   };
 
   return (
-    <form action={criarProcesso} className="space-y-5">
+    <form action={criarProcesso} className="v08-form space-y-4">
       <input type="hidden" name="categoria" value={modeloSelecionado?.categoria ?? "venda"} />
       {!ehFinanciamento &&
         Array.from(etapasSelecionadas).map((id) => (
@@ -81,9 +83,8 @@ export function NovoProcessoForm({
       <Datalist id="lista-imoveis" options={imoveis.map((i) => i.endereco)} />
       <Datalist id="lista-corretores" options={corretores.map((c) => c.nome)} />
 
-      <section className="space-y-4 rounded-xl border border-border/60 bg-surface p-4 shadow-sm sm:p-5">
-        <h2 className="text-sm font-semibold text-ink">Modelo e identificação</h2>
-      <div>
+      <SecaoFormularioV08 titulo="Modelo e identificação" tom="marca">
+      <div className="grid items-start gap-3 sm:grid-cols-2"><div>
         <label htmlFor="novo-modelo" className="mb-1 block text-xs font-medium text-ink-muted">Modelo</label>
         <select
           id="novo-modelo" name="modelo_processo_id"
@@ -110,9 +111,9 @@ export function NovoProcessoForm({
         {ehFinanciamento ? "Proposta/contrato" : "Código SAN"}
         <input key={ehFinanciamento ? "proposta" : "san"} name={ehFinanciamento ? "numero_proposta_contrato" : "codigo_san"} maxLength={120} placeholder="Informe o número, se já estiver disponível" className={`mt-1 ${INPUT_CLASS}`} />
       </label>
-      </section>
-      <section className="space-y-4 rounded-xl border border-border/60 bg-surface p-4 shadow-sm sm:p-5">
-        <h2 className="text-sm font-semibold text-ink">Dados do processo</h2>
+      </div>
+      </SecaoFormularioV08>
+      <SecaoFormularioV08 titulo="Dados do processo" tom="azul">
       <div className="grid gap-4 sm:grid-cols-2">
         <CampoTexto
           label={ehFinanciamento ? "Cliente" : "Comprador"}
@@ -216,9 +217,8 @@ export function NovoProcessoForm({
         )}
       </div>
 
-      </section>
-      <section className="space-y-4 rounded-xl border border-border/60 bg-surface p-4 shadow-sm sm:p-5">
-        <h2 className="text-sm font-semibold text-ink">Prazos e etapas</h2>
+      </SecaoFormularioV08>
+      <SecaoFormularioV08 titulo="Prazos e etapas" tom="ouro">
       <div>
         <label htmlFor="novo-data-base" className="mb-1 block text-xs font-medium text-ink-muted">
           Data base (ex: data do contrato)
@@ -292,8 +292,8 @@ export function NovoProcessoForm({
         )
       )}
 
-      </section>
-      <div className="flex justify-end border-t border-border pt-4">
+      </SecaoFormularioV08>
+      <div className="v08-form-actions flex justify-end">
       <BotaoSubmit className="w-full rounded-lg bg-brand px-5 py-3 text-sm font-semibold text-white hover:opacity-90 sm:w-auto">
         Criar processo
       </BotaoSubmit>
