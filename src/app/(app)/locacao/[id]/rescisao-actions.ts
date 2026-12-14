@@ -2,11 +2,12 @@
 
 import { exigirUsuario } from "@/lib/usuario-atual";
 
-import { checar } from "@/lib/aviso";
+import { avisar, checar } from "@/lib/aviso";
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { hojeISO } from "@/lib/data-br";
+import { planejarMovimentoRescisao } from "@/lib/locacao-fluxos-v08";
 
 // ---------------------------------------------------------
 // Template fixo do processo de rescisão (baseado no organograma
@@ -228,4 +229,34 @@ export async function reabrirEtapaRescisao(formData: FormData) {
 
   revalidatePath(`/locacao/${contratoId}`);
   revalidatePath("/locacao");
+}
+
+/** Movimento confirmado no Kanban; não altera itens de checklist nem encerra contratos. */
+export async function moverRescisao(form: FormData): Promise<{ ok: boolean; mensagem: string }> {
+  const sessao = await exigirUsuario();
+  const falha = (mensagem: string) => ({ok:false, mensagem});
+  if (!sessao) return falha("Sessão inválida.");
+  const db = await createClient();
+  const [{data:categoria},{data:edita}] = await Promise.all([
+    db.rpc("usuario_tem_categoria",{p_categoria:"locacao"}), db.rpc("usuario_pode_editar")
+  ]);
+  if (!categoria || !edita) return falha("Você não tem permissão para editar a locação.");
+  const id = String(form.get("rescisao_id") ?? "");
+  const destino = String(form.get("destino") ?? "");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return falha("Rescisão inválida.");
+  const {data:r,error:erroR} = await db.from("rescisoes_locacao").select("id,contrato_id").eq("id",id).eq("tenant_id",sessao.tenantId).eq("status","em_andamento").single();
+  if (erroR || !r) return falha("Rescisão não encontrada ou já encerrada.");
+  const {data:etapas,error} = await db.from("rescisao_etapas").select("id,nome,ordem,status,data_prevista").eq("rescisao_id",r.id);
+  if (error || !etapas) return falha("Não foi possível conferir as etapas.");
+  const plano = planejarMovimentoRescisao(etapas,destino);
+  if (!plano || plano.assinatura !== form.get("assinatura")) return falha("As etapas mudaram ou o destino não está disponível. Atualize a página e tente novamente.");
+  const anterior = plano.status === "concluida" ? "pendente" : "concluida";
+  const op = await db.from("rescisao_etapas").update({status:plano.status,data_realizada:plano.status==="concluida"?hojeISO():null}).eq("rescisao_id",r.id).eq("status",anterior).in("id",plano.alterar.map(e=>e.id)).select("id");
+  if (!(await checar(Promise.resolve(op),"mover rescisão"))) return falha("Não foi possível mover a rescisão.");
+  revalidatePath("/locacao");
+  revalidatePath(`/locacao/${r.contrato_id}`);
+  revalidatePath("/");
+  if (op.data?.length !== plano.alterar.length) return falha("As etapas mudaram durante a gravação. Atualize a página para conferir.");
+  await avisar("sucesso","Rescisão movimentada. Os checklists foram preservados.");
+  return {ok:true,mensagem:"Rescisão movimentada."};
 }
