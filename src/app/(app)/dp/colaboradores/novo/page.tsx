@@ -21,7 +21,7 @@ export default async function NovoColaboradorPage() {
         <VoltarLink href="/dp/colaboradores" label="Colaboradores" />
         <h1 className="text-[26px] font-bold leading-tight tracking-tight text-ink">Novo colaborador</h1>
       </div>
-      <div className={`${CARD_CLASS} p-4 sm:p-6`}>
+      <div className={`${CARD_CLASS} v08-card v08-marca min-w-0 p-4 sm:p-6`}>
         <FormColaborador c={null} config={acesso.config} colaboradores={colaboradores ?? []} usuarios={(usuarios ?? []).map((u) => ({ ...u, ocupado: ocupados.has(u.id) }))} hoje={localDe(new Date().toISOString()).data} />
       </div>
     </div>

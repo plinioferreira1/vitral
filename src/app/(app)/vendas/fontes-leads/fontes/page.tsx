@@ -25,10 +25,10 @@ export default async function GerenciarFontesPage() {
       { href: "/vendas/fontes-leads/fontes", label: "Gerenciar fontes" },
     ]} />
     <Link href="/vendas/fontes-leads" className={SECONDARY_BUTTON_CLASS}>Voltar à planilha</Link>
-    <section className={`${CARD_CLASS} space-y-3 p-4 sm:p-6`}>
+    <section className={`${CARD_CLASS} v08-card v08-marca min-w-0 space-y-3 p-4 sm:p-6`}>
       <h2 className="font-semibold text-ink">Nova fonte</h2>
       <p className="text-sm text-ink-muted">Cadastre apenas a origem real do cliente; não precisa repetir o nome da categoria.</p>
-      <form action={adicionarFonteLead} className="grid gap-3 sm:grid-cols-[1fr_220px_auto] sm:items-end">
+      <form action={adicionarFonteLead} className="v08-form grid gap-3 sm:grid-cols-[1fr_220px_auto] sm:items-end">
         <label className="block text-xs font-medium text-ink-muted">Nome
           <input type="text" name="nome" required minLength={2} maxLength={100} placeholder="Ex.: Google Ads"
             className={`${INPUT_CLASS} mt-1`} />
@@ -45,7 +45,7 @@ export default async function GerenciarFontesPage() {
       {CATEGORIAS_FONTES.map(categoria => {
         const padrao = FONTES_PADRAO.filter(f => f.categoria === categoria.id);
         const proprias = ativas.filter(f => f.categoria === categoria.id);
-        return <section key={categoria.id} className={`${CARD_CLASS} p-4 sm:p-5`}>
+        return <section key={categoria.id} className={`${CARD_CLASS} v08-card v08-azul min-w-0 p-4 sm:p-5`}>
           <div className="mb-3 flex items-baseline justify-between gap-2">
             <h2 className="font-semibold text-ink">{categoria.titulo}</h2>
             <span className="text-xs tabular-nums text-ink-muted">{padrao.length + proprias.length} fontes</span>
@@ -58,7 +58,7 @@ export default async function GerenciarFontesPage() {
             {proprias.map(f => <div key={f.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
               <span className="min-w-0 break-words font-medium text-ink">{f.nome}</span>
               <div className="flex items-center gap-2">
-                <form action={atualizarCategoriaFonte} className="flex items-center gap-1">
+                <form action={atualizarCategoriaFonte} className="v08-form flex items-center gap-1">
                   <input type="hidden" name="id" value={f.id}/>
                   <select name="categoria" defaultValue={f.categoria} aria-label={`Categoria de ${f.nome}`}
                     className="max-w-32 rounded-md border border-border bg-surface p-1.5 text-xs text-ink">

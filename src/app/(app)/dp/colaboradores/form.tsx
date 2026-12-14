@@ -11,7 +11,7 @@ export function FormColaborador({ c, config, colaboradores, usuarios, hoje }: { 
   const jornada = c ? jornadaDe(c, config) : config.jornada;
   const opcoes = (lista: string[], atual: string | null | undefined) => [...new Set([...(atual ? [atual] : []), ...lista])];
   return (
-    <form action={salvarColaborador} className="space-y-6">
+    <form action={salvarColaborador} className="v08-form space-y-6">
       {c && <input type="hidden" name="id" value={c.id} />}
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

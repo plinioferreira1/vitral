@@ -41,7 +41,7 @@ export default async function TransferenciasPage() {
           Não conta como receita nem despesa — só tira de uma conta e põe na outra.
          </>} />
 
-      <form action={criarTransferencia} className="space-y-4 rounded-2xl border border-border/70 bg-surface p-5 shadow-sm">
+      <form action={criarTransferencia} className="v08-form v08-card v08-marca min-w-0 space-y-4 rounded-2xl border border-border/70 bg-surface p-5 shadow-sm">
         <CabecalhoSecao icon={ArrowRightLeft} titulo="Nova transferência" descricao="O saldo das duas contas é atualizado na hora." />
         <div className="grid gap-3 lg:grid-cols-[1fr_auto_1fr] lg:items-end">
           <div>
@@ -72,7 +72,7 @@ export default async function TransferenciasPage() {
             </select>
           </div>
         </div>
-        <div className="grid gap-3 sm:grid-cols-[180px_170px_1fr]">
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,180px)_minmax(0,170px)_minmax(0,1fr)]">
           <div>
             <label className="mb-1 block text-xs font-medium text-ink-muted">Valor *</label>
             <CampoMoeda name="valor" required className={campoClasse} placeholder="0,00" />
@@ -91,7 +91,7 @@ export default async function TransferenciasPage() {
         </BotaoEnviar>
       </form>
 
-      <div className="rounded-2xl border border-border/70 bg-surface shadow-sm">
+      <div className="v08-card v08-azul min-w-0 rounded-2xl border border-border/70 bg-surface shadow-sm">
         <div className="border-b border-border p-4">
           <CabecalhoSecao icon={ArrowRightLeft} titulo="Transferências registradas" descricao="As mais recentes primeiro." />
         </div>
@@ -112,7 +112,7 @@ export default async function TransferenciasPage() {
                   <p className="min-w-0 break-words font-semibold text-ink">{nomeConta.get(t.conta_destino_id)??"—"}</p>
                 </div>
                 {t.descricao&&<p className="break-words text-xs text-ink-muted">{t.descricao}</p>}
-                <form action={apagarTransferencia} className="flex justify-end border-t border-border/70 pt-2">
+                <form action={apagarTransferencia} className="v08-form flex justify-end border-t border-border/70 pt-2">
                   <input type="hidden" name="id" value={t.id}/>
                   <BotaoComConfirmacao mensagem="Excluir esta transferência? O saldo das duas contas volta ao que era antes."
                     className="min-h-11 rounded-lg border border-rose-200 px-4 text-xs font-semibold text-rose-700 hover:bg-rose-50">

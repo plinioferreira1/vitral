@@ -71,7 +71,7 @@ export function PlanilhaFontes({ linhas, ano, fontes }: { linhas: LinhaVenda[]; 
     const texto = [l.imovel, l.san, l.mes].join(" ").toLocaleLowerCase("pt-BR");
     return texto.includes(busca.toLocaleLowerCase("pt-BR"));
   }), [linhas, busca, estado, canal]);
-  return <section className="overflow-hidden rounded-xl border border-border bg-surface">
+  return <section className="v08-card v08-azul min-w-0 overflow-hidden rounded-xl border border-border bg-surface">
     <div className="flex flex-wrap items-center gap-3 border-b border-border p-4">
       <input aria-label="Pesquisar imóvel" value={busca} onChange={e => setBusca(e.target.value)}
         placeholder="Buscar imóvel ou código SAN" className="min-w-52 flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm" />

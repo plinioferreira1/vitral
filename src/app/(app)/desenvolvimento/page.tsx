@@ -35,9 +35,9 @@ export default async function DesenvolvimentoPage({searchParams}:{searchParams:P
     <p className="mt-1 text-xs text-ink-muted">{label}</p>
    </Link>)}
   </div>
-  <details className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
+  <details className="v08-card v08-marca min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-sm">
    <summary className="cursor-pointer font-semibold text-ink">+ Cadastrar melhoria</summary>
-   <form action={criarMelhoria} className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+   <form action={criarMelhoria} className="v08-form mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
     <label className="text-sm font-medium">Título *<input name="titulo" required minLength={4} maxLength={180} placeholder="Ex.: Central de E-mails da Locação" className={"mt-1 "+campo}/></label>
     <label className="text-sm font-medium">Módulo *<select name="modulo" className={"mt-1 "+campo}>{modulos.map(m=><option key={m}>{m}</option>)}</select></label>
     <label className="text-sm font-medium">Prioridade<select name="prioridade" className={"mt-1 "+campo}>{PRIORIDADES.map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label>
@@ -50,12 +50,12 @@ export default async function DesenvolvimentoPage({searchParams}:{searchParams:P
   <section className="space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold text-ink">{filtro==="todos"?"Todas as melhorias":STATUS[filtro]} · {visiveis.length}</h2><Link href="/desenvolvimento" className="text-sm text-brand underline">Ver todas</Link></div>
     {!visiveis.length?<div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-ink-muted">Nenhuma melhoria nesta etapa. Cadastre a primeira acima.</div>:
-    <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">{visiveis.map(item=><article key={item.id} className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
+    <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">{visiveis.map(item=><article key={item.id} className="v08-card v08-azul min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0"><p className="text-xs text-ink-muted">{item.modulo}</p><h3 className="mt-1 font-semibold text-ink">{item.titulo}</h3></div><span className={"rounded-full px-2.5 py-1 text-xs font-semibold "+(item.prioridade==="critica"?"bg-rose-100 text-rose-800":item.prioridade==="alta"?"bg-amber-100 text-amber-900":"bg-background text-ink-muted")}>{PRIORIDADE[item.prioridade]||item.prioridade}</span></div>
       {item.descricao&&<p className="mt-2 text-sm text-ink-muted">{item.descricao}</p>}
       <div className="mt-3 flex flex-wrap gap-2 text-xs text-ink-muted"><span className="rounded-full bg-background px-2 py-1">{STATUS[item.situacao]||item.situacao}</span><span className="rounded-full bg-background px-2 py-1">{equipeAtiva.find(u=>u.id===item.responsavel_id)?.nome||"Sem responsável"}</span>{item.prazo&&<span className="rounded-full bg-background px-2 py-1">Prazo: {item.prazo.split("-").reverse().join("/")}</span>}</div>
       <details className="mt-3 border-t border-border pt-3"><summary className="cursor-pointer text-sm font-medium text-brand">Editar e registrar andamento</summary>
-       <form action={atualizarMelhoria} className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+       <form action={atualizarMelhoria} className="v08-form mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <input type="hidden" name="id" value={item.id}/>
         <label className="text-xs">Título<input name="titulo" required defaultValue={item.titulo} minLength={4} maxLength={180} className={"mt-1 "+campo}/></label>
         <label className="text-xs">Módulo<select name="modulo" defaultValue={item.modulo} className={"mt-1 "+campo}>{[...new Set([...modulos,item.modulo])].map(m=><option key={m}>{m}</option>)}</select></label>

@@ -92,9 +92,9 @@ function Modal({
       onClick={(e) => {
         if (e.target === e.currentTarget) fechar();
       }}
-      className="m-auto max-h-[calc(100dvh-1rem)] w-[min(96vw,680px)] overflow-hidden rounded-2xl border border-border bg-surface p-0 shadow-2xl backdrop:bg-black/45"
+      className="m-auto max-h-[calc(100dvh-1rem)] w-[min(96vw,680px)] overflow-hidden v08-card v08-marca rounded-xl border border-border bg-surface p-0 shadow-2xl backdrop:bg-black/45"
     >
-      <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
+      <div className="v08-form-heading flex items-center justify-between gap-3 px-5 py-4 sm:px-6">
         <h2 id={id} className="text-lg font-semibold text-ink">
           {titulo}
         </h2>
@@ -102,7 +102,7 @@ function Modal({
           type="button"
           aria-label="Fechar janela"
           onClick={fechar}
-          className="rounded-lg p-2 text-ink-muted hover:bg-background"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-background"
         >
           <X size={20} />
         </button>
@@ -314,7 +314,7 @@ export function UsuariosAcessos({
         </button>
       </header>
       <div
-        className={`${CARD_CLASS} grid grid-cols-2 divide-border sm:grid-cols-4`}
+        className="grid grid-cols-2 gap-3 sm:grid-cols-4"
       >
         {[
           ["Usuários ativos", membros.filter((p) => p.ativo).length],
@@ -333,7 +333,7 @@ export function UsuariosAcessos({
             membros.filter((p) => !fichas.has(p.id)).length,
           ],
         ].map(([label, n]) => (
-          <div key={label} className="px-4 py-4 sm:px-5">
+          <div key={label} className={`${CARD_CLASS} v08-card ${label === "Usuários ativos" ? "v08-verde" : label === "Convites pendentes" ? "v08-ouro" : label === "Acessos administrativos" ? "v08-azul" : "v08-marca"} min-w-0 px-4 py-4 sm:px-5`}>
             <p className="text-xs text-ink-muted">{label}</p>
             <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">
               {n}
@@ -342,7 +342,7 @@ export function UsuariosAcessos({
         ))}
       </div>
       <section
-        className={`${CARD_CLASS} pb-3`}
+        className={`${CARD_CLASS} v08-card v08-marca min-w-0 pb-3`}
         aria-label="Usuários e convites"
       >
         <div

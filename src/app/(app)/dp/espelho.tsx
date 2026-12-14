@@ -11,7 +11,7 @@ const corSaldo = (n: number) => (n > 0 ? "text-sky-700" : n < 0 ? "text-rose-700
 export function Espelho({ dias, hoje }: { dias: Dia[]; hoje: string }) {
   return (
     <>
-      <div className={`${CARD_CLASS} hidden overflow-x-auto md:block`}>
+      <div className={`${CARD_CLASS} v08-card v08-azul min-w-0 hidden overflow-x-auto md:block`}>
         <table className="w-full text-left text-sm">
           <thead className="border-b border-border text-xs uppercase tracking-wide text-ink-muted">
             <tr>

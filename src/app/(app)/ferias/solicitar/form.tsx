@@ -43,11 +43,11 @@ export function FormSolicitar({
   const podeDecimo = adiantamento13Aplicavel(regime, inicio);
 
   return (
-    <form action={solicitarFerias} className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+    <form action={solicitarFerias} className="v08-form grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(280px,340px)]">
       <input type="hidden" name="tipo" value={origem ? "alteracao" : "ferias"} />
       {origem && <input type="hidden" name="origem_id" value={origem.id} />}
 
-      <div className={`${CARD_CLASS} space-y-4 p-4 sm:p-6`}>
+      <div className={`${CARD_CLASS} v08-card v08-marca min-w-0 space-y-4 p-4 sm:p-6`}>
         {origem && <p className="rounded-lg bg-background px-3 py-2 text-xs text-ink-muted">Você está pedindo para alterar as férias já aprovadas de {origem.resumo}. Elas só mudam se o gestor aprovar.</p>}
         <label className="block">
           <span className={ROTULO}>Período aquisitivo</span>
@@ -100,7 +100,7 @@ export function FormSolicitar({
         </label>
       </div>
 
-      <aside className={`${CARD_CLASS} h-fit space-y-4 p-4 sm:p-5 lg:sticky lg:top-6`}>
+      <aside className={`${CARD_CLASS} v08-card v08-ouro min-w-0 h-fit space-y-4 p-4 sm:p-5 xl:sticky xl:top-6`}>
         <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">Antes de enviar</p>
         <dl className="space-y-2 text-sm">
           <div className="flex justify-between gap-3">

@@ -284,3 +284,15 @@ body {
 @media print {
   .v08-form-actions { position: static; box-shadow: none; }
 }
+
+/* Categorias: sem a largura mínima das tabelas financeiras extensas.
+   As três colunas cabem no celular e as ações mantêm o menu visível. */
+.financeiro-ui .v08-categorias-table { min-width: 0; }
+.v08-categorias-table :is(th, td) { overflow-wrap: anywhere; }
+.v08-categorias-table th:last-child { width: 6.5rem; }
+@media (max-width: 767px) {
+  .v08-categorias-table :is(th, td) { padding-inline: .5rem; }
+  .v08-categorias-table th:last-child { width: 6.5rem; }
+  .v08-categorias-table td:last-child > div { flex-wrap: wrap; gap: .25rem; }
+  .v08-categorias-table td:last-child :is(summary, button) { min-height: 44px; min-width: 44px; }
+}

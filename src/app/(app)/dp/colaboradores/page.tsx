@@ -52,7 +52,7 @@ export default async function ColaboradoresPage({ searchParams }: { searchParams
         </p>
       )}
 
-      <form method="get" className={`${CARD_CLASS} grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto] lg:items-end`}>
+      <form method="get" className={`${CARD_CLASS} v08-card v08-marca min-w-0 grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_auto] xl:items-end`}>
         <label className="block sm:col-span-2 lg:col-span-1">
           <span className={ROTULO}>Buscar</span>
           <span className="relative block">
@@ -98,7 +98,7 @@ export default async function ColaboradoresPage({ searchParams }: { searchParams
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {lista.map((c) => (
             <li key={c.id}>
-              <Link href={`/dp/colaboradores/${c.id}`} className={`${CARD_CLASS} flex h-full items-start gap-3 p-4 transition hover:border-brand/40`}>
+              <Link href={`/dp/colaboradores/${c.id}`} className={`${CARD_CLASS} v08-card v08-azul min-w-0 flex h-full items-start gap-3 p-4 transition hover:border-brand/40`}>
                 <Avatar c={c} tamanho={44} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold text-ink">{c.nome}</span>

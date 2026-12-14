@@ -109,7 +109,7 @@ export default async function PontoPage({ searchParams }: { searchParams: Promis
         <>
           {/* registrar: pensado para o celular */}
           {proprio && (
-            <section className={`${CARD_CLASS} overflow-hidden`}>
+            <section className={`${CARD_CLASS} v08-card v08-marca min-w-0 overflow-hidden`}>
               <div className="bg-brand px-5 py-5 text-white">
                 <p className="text-xs font-medium uppercase tracking-wide opacity-80">{dataBR(hoje)} · agora {hhmm(agora.minutos)}</p>
                 <p className="mt-1 text-lg font-semibold">
@@ -146,7 +146,7 @@ export default async function PontoPage({ searchParams }: { searchParams: Promis
               [`Saldo de ${MESES[m - 1].toLowerCase()}`, duracao(resumoMes.saldo, true), `${resumoMes.faltas} falta(s) · ${resumoMes.incompletos} dia(s) incompleto(s)`],
               acesso.config.bancoHorasAtivo ? ["Banco de horas", duracao(banco, true), alvo.ponto_inicio ? `desde ${dataBR(alvo.ponto_inicio)}` : ""] : ["Horas extras no mês", duracao(resumoMes.extras), "banco de horas desligado"],
             ].map(([rotulo, valor, detalhe]) => (
-              <div key={rotulo} className={`${CARD_CLASS} px-4 py-3`}>
+              <div key={rotulo} className={`${CARD_CLASS} v08-card v08-azul min-w-0 px-4 py-3`}>
                 <p className="text-[11px] font-medium uppercase tracking-wide text-ink-muted">{rotulo}</p>
                 <p className="num mt-1 text-xl font-semibold text-ink">{valor}</p>
                 {detalhe && <p className="text-[11px] text-ink-muted">{detalhe}</p>}
@@ -176,10 +176,10 @@ export default async function PontoPage({ searchParams }: { searchParams: Promis
           </section>
 
           {(proprio || decide) && (
-            <section className={`${CARD_CLASS} p-4 sm:p-5`}>
+            <section className={`${CARD_CLASS} v08-card v08-ouro min-w-0 p-4 sm:p-5`}>
               <details open={resumoMes.incompletos > 0 && proprio}>
                 <summary className="cursor-pointer text-sm font-semibold text-brand">{decide ? "Corrigir um registro (vale na hora, com registro no histórico)" : "Pedir correção de ponto"}</summary>
-                <form action={solicitarCorrecao} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <form action={solicitarCorrecao} className="v08-form mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   <input type="hidden" name="colaborador_id" value={alvo.id} />
                   <label className="block">
                     <span className={ROTULO}>Data</span>
@@ -237,10 +237,10 @@ export default async function PontoPage({ searchParams }: { searchParams: Promis
           )}
 
           {acesso.perms.administrador && !proprio && acesso.config.bancoHorasAtivo && (
-            <section className={`${CARD_CLASS} p-4 sm:p-5`}>
+            <section className={`${CARD_CLASS} v08-card v08-azul min-w-0 p-4 sm:p-5`}>
               <details>
                 <summary className="cursor-pointer text-sm font-semibold text-ink-muted">Ajuste manual do banco de horas</summary>
-                <form action={lancarAjusteBanco} className="mt-4 grid gap-3 sm:grid-cols-[140px_1fr_auto] sm:items-end">
+                <form action={lancarAjusteBanco} className="v08-form mt-4 grid gap-3 sm:grid-cols-[140px_1fr_auto] sm:items-end">
                   <input type="hidden" name="colaborador_id" value={alvo.id} />
                   <label className="block">
                     <span className={ROTULO}>Horas (ex.: 2:30 ou -1:00)</span>
@@ -292,14 +292,14 @@ export default async function PontoPage({ searchParams }: { searchParams: Promis
                       )}
                     </p>
                     <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
-                      <form action={decidirCorrecao} className="w-full sm:w-auto">
+                      <form action={decidirCorrecao} className="v08-form w-full sm:w-auto">
                         <input type="hidden" name="id" value={c.id} />
                         <input type="hidden" name="decisao" value="aprovar" />
                         <BotaoEnviar className="min-h-11 w-full rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:opacity-90 sm:w-auto" textoEnviando="Aprovando…">
                           Aprovar
                         </BotaoEnviar>
                       </form>
-                      <form action={decidirCorrecao} className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-1 sm:flex-row sm:flex-wrap sm:items-end">
+                      <form action={decidirCorrecao} className="v08-form flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-1 sm:flex-row sm:flex-wrap sm:items-end">
                         <input type="hidden" name="id" value={c.id} />
                         <input type="hidden" name="decisao" value="recusar" />
                         <input name="motivo" required placeholder="Motivo da recusa" className={`${INPUT_CLASS} min-w-0 flex-1`} />

@@ -79,12 +79,12 @@ export default async function FontesLeadsPage({ searchParams }: {
     <Link className="text-brand hover:underline" href="/vendas/fontes-leads/fontes">Gerenciar fontes</Link>
    </div>
   </div>
-  <div className="grid grid-cols-3 gap-2 sm:gap-3">
+  <div className="grid gap-3 sm:grid-cols-3">
    {[
     ["Vendas assinadas", linhas.length],
     ["Processos concluídos", concluidas],
     ["Origens preenchidas", classificadas],
-   ].map(([rotulo, valor]) => <div key={rotulo} className="rounded-xl border border-border bg-surface p-3 sm:p-5">
+   ].map(([rotulo, valor]) => <div key={rotulo} className={`v08-card ${rotulo === "Processos concluídos" ? "v08-verde" : rotulo === "Origens preenchidas" ? "v08-azul" : "v08-marca"} min-w-0 rounded-xl border border-border bg-surface p-3 shadow-sm sm:p-5`}>
      <p className="text-xs text-ink-muted sm:text-sm">{rotulo}</p>
      <p className="mt-1 text-2xl font-semibold tabular-nums text-ink sm:text-3xl">{valor}</p>
    </div>)}

@@ -29,7 +29,7 @@ export default async function DocumentosPDFPage(){
       Os arquivos ficam em armazenamento privado. Esta etapa não efetua baixas e não cria despesas automaticamente.
     </div>
     <EntradaPDF contas={contas} cartoes={cartoes}/>
-    <section className="rounded-xl border border-border bg-surface">
+    <section className="v08-card v08-azul min-w-0 rounded-xl border border-border bg-surface">
       <div className="border-b border-border p-4 sm:p-5"><h2 className="font-semibold">PDFs recebidos para conferência</h2>
         <p className="mt-1 text-xs text-ink-muted">Documentos enviados pela equipe. A prévia não altera o saldo até ser conciliada.</p></div>
       {docs.length===0?<p className="p-5 text-sm text-ink-muted">Nenhum PDF importado nesta área.</p>:

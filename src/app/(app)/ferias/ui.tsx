@@ -28,9 +28,9 @@ export function NavFerias({ acesso, atual, pendentes = 0 }: { acesso: AcessoFeri
   if (acesso.administrador) abas.push(["cadastro", "Colaboradores", "/dp/colaboradores"]);
   if (abas.length === 1) return null;
   return (
-    <nav className="-mx-1 flex gap-1 overflow-x-auto border-b border-border px-1">
+    <nav aria-label="Seções de férias" className="flex min-w-0 gap-1 overflow-x-auto border-b border-border px-1">
       {abas.map(([id, rotulo, href]) => (
-        <Link key={id} href={href} className={`whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium ${atual === id ? "border-brand text-brand" : "border-transparent text-ink-muted hover:text-ink"}`}>
+        <Link key={id} href={href} className={`flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium ${atual === id ? "border-brand text-brand" : "border-transparent text-ink-muted hover:text-ink"}`}>
           {rotulo}
           {id === "equipe" && pendentes > 0 && <span className="num ml-1.5 rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-semibold text-white">{pendentes}</span>}
         </Link>

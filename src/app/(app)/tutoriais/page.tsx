@@ -48,7 +48,7 @@ export default async function TutoriaisPage() {
 
       <form
         action={adicionarTutorial}
-        className="space-y-3 rounded-2xl border border-border/70 bg-surface p-4 shadow-sm"
+        className="v08-card v08-marca min-w-0 space-y-3 rounded-2xl border border-border/70 bg-surface p-4 shadow-sm"
       >
         <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
           Novo tutorial
@@ -110,7 +110,7 @@ export default async function TutoriaisPage() {
         </p>
       ) : (
         categorias.map((categoria) => (
-          <div key={categoria} className="rounded-2xl border border-border/70 bg-surface shadow-sm">
+          <div key={categoria} className="v08-card v08-azul min-w-0 rounded-2xl border border-border/70 bg-surface shadow-sm">
             <p className="border-b border-border px-4 py-3 text-sm font-semibold text-ink">
               {categoria}
             </p>

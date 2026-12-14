@@ -53,7 +53,7 @@ export default async function DemonstrativoColaboradores({
         <CabecalhoPagina titulo="Demonstrativo de ganhos" descricao="Pagamentos realizados a colaboradores e corretores, detalhados por origem e período." />
         <div className="flex gap-2"><Link href="/financeiro/relatorios" className="rounded-md border border-border px-4 py-2 text-sm">Voltar</Link><ImprimirRelatorio /></div>
       </div>
-      <form method="get" className="print:hidden flex flex-wrap items-end gap-3 rounded-2xl border border-border bg-surface p-4">
+      <form method="get" className="v08-card v08-marca min-w-0 print:hidden flex flex-wrap items-end gap-3 rounded-2xl border border-border bg-surface p-4">
         <label className="text-xs text-ink-muted">Colaborador<select name="pessoa" defaultValue={sp.pessoa ?? ""} className={"mt-1 block " + INPUT_CLASS}><option value="">Todos</option>{(pessoas ?? []).map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}</select></label>
         <label className="text-xs text-ink-muted">Início<input type="date" name="inicio" defaultValue={inicio} className={"mt-1 block " + INPUT_CLASS} /></label>
         <label className="text-xs text-ink-muted">Fim<input type="date" name="fim" defaultValue={fim} className={"mt-1 block " + INPUT_CLASS} /></label>

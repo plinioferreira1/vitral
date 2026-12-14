@@ -50,7 +50,7 @@ export default async function DocumentosPage({ searchParams }: { searchParams: P
           <FormDocumento config={acesso.config} colaboradores={(colaboradores ?? []).filter((c) => c.status !== "desligado")} colaboradorId={sp.colaborador} />
         </Cartao>
       )}
-      <form method="get" className={`${CARD_CLASS} grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto] lg:items-end`}>
+      <form method="get" className={`${CARD_CLASS} v08-card v08-azul min-w-0 grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))_auto] xl:items-end`}>
         <label className="block">
           <span className={ROTULO}>Buscar</span>
           <span className="relative block">

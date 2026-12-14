@@ -13,7 +13,7 @@ import { NavFerias, ROTULO_TIPO, SeloSituacao } from "./ui";
 function Cartao({ s, hoje }: { s: Solicitacao; hoje: string }) {
   const sit = situacao(s, hoje);
   return (
-    <Link href={`/ferias/${s.id}`} className={`${CARD_CLASS} flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition hover:border-brand/40`}>
+    <Link href={`/ferias/${s.id}`} className={`${CARD_CLASS} v08-card v08-azul min-w-0 flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition hover:border-brand/40`}>
       <div className="min-w-0">
         <p className="num text-sm font-semibold text-ink">
           {periodoBR(s.data_inicio, s.data_fim)} · {s.dias} dias
@@ -85,13 +85,13 @@ export default async function MinhasFeriasPage() {
           )}
 
           <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <div className={`${CARD_CLASS} bg-brand px-5 py-4 text-white`}>
-              <p className="text-[11px] font-medium uppercase tracking-wide opacity-80">Saldo disponível</p>
+            <div className={`${CARD_CLASS} v08-card v08-marca min-w-0 px-5 py-4 text-ink`}>
+              <p className="text-[11px] font-medium uppercase tracking-wide text-ink-muted">Saldo disponível</p>
               <p className="num mt-1 text-3xl font-bold">{saldoTotal(saldos)} dias</p>
-              <p className="text-xs opacity-80">{emAquisicao ? `Próximo período se completa em ${dataBR(emAquisicao.fim)}` : "—"}</p>
+              <p className="text-xs text-ink-muted">{emAquisicao ? `Próximo período se completa em ${dataBR(emAquisicao.fim)}` : "—"}</p>
             </div>
             {adquiridos.map((s) => (
-              <div key={s.inicio} className={`${CARD_CLASS} px-5 py-4`}>
+              <div key={s.inicio} className={`${CARD_CLASS} v08-card v08-ouro min-w-0 px-5 py-4`}>
                 <p className="text-[11px] font-medium uppercase tracking-wide text-ink-muted">Período {s.rotulo}</p>
                 <p className="num mt-1 text-2xl font-semibold text-ink">{s.disponivel} dias</p>
                 <p className="text-xs text-ink-muted">

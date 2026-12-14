@@ -65,9 +65,9 @@ export default async function FichaColaboradorPage({ params, searchParams }: { p
         </div>
       </div>
 
-      <nav className="-mx-1 flex gap-1 overflow-x-auto border-b border-border px-1">
+      <nav aria-label="Seções do colaborador" className="flex min-w-0 gap-1 overflow-x-auto border-b border-border px-1">
         {abasVisiveis.map(([a, rotulo]) => (
-          <Link key={a} href={`/dp/colaboradores/${c.id}${a === "geral" ? "" : `?aba=${a}`}`} className={`whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium ${aba === a ? "border-brand text-brand" : "border-transparent text-ink-muted hover:text-ink"}`}>
+          <Link key={a} href={`/dp/colaboradores/${c.id}${a === "geral" ? "" : `?aba=${a}`}`} className={`flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium ${aba === a ? "border-brand text-brand" : "border-transparent text-ink-muted hover:text-ink"}`}>
             {rotulo}
           </Link>
         ))}
@@ -149,7 +149,7 @@ export default async function FichaColaboradorPage({ params, searchParams }: { p
           {admin && saldos.length > 0 && (
             <details className="mt-4 border-t border-border pt-3">
               <summary className="cursor-pointer text-xs font-semibold text-ink-muted">Ajuste de saldo (férias tiradas antes do Vitral, correções)</summary>
-              <form action={adicionarAjusteFerias} className="mt-3 grid gap-3 sm:grid-cols-[1.3fr_0.7fr_1.6fr_auto] sm:items-end">
+              <form action={adicionarAjusteFerias} className="v08-form mt-3 grid gap-3 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,.7fr)_minmax(0,1.6fr)_auto] xl:items-end">
                 <input type="hidden" name="usuario_id" value={c!.usuario_id!} />
                 <label className="block">
                   <span className={ROTULO}>Período</span>
@@ -222,7 +222,7 @@ export default async function FichaColaboradorPage({ params, searchParams }: { p
             ["Faltas no mês", String(r.faltas)],
             ["Dias incompletos", String(r.incompletos)],
           ].map(([rotulo, valor]) => (
-            <div key={rotulo} className={`${CARD_CLASS} px-4 py-3`}>
+            <div key={rotulo} className={`${CARD_CLASS} v08-card v08-azul min-w-0 px-4 py-3`}>
               <p className="text-[11px] font-medium uppercase tracking-wide text-ink-muted">{rotulo}</p>
               <p className="num mt-1 text-xl font-semibold text-ink">{valor}</p>
             </div>

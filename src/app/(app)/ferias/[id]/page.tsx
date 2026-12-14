@@ -27,7 +27,7 @@ import { ROTULO, ROTULO_TIPO, SeloSituacao } from "../ui";
 
 function Resposta({ id, acao, children }: { id: string; acao: string; children: React.ReactNode }) {
   return (
-    <form action={responderSolicitacao} className="space-y-3">
+    <form action={responderSolicitacao} className="v08-form space-y-3">
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="acao" value={acao} />
       {children}
@@ -95,16 +95,16 @@ export default async function SolicitacaoFeriasPage({ params }: { params: Promis
 
       {/* o essencial, sempre à vista */}
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className={`${CARD_CLASS} px-4 py-3`}>
+        <div className={`${CARD_CLASS} v08-card v08-marca min-w-0 px-4 py-3`}>
           <p className="text-[11px] font-medium uppercase tracking-wide text-ink-muted">Situação</p>
           <p className="mt-1 text-sm font-semibold text-ink">{ROTULO_SITUACAO[sit]}</p>
           {s.decidido_em && <p className="text-[11px] text-ink-muted">por {s.decidido_por_nome ?? "—"} em {formatarDataHoraBR(s.decidido_em)}</p>}
         </div>
-        <div className={`${CARD_CLASS} px-4 py-3 ${quem && ((quem === "colaborador") === souDono) ? "border-brand/50 bg-brand-soft" : ""}`}>
+        <div className={`${CARD_CLASS} v08-card v08-marca min-w-0 px-4 py-3 ${quem && ((quem === "colaborador") === souDono) ? "border-brand/50 bg-brand-soft" : ""}`}>
           <p className="text-[11px] font-medium uppercase tracking-wide text-ink-muted">Quem responde agora</p>
           <p className="mt-1 text-sm font-semibold text-ink">{quem === null ? "Ninguém — concluído" : quem === "colaborador" ? (souDono ? "Você" : nomeDono) : papel === "gestor" || (papel === "administrador" && !s.gestor_id) ? "Você" : nomeGestor}</p>
         </div>
-        <div className={`${CARD_CLASS} px-4 py-3`}>
+        <div className={`${CARD_CLASS} v08-card v08-marca min-w-0 px-4 py-3`}>
           <p className="text-[11px] font-medium uppercase tracking-wide text-ink-muted">{s.status === "aprovado" ? "Período final" : "Período atual proposto"}</p>
           <p className="num mt-1 text-sm font-semibold text-ink">{periodoBR(s.data_inicio, s.data_fim)}</p>
           <p className="text-[11px] text-ink-muted">
@@ -113,7 +113,7 @@ export default async function SolicitacaoFeriasPage({ params }: { params: Promis
             {s.adiantamento_13 ? " · com adiantamento do 13º" : ""}
           </p>
         </div>
-        <div className={`${CARD_CLASS} px-4 py-3`}>
+        <div className={`${CARD_CLASS} v08-card v08-marca min-w-0 px-4 py-3`}>
           <p className="text-[11px] font-medium uppercase tracking-wide text-ink-muted">Saldo de férias</p>
           {saldoPeriodo ? (
             <>
@@ -157,9 +157,9 @@ export default async function SolicitacaoFeriasPage({ params }: { params: Promis
         </p>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]">
         {/* conversa */}
-        <section className={`${CARD_CLASS} p-4 sm:p-5`}>
+        <section className={`${CARD_CLASS} v08-card v08-azul min-w-0 p-4 sm:p-5`}>
           <h2 className="mb-4 text-sm font-semibold text-ink">Histórico da negociação</h2>
           <ol className="space-y-3">
             {(eventos ?? []).map((e) => {
@@ -190,7 +190,7 @@ export default async function SolicitacaoFeriasPage({ params }: { params: Promis
         {/* ações e contexto */}
         <div className="min-w-0 space-y-4">
           {decide && (
-            <section className={`${CARD_CLASS} space-y-3 p-4`}>
+            <section className={`${CARD_CLASS} v08-card v08-marca min-w-0 space-y-3 p-4`}>
               <h2 className="text-sm font-semibold text-ink">{papel === "administrador" ? `Sua resposta (no lugar de ${nomeGestor})` : "Sua resposta"}</h2>
               <Resposta id={s.id} acao="aprovar">
                 <input name="comentario" placeholder="Comentário (opcional)" className={INPUT_CLASS} />
@@ -236,7 +236,7 @@ export default async function SolicitacaoFeriasPage({ params }: { params: Promis
           )}
 
           {responde && (
-            <section className={`${CARD_CLASS} space-y-3 border-violet-200 p-4`}>
+            <section className={`${CARD_CLASS} v08-card v08-ouro min-w-0 space-y-3 border-violet-200 p-4`}>
               <h2 className="text-sm font-semibold text-ink">O gestor propôs {periodoBR(s.data_inicio, s.data_fim)}</h2>
               <Resposta id={s.id} acao="aceitar_proposta">
                 <BotaoEnviar className={`${PRIMARY_BUTTON_CLASS} w-full`} textoEnviando="Aceitando…">
@@ -288,7 +288,7 @@ export default async function SolicitacaoFeriasPage({ params }: { params: Promis
           )}
 
           {souDono && podePedirAlteracao(s, hoje) && !pedidoVinculado && (
-            <section className={`${CARD_CLASS} space-y-3 p-4`}>
+            <section className={`${CARD_CLASS} v08-card v08-marca min-w-0 space-y-3 p-4`}>
               <h2 className="text-sm font-semibold text-ink">Precisa mudar?</h2>
               <p className="text-xs text-ink-muted">Férias aprovadas não são editadas direto: você envia um pedido e o gestor aprova ou recusa.</p>
               <Link href={`/ferias/solicitar?alterar=${s.id}`} className={`${SECONDARY_BUTTON_CLASS} w-full`}>
@@ -296,7 +296,7 @@ export default async function SolicitacaoFeriasPage({ params }: { params: Promis
               </Link>
               <details className="rounded-xl border border-border/70 px-3 py-2.5">
                 <summary className="cursor-pointer text-sm font-semibold text-rose-700">Pedir cancelamento</summary>
-                <form action={solicitarFerias} className="mt-3 space-y-3">
+                <form action={solicitarFerias} className="v08-form mt-3 space-y-3">
                   <input type="hidden" name="tipo" value="cancelamento" />
                   <input type="hidden" name="origem_id" value={s.id} />
                   <textarea name="observacao" rows={2} required placeholder="Motivo do cancelamento" className={INPUT_CLASS} />
@@ -309,7 +309,7 @@ export default async function SolicitacaoFeriasPage({ params }: { params: Promis
           )}
 
           {impacto && (
-            <section className={`${CARD_CLASS} space-y-2 p-4`}>
+            <section className={`${CARD_CLASS} v08-card v08-ouro min-w-0 space-y-2 p-4`}>
               <h2 className="text-sm font-semibold text-ink">Impacto na equipe</h2>
               <p className="text-xs text-ink-muted">No período solicitado{cadastro?.departamento ? ` (${cadastro.departamento})` : ""}:</p>
               <ul className="space-y-1 text-sm text-ink">
@@ -332,7 +332,7 @@ export default async function SolicitacaoFeriasPage({ params }: { params: Promis
       </div>
 
       {impacto && (
-        <section className={`${CARD_CLASS} p-4 sm:p-5`}>
+        <section className={`${CARD_CLASS} v08-card v08-azul min-w-0 p-4 sm:p-5`}>
           <h2 className="mb-3 text-sm font-semibold text-ink">Calendário da equipe no período</h2>
           <div className="overflow-x-auto">
             <table className="border-separate border-spacing-0 text-[10px]">

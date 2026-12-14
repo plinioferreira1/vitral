@@ -93,17 +93,17 @@ export default async function FinanceiroCategoriasPage({
           <Landmark size={16} strokeWidth={2} />
           Centros de Resultado ({(centros ?? []).length})
         </Link>
-        <form method="get" className="flex min-w-[220px] flex-1 gap-2 lg:ml-auto lg:max-w-sm">
+        <form method="get" className="flex min-w-0 flex-1 flex-wrap gap-2 lg:ml-auto lg:max-w-sm">
           <input type="hidden" name="aba" value={aba} />
           <input name="q" defaultValue={busca ?? ""} placeholder={aba === "centros" ? "Buscar centro..." : "Buscar categoria ou grupo..."} className={campoClasse} />
           <button type="submit" className="rounded-lg border border-border px-3 text-sm font-medium text-ink hover:bg-background">Buscar</button>
         </form>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(280px,320px)]">
         <div className="space-y-3">
           {aba === "centros" ? (
-            <div className="rounded-2xl border border-border/70 bg-surface shadow-sm">
+            <div className="v08-card v08-azul min-w-0 rounded-xl border border-border/70 bg-surface shadow-sm">
               {centrosVisiveis.length === 0 ? (
                 <p className="p-8 text-center text-sm text-ink-muted">{busca ? "Nenhum centro encontrado." : "Nenhum centro de resultado ainda."}</p>
               ) : (
@@ -128,13 +128,13 @@ export default async function FinanceiroCategoriasPage({
             </p>
           ) : (
             gruposAtivos.map(([grupo, itens], index) => (
-              <details key={grupo} open={Boolean(busca) || index === 0} className="rounded-2xl border border-border/70 bg-surface shadow-sm">
+              <details key={grupo} open={Boolean(busca) || index === 0} className="v08-card v08-azul min-w-0 rounded-xl border border-border/70 bg-surface shadow-sm">
                 <summary className="flex cursor-pointer list-none items-center justify-between p-4">
                   <span className="text-sm font-semibold text-ink">
                     {grupo} <span className="text-ink-muted">({itens.length})</span>
                   </span>
                 </summary>
-                <table className="w-full border-t border-border text-sm">
+                <table className="v08-categorias-table w-full table-fixed border-t border-border text-sm">
                   <thead>
                     <tr className="bg-background text-left text-xs text-ink-muted">
                       <th className="px-4 py-2 font-medium">Nome da categoria</th>
@@ -158,7 +158,7 @@ export default async function FinanceiroCategoriasPage({
                               </summary>
                               <form
                                 action={editarCategoria}
-                                className="absolute right-0 z-20 mt-1 w-64 space-y-2 rounded-md border border-border bg-surface p-3 shadow-md"
+                                className="absolute right-0 z-20 mt-1 w-[min(16rem,calc(100vw-3rem))] space-y-2 rounded-md border border-border bg-surface p-3 shadow-md"
                               >
                                 <input type="hidden" name="id" value={c.id} />
                                 <input
@@ -210,7 +210,7 @@ export default async function FinanceiroCategoriasPage({
         </div>
 
         <div className="space-y-4">
-          <div className="rounded-2xl border border-border/70 bg-surface p-4 shadow-sm">
+          <div className="v08-card v08-ouro min-w-0 rounded-2xl border border-border/70 bg-surface p-4 shadow-sm">
             <p className="mb-3 text-sm font-semibold text-ink">Resumo de cadastros</p>
             <div className="grid grid-cols-3 gap-2 text-center">
               <div>
@@ -231,7 +231,7 @@ export default async function FinanceiroCategoriasPage({
           {aba === "centros" ? (
             <form
               action={criarCentroCusto}
-              className="space-y-3 rounded-2xl border border-border/70 bg-surface p-4 shadow-sm"
+              className="v08-card v08-marca min-w-0 space-y-3 rounded-xl border border-border/70 bg-surface p-4 shadow-sm"
             >
               <p className="text-sm font-semibold text-ink">Novo centro de resultado</p>
               <input name="nome" required placeholder="Ex: Comercial, Administrativo..." className={campoClasse} />
@@ -244,7 +244,7 @@ export default async function FinanceiroCategoriasPage({
           ) : (
             <form
               action={criarCategoria}
-              className="space-y-3 rounded-2xl border border-border/70 bg-surface p-4 shadow-sm"
+              className="v08-card v08-marca min-w-0 space-y-3 rounded-xl border border-border/70 bg-surface p-4 shadow-sm"
             >
               <p className="text-sm font-semibold text-ink">Nova categoria</p>
               <input type="hidden" name="tipo" value={aba === "receitas" ? "receita" : "despesa"} />
