@@ -17,6 +17,7 @@ import { limparTodasNotificacoes } from "./notificacoes/actions";
 import { liberadoParaNivel } from "@/lib/em-finalizacao";
 import { Suspense } from "react";
 import { comPrazo } from "@/lib/com-prazo";
+import { etapaDaPessoa } from "@/lib/responsabilidade";
 
 const PRAZO_NOTIFICACOES_MS = 4000;
 
@@ -32,13 +33,14 @@ async function TopBarComDados({ hoje, nivelAcesso }: { hoje: string; nivelAcesso
       supabase
         .from("etapas")
         .select(
-          "id, nome, data_prevista, processo_id, processos!inner(id, status, numero_processo, imoveis(endereco))",
+          "id, nome, data_prevista, processo_id, responsavel_id, processos!inner(id, status, numero_processo, responsavel_id, imoveis(endereco))",
         )
         .in("status", ["pendente", "em_andamento"])
         .lte("data_prevista", limiteNotificacoes)
         .not("processos.status", "in", "(concluido,cancelado,arquivado)")
         .order("data_prevista", { ascending: true })
-        .limit(100),
+        // Filtrado abaixo pelo responsável; margem para não cortar os da pessoa.
+        .limit(400),
       liberadoParaNivel("ferias", nivelAcesso)
         ? supabase
             .from("ferias_notificacoes")
@@ -89,9 +91,14 @@ async function TopBarComDados({ hoje, nivelAcesso }: { hoje: string; nivelAcesso
     ),
   );
 
+  // Prazos de etapas: só os da pessoa (responsável pela etapa ou pelo
+  // processo). Antes apareciam todos os que ela conseguia ver.
   const notificacoes: NotificacaoTopBar[] = (etapasNotificacao ?? [])
     .filter(
-      (etapa) => !chavesDispensadas.has(`${etapa.id}:${etapa.data_prevista}`),
+      (etapa) =>
+        !!user &&
+        etapaDaPessoa(etapa, etapa.processos as unknown as { responsavel_id: string | null }, user.id) &&
+        !chavesDispensadas.has(`${etapa.id}:${etapa.data_prevista}`),
     )
     .map((etapa) => {
       const processo = etapa.processos as unknown as {

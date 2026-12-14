@@ -19,7 +19,7 @@ import type { ReactNode } from "react";
 
 type Props = {
   saudacao:string; nome:string; hoje:string; temVenda:boolean; temFinanciamento:boolean; temLocacao:boolean; podeConfigurar:boolean;
-  indicadores:DashboardIndicadoresDados; quadroPrazos:CardPrazo[]; tarefas:TarefaLocacao[]; agenda:Awaited<ReturnType<typeof getEventosCalendario>>;
+  indicadores:DashboardIndicadoresDados; usuarioId:string; quadroPrazos:CardPrazo[]; tarefas:TarefaLocacao[]; agenda:Awaited<ReturnType<typeof getEventosCalendario>>;
   avisosDebitos:AvisoDebitos[]; financeiro:FinanceiroHome; contagensFinanceiro:Awaited<ReturnType<typeof obterPrioridadesFinanceiras>>;
   locacao:AcompanhamentoLocacao; falhas:{processos:boolean; tarefas:boolean; agenda:boolean; debitos:boolean};
 };
@@ -61,7 +61,7 @@ export function InicioV08(p:Props) {
         {p.podeConfigurar&&<Link href="/configuracoes" className={btn} aria-label="Configurações"><Settings size={15}/></Link>}
       </div>
     </header>
-    {(p.temVenda||p.temFinanciamento)&&<PanoramaV08 indicadores={p.indicadores} falha={p.falhas.processos}/>}
+    {(p.temVenda||p.temFinanciamento)&&<PanoramaV08 indicadores={p.indicadores} usuarioId={p.usuarioId} falha={p.falhas.processos}/>}
     {p.podeConfigurar&&<Card id="financeiro-hoje">
       <Cabecalho icon={WalletCards} titulo="Financeiro de hoje" extra={<div className="flex items-center gap-3"><span className="hidden text-xs font-normal text-ink-muted sm:inline">{format(data,"dd 'de' MMMM 'de' yyyy",{locale:ptBR})}</span><LinkCurto href="/financeiro">Ver financeiro</LinkCurto></div>}/>
       {p.financeiro.error?<><Falha>Não foi possível carregar os saldos. Consulte o Financeiro para conferir os valores.</Falha>{!p.contagensFinanceiro.error&&<div className="grid gap-2 p-3 sm:grid-cols-2 xl:grid-cols-4">{p.contagensFinanceiro.data.map(i=><Link key={i.label} href={i.href} className="rounded-lg border border-border p-3 text-xs">{i.label}<strong className="num block text-xl">{i.quantidade}</strong></Link>)}</div>}</>:<>

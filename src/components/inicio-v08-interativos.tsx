@@ -1,15 +1,32 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { AlertTriangle, CalendarClock, CalendarDays, CheckCircle2, FileText, ArrowRight, ChevronDown } from "lucide-react";
 import type { DashboardIndicadorItem, DashboardIndicadoresDados } from "@/components/dashboard-indicadores";
 import type { FinanceiroHome, CompromissoHome, RevisaoLocacao } from "@/lib/inicio-v08";
+import { indicadoresDaPessoa, type VisaoPanorama } from "@/lib/responsabilidade";
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const dataBR = (d: string) => d.split("-").reverse().join("/");
 
-export function PanoramaV08({ indicadores, falha }: { indicadores: DashboardIndicadoresDados; falha: boolean }) {
+export function PanoramaV08({ indicadores: todos, usuarioId, falha }: { indicadores: DashboardIndicadoresDados; usuarioId: string; falha: boolean }) {
+  // Padrão: só os processos de que a pessoa é responsável. "Toda a operação"
+  // mostra todos (com o nome do responsável em cada processo).
+  const [ativo,setAtivo] = useState<string | null>(null);
+  const preferida = useSyncExternalStore(
+    () => () => {},
+    () => { try { return localStorage.getItem("vitral-panorama-visao") === "todos" ? "todos" : "meus"; } catch { return "meus"; } },
+    () => "meus",
+  ) as VisaoPanorama;
+  const [escolhida, setVisao] = useState<VisaoPanorama | null>(null);
+  const visao = escolhida ?? preferida;
+  const trocarVisao = (v: VisaoPanorama) => {
+    setVisao(v);
+    setAtivo(null);
+    try { localStorage.setItem("vitral-panorama-visao", v); } catch { /* sem armazenamento: só nesta tela */ }
+  };
+  const indicadores = visao === "meus" ? indicadoresDaPessoa(todos, usuarioId) : todos;
   const alertas = new Set([...indicadores.atrasados.itens, ...indicadores.venceHoje.itens, ...indicadores.venceEmBreve.itens].map(i => i.id));
   const emDia = indicadores.andamento.itens.filter(i => !alertas.has(i.id));
   const cards = [
@@ -19,11 +36,16 @@ export function PanoramaV08({ indicadores, falha }: { indicadores: DashboardIndi
     { key:"emdia", valor:emDia.length, itens:emDia, icon:CheckCircle2, label:"Em dia", desc:"Sem alertas em até 7 dias", descricao:"Processos sem etapa vencida ou com prazo nos próximos 7 dias.", tone:"border-emerald-200 bg-emerald-50 text-emerald-700", selected:"ring-1 ring-emerald-600" },
     { key:"andamento", ...indicadores.andamento, icon:FileText, label:"Em andamento", desc:"Carteira operacional", tone:"border-brand/15 bg-surface text-brand", selected:"ring-1 ring-brand" },
   ];
-  const [ativo,setAtivo] = useState<string | null>(null);
+
   const selecionado = cards.find(c => c.key === ativo);
   if (falha) return <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">Não foi possível carregar os indicadores. Consulte os módulos de processos.</p>;
   return <section className="min-w-0 space-y-2" aria-label="Panorama da operação">
-    <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-bold text-ink">Panorama da operação</h2><span className="text-xs text-ink-muted">Selecione um indicador para explorar</span></div>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div><h2 className="text-sm font-bold text-ink">{visao === "meus" ? "Meus processos" : "Panorama da operação"}</h2><span className="text-xs text-ink-muted">{visao === "meus" ? "Processos em que você é responsável. Selecione um indicador para explorar." : "Todos os processos ativos, com o responsável de cada um."}</span></div>
+      <div role="group" aria-label="Quais processos mostrar" className="inline-flex rounded-lg border border-border bg-surface p-0.5 text-xs font-semibold">
+        {([["meus","Meus processos"],["todos","Toda a operação"]] as const).map(([v,rotulo]) => <button key={v} type="button" aria-pressed={visao===v} onClick={()=>trocarVisao(v)} className={`min-h-9 rounded-md px-3 ${visao===v?"bg-brand text-white":"text-ink-muted hover:text-ink"}`}>{rotulo}</button>)}
+      </div>
+    </div>
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
       {cards.map(c => <button type="button" key={c.key} aria-expanded={ativo===c.key} onClick={()=>setAtivo(ativo===c.key?null:c.key)} className={`relative min-w-0 rounded-lg border border-b-[3px] p-3 text-left shadow-sm transition hover:brightness-[.98] ${c.tone} ${ativo===c.key?c.selected:""}`}>
         <div className="flex items-center justify-between gap-1"><strong className="num text-2xl font-bold leading-none">{c.valor}</strong><span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/65"><c.icon size={17}/></span></div>
@@ -32,8 +54,8 @@ export function PanoramaV08({ indicadores, falha }: { indicadores: DashboardIndi
     </div>
     {selecionado && <div className="rounded-lg border border-border border-l-[3px] border-l-brand bg-surface p-3">
       <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-sm">{selecionado.label} · {selecionado.valor}</strong><button className="text-xs font-semibold text-brand" onClick={()=>setAtivo(null)}>Recolher</button></div><p className="mt-1 text-xs text-ink-muted">{selecionado.descricao}</p>
-      <div className="mt-2 grid max-h-80 gap-2 overflow-y-auto sm:grid-cols-2">{selecionado.itens.map((i:DashboardIndicadorItem)=><Link className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-background p-2 hover:border-brand/40" key={i.id} href={i.href}><span className="min-w-0 flex-1"><strong className="block break-words text-xs">{i.titulo}</strong><small className="block break-words text-ink-muted">{i.subtitulo} · {i.detalhe}</small></span><ArrowRight size={14} className="shrink-0 text-brand"/></Link>)}</div>
-      {!selecionado.itens.length&&<p className="mt-2 text-xs text-ink-muted">Nenhum processo nesta situação.</p>}
+      <div className="mt-2 grid max-h-80 gap-2 overflow-y-auto sm:grid-cols-2">{selecionado.itens.map((i:DashboardIndicadorItem)=><Link className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-background p-2 hover:border-brand/40" key={i.id} href={i.href}><span className="min-w-0 flex-1"><strong className="block break-words text-xs">{i.titulo}</strong><small className="block break-words text-ink-muted">{i.subtitulo} · {i.detalhe}</small>{visao==="todos"&&<small className={`block text-[11px] font-semibold ${i.responsavelId===usuarioId?"text-brand":"text-ink-muted"}`}>Resp.: {i.responsavelId===usuarioId?"você":(i.responsavelNome ?? "sem responsável")}</small>}</span><ArrowRight size={14} className="shrink-0 text-brand"/></Link>)}</div>
+      {!selecionado.itens.length&&<p className="mt-2 text-xs text-ink-muted">{visao==="meus"?"Nenhum processo seu nesta situação.":"Nenhum processo nesta situação."}</p>}
     </div>}
   </section>;
 }

@@ -24,6 +24,9 @@ export type DashboardIndicadorItem = {
   detalhe: string;
   categoria: Extract<CategoriaProcesso, "venda" | "financiamento">;
   href: string;
+  /** Responsável pelo processo (para "Meus processos" no Início). */
+  responsavelId?: string | null;
+  responsavelNome?: string | null;
 };
 
 export type DashboardIndicadoresDados = Record<
