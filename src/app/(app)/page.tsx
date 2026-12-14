@@ -18,6 +18,7 @@ import { carregarTarefasLocacao } from "@/lib/tarefas-locacao";
 import { alternarTarefaMensal } from "@/app/(app)/locacao/actions";
 import { format } from "date-fns";
 import { CATEGORIA_LABEL, type CategoriaProcesso } from "@/lib/types";
+import { partesPanorama, textoPartesPanorama } from "@/lib/partes-panorama";
 import { calcularUrgencia, type Urgencia } from "@/lib/alertas";
 import { corPrazoFinal } from "@/lib/cor-prazo-final";
 import { avaliarConclusaoVenda, filtrarAvisosInicio } from "@/lib/inicio-conclusao";
@@ -314,10 +315,12 @@ export default async function DashboardPage() {
                 ? { texto: `Limite: ${dataFormatada}`, tom: "proximo" }
                 : { texto: `Limite: ${dataFormatada}`, tom: "normal" };
 
+        const partes = partesPanorama(categoria, { comprador: p.comprador?.nome, vendedor: p.vendedor?.nome });
         return {
           id: p.id,
           titulo: p.imoveis?.endereco ?? p.numero_processo,
-          subtitulo: `${p.comprador?.nome ?? "Não informado"} / ${p.vendedor?.nome ?? "Não informado"}`,
+          subtitulo: textoPartesPanorama(partes),
+          partes,
           etapaAtual,
           atrasos: atrasosPorProcesso.get(p.id) ?? 0,
           prazoAtual,
@@ -334,6 +337,7 @@ export default async function DashboardPage() {
           id: card.id,
           titulo: card.titulo,
           subtitulo: card.subtitulo,
+          partes: card.partes,
           detalhe,
           categoria,
           href: `/processos/${card.id}`,
@@ -363,6 +367,7 @@ export default async function DashboardPage() {
             id: card.id,
             titulo: card.titulo,
             subtitulo: card.subtitulo,
+            partes: card.partes,
             detalhe: card.etapaAtual ? `Etapa atual: ${card.etapaAtual}` : "Sem etapa em aberto",
             categoria,
             href: `/processos/${card.id}`,
