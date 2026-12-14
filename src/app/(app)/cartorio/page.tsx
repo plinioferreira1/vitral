@@ -155,11 +155,11 @@ export default function CartorioPage() {
   };
 
   return (
-    <div className="w-full min-w-0 space-y-6">
-      <CabecalhoPagina titulo="Simulação de Custas" descricao="Estimativa de ITBI, escritura e registro pra passar pro cliente." />
+    <div className="w-full min-w-0 space-y-4">
+      <CabecalhoPagina destaque titulo="Simulação de Custas" descricao="Estimativa de ITBI, escritura e registro pra passar pro cliente." />
 
       <div className="space-y-5">
-        <div className="rounded-xl border border-border/60 bg-surface p-5 shadow-sm">
+        <div className="v08-card v08-marca rounded-xl border border-border/60 bg-surface p-5 shadow-sm">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-medium text-ink-muted">
@@ -271,7 +271,7 @@ export default function CartorioPage() {
         </button>
 
         {resultado && (
-          <div className="rounded-xl border border-border/60 bg-surface p-5 shadow-sm">
+          <div className="v08-card v08-verde rounded-xl border border-border/60 bg-surface p-5 shadow-sm">
             <p className="mb-3 text-sm font-semibold text-ink">Resultado</p>
             <ul className="divide-y divide-border text-sm">
               <li className="flex items-center justify-between py-2">

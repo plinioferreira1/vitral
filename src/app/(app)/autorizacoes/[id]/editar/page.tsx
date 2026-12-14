@@ -77,15 +77,15 @@ export default async function EditarAutorizacaoPage({
     `${INPUT_CLASS} min-h-11 text-base sm:text-sm`;
 
   return (
-    <div className="mx-auto w-full min-w-0 space-y-6">
+    <div className="mx-auto w-full min-w-0 space-y-4">
       <div>
         <VoltarLink href={`/autorizacoes/${id}`} label="Autorização" />
-        <CabecalhoPagina titulo="Editar autorização de venda" descricao={<>Só é possível editar enquanto nenhum proprietário tiver assinado.</>} />
+        <CabecalhoPagina destaque titulo="Editar autorização de venda" descricao={<>Só é possível editar enquanto nenhum proprietário tiver assinado.</>} />
       </div>
 
       <form
         action={atualizarAutorizacao}
-        className={`${CARD_CLASS} space-y-6 p-5 sm:p-7`}
+        className={`${CARD_CLASS} v08-card v08-marca space-y-5 p-4 sm:p-6`}
       >
         <input type="hidden" name="id" value={a.id} />
 

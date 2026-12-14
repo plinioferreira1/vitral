@@ -95,8 +95,8 @@ export default async function TermoVisitaDetalhePage({
   });
 
   return (
-    <div className="mx-auto w-full min-w-0 space-y-6">
-      <div>
+    <div className="mx-auto w-full min-w-0 space-y-4">
+      <div className="v08-card v08-marca rounded-xl border border-border bg-surface p-4 shadow-sm">
         <VoltarLink href="/termos-visita" label="Termos de Visita" />
         <CabecalhoPagina titulo={t.imoveis?.endereco ?? "Imóvel não informado"} descricao="Termo de visita"  />
         <span className={`mt-3 inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${STATUS_COR[t.status]}`}>{STATUS_LABEL[t.status]}</span>
@@ -122,7 +122,7 @@ export default async function TermoVisitaDetalhePage({
         )}
       </div>
 
-      <div className={`${CARD_CLASS} space-y-5 p-5 sm:p-6`}>
+      <div className={`${CARD_CLASS} v08-card v08-azul space-y-5 p-5 sm:p-6`}>
         <h2 className="text-lg font-semibold text-ink">Ficha da visita · Sacra Netimóveis</h2>
         <div className="overflow-x-auto"><table className="w-full text-sm">
           <thead><tr className="border-b border-border text-left text-ink-muted"><th className="py-2">Imóvel visitado</th><th>Código</th><th>Valor</th></tr></thead>
@@ -141,7 +141,7 @@ export default async function TermoVisitaDetalhePage({
         <p className="text-sm"><b>Observações:</b> {t.observacoes || "—"}</p>
       </div>
 
-      <div className={`${CARD_CLASS} grid gap-5 p-5 sm:grid-cols-3 sm:p-6`}>
+      <div className={`${CARD_CLASS} v08-card v08-verde grid gap-5 p-5 sm:grid-cols-3 sm:p-6`}>
         <div>
           <p className="text-xs text-ink-muted">Valor do imóvel</p>
           <p className="text-sm font-medium text-ink">{brl(t.valor_imovel)}</p>
@@ -158,7 +158,7 @@ export default async function TermoVisitaDetalhePage({
         </div>
       </div>
 
-      <div className={`${CARD_CLASS} p-5 sm:p-6`}>
+      <div className={`${CARD_CLASS} v08-card v08-marca p-5 sm:p-6`}>
         <h2 className="mb-3 text-sm font-semibold text-ink">Assinatura</h2>
         {t.assinado_em ? (
           <div>
@@ -213,7 +213,7 @@ export default async function TermoVisitaDetalhePage({
         )}
       </div>
 
-      <div className={`${CARD_CLASS} p-5 sm:p-6`}>
+      <div className={`${CARD_CLASS} v08-card v08-marca p-5 sm:p-6`}>
         <h2 className="mb-3 text-sm font-semibold text-ink">Feedback da visita</h2>
         <form action={atualizarFeedbackVisita} className="space-y-3">
           <input type="hidden" name="id" value={t.id} />

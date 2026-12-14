@@ -50,7 +50,7 @@ function SelecaoDocumentos({ documentos, acao, pessoaRotulo, novoHref, vazio, ro
   return <form action={acao} onSubmit={(evento) => {
     if (!marcados || !window.confirm(`Excluir ${marcados} documento(s) selecionado(s)? Esta ação não pode ser desfeita.`)) evento.preventDefault();
   }} className="space-y-3">
-    {documentos.length > 0 && <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface p-3">
+    {documentos.length > 0 && <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface p-3 shadow-sm">
       <div className="relative w-full min-w-0 sm:w-72">
         <Search size={16} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
         <input type="search" value={termo} onChange={(e) => setTermo(e.target.value)} placeholder={`Pesquisar imóvel ou ${pessoaRotulo.toLocaleLowerCase("pt-BR")}…`} aria-label={`Pesquisar em ${rotuloLista}`} className={`${INPUT_CLASS} pl-9 pr-10`} />
@@ -63,7 +63,7 @@ function SelecaoDocumentos({ documentos, acao, pessoaRotulo, novoHref, vazio, ro
         </button>)}
       </div>
     </div>}
-    <div className={`${CARD_CLASS} overflow-hidden`}>
+    <div className={`${CARD_CLASS} v08-card v08-marca overflow-hidden`}>
       <Conteudo documentos={documentos} visiveis={visiveis} pessoaRotulo={pessoaRotulo} novoHref={novoHref} vazio={vazio} selecionados={selecionados} setSelecionados={setSelecionados} marcados={marcados}
         limpar={() => { setTermo(""); setStatus("todos"); }} />
     </div>
@@ -79,7 +79,7 @@ function Conteudo({ documentos, visiveis, pessoaRotulo, novoHref, vazio, selecio
   if (!visiveis.length) return <div className="px-6 py-10 text-center text-sm text-ink-muted"><p>Nenhum documento encontrado com esses filtros.</p><button type="button" onClick={limpar} className="mt-2 inline-flex min-h-11 items-center font-semibold text-brand hover:underline">Limpar pesquisa e filtros</button></div>;
   const todosVisiveis = visiveis.every((d) => selecionados.includes(d.id));
   return <>
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-background/50 px-4 py-3 sm:px-5">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-brand-soft/35 px-4 py-2 sm:px-5">
       <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium"><input type="checkbox" className="h-4 w-4 accent-brand" checked={todosVisiveis} disabled={pending}
         onChange={(e) => setSelecionados(e.target.checked ? [...new Set([...selecionados, ...visiveis.map((d) => d.id)])] : selecionados.filter((id) => !visiveis.some((d) => d.id === id)))} />
         {visiveis.length === documentos.length ? "Selecionar todos" : `Selecionar os ${visiveis.length} exibidos`}</label>

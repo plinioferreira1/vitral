@@ -157,8 +157,8 @@ export default async function NegociacoesPage({
   });
 
   return (
-    <div className="w-full min-w-0 space-y-6">
-      <CabecalhoPagina
+    <div className="w-full min-w-0 space-y-4">
+      <CabecalhoPagina destaque
         titulo="Negociações de venda"
         descricao="Acompanhe cada proposta até o fechamento. Comece pelos contatos atrasados e de hoje."
         acao={
@@ -228,7 +228,7 @@ export default async function NegociacoesPage({
       </section>
 
       <form
-        className={`${CARD_CLASS} grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[minmax(14rem,2fr)_repeat(5,minmax(0,1fr))_auto]`}
+        className={`${CARD_CLASS} v08-card v08-marca grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[minmax(14rem,2fr)_repeat(5,minmax(0,1fr))_auto]`}
         role="search"
         aria-label="Pesquisar e filtrar negociações"
       >
@@ -408,7 +408,7 @@ export default async function NegociacoesPage({
               key={c.filtro}
               href={href({ situacao: c.filtro })}
               aria-current={filtro === c.filtro && atencao === "todos" ? "true" : undefined}
-              className={`${CARD_CLASS} p-4 hover:border-brand/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${filtro === c.filtro && atencao === "todos" ? "ring-1 ring-brand/30" : ""}`}
+              className={`${CARD_CLASS} v08-card v08-marca p-4 hover:border-brand/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${filtro === c.filtro && atencao === "todos" ? "ring-1 ring-brand/30" : ""}`}
             >
               <p className="text-sm text-ink-muted">{c.titulo}</p>
               <p className="my-1.5 text-2xl font-bold tabular-nums text-ink">{c.valor}</p>

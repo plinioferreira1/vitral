@@ -14,11 +14,11 @@ const atalhos = [
 export default function ContasECartoesPage() {
   return (
     <div className="financeiro-ui space-y-5">
-      <CabecalhoPagina titulo="Contas e cartões" descricao="Contas bancárias, cartões, transferências e cadastro de pessoas e empresas." />
+      <CabecalhoPagina destaque titulo="Contas e cartões" descricao="Contas bancárias, cartões, transferências e cadastro de pessoas e empresas." />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {atalhos.map(({ href, titulo, descricao, icon: Icone }) => (
           <Link href={href} key={href}
-            className="group flex min-h-36 flex-col gap-3 rounded-2xl border border-border bg-surface p-5 shadow-sm transition hover:border-brand/50 hover:bg-background">
+            className="v08-card v08-marca group flex min-h-32 flex-col gap-3 rounded-xl border border-border bg-surface p-5 shadow-sm transition hover:border-brand/50 hover:bg-background">
             <div className="flex items-center justify-between">
               <span className="rounded-lg bg-brand-soft p-2.5 text-brand"><Icone size={20} /></span>
               <ArrowUpRight size={17} className="text-ink-muted group-hover:text-brand" />

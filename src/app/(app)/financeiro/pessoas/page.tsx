@@ -91,7 +91,7 @@ export default async function FinanceiroPessoasPage({
 
   return (
     <div className="financeiro-ui mx-auto w-full min-w-0 space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="v08-card v08-marca flex flex-wrap items-start justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 shadow-sm">
         <CabecalhoPagina titulo="Pessoas e empresas" descricao={<> Cadastro central de pessoas e empresas usado em contas a pagar e a receber.
            </>} />
         <details className="shrink-0">
@@ -174,7 +174,7 @@ export default async function FinanceiroPessoasPage({
         </button>
       </form>
 
-      <div className="overflow-x-auto rounded-2xl border border-border/70 bg-surface shadow-sm">
+      <div className="v08-card v08-marca overflow-x-auto rounded-xl border border-border/70 bg-surface shadow-sm">
         {listaBase.length === 0 ? (
           <p className="p-8 text-center text-sm text-ink-muted">Nenhuma pessoa encontrada.</p>
         ) : (

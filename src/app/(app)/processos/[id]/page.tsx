@@ -171,7 +171,7 @@ export default async function ProcessoDetalhePage({
     : 0;
 
   return (
-    <div className="mx-auto w-full min-w-0 space-y-6">
+    <div className="mx-auto w-full min-w-0 space-y-4">
       <NavegacaoSecoes secoes={[
         { id: "resumo-processo", label: "Resumo" }, { id: "dados-processo", label: "Dados e responsáveis" },
         { id: "prazos-processo", label: "Prazos" }, { id: "etapas-processo", label: "Etapas e checklist" },
@@ -182,13 +182,13 @@ export default async function ProcessoDetalhePage({
         { id: "historico-processo", label: "Histórico" },
       ]} />
       <div id="resumo-processo" className="scroll-mt-20 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
-        <div className="h-1.5 bg-gradient-to-r from-brand via-brand/80 to-gold" />
-        <div className="p-5 md:p-7">
+        <div className="h-[3px] bg-brand" />
+        <div className="p-4 md:p-5">
         <VoltarLink
           href={p.categoria === "financiamento" ? "/financiamentos?aba=andamento" : "/vendas?aba=andamento"}
           label={p.categoria === "financiamento" ? "Financiamentos" : "Vendas"}
         />
-        <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
+        <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-brand-soft px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-brand">
@@ -211,7 +211,7 @@ export default async function ProcessoDetalhePage({
                     : "Em andamento"}
               </span>
             </div>
-            <h1 className="mt-2 break-words text-2xl font-bold leading-tight tracking-tight text-ink md:text-[32px]">
+            <h1 className="mt-2 break-words text-xl font-bold leading-tight tracking-tight text-ink md:text-[26px]">
               {p.imoveis?.endereco ?? p.comprador?.nome ?? "Processo sem identificação"}
             </h1>
             <p className="mt-1 text-sm text-ink-muted">
@@ -386,7 +386,7 @@ export default async function ProcessoDetalhePage({
           </ModalEdicaoProcesso>
         </div>
 
-        <div className="mt-6 grid grid-cols-2 overflow-hidden rounded-xl border border-border bg-background md:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 overflow-hidden rounded-xl border border-border bg-background md:grid-cols-4">
           <ResumoProcesso
             icon={CheckCircle2}
             label="Progresso"
@@ -505,7 +505,7 @@ export default async function ProcessoDetalhePage({
       )}
 
       {/* Timeline */}
-      <section id="prazos-processo" className="scroll-mt-20 rounded-2xl border border-border bg-surface p-5 shadow-sm md:p-7">
+      <section id="prazos-processo" className="v08-card v08-ouro scroll-mt-20 rounded-xl border border-border bg-surface p-4 shadow-sm md:p-5">
         <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between md:mb-7">
           <div>
             <h2 className="text-lg font-semibold text-ink">Linha do tempo</h2>
@@ -837,7 +837,7 @@ export default async function ProcessoDetalhePage({
 
 
       {/* Comissão */}
-      <details id="comissao-processo" className="scroll-mt-20 group rounded-xl border border-border/70 bg-surface shadow-sm">
+      <details id="comissao-processo" className="v08-card v08-verde scroll-mt-20 group rounded-xl border border-border/70 bg-surface shadow-sm">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 sm:p-5">
           <div>
             <h2 className="text-sm font-semibold text-ink">Comissão</h2>
@@ -888,7 +888,7 @@ export default async function ProcessoDetalhePage({
         <section id="atualizacoes-corretor" className="scroll-mt-20"><AtualizacoesCorretor processoId={p.id} /></section>
       )}
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <div id="comunicacao-processo" className="scroll-mt-20 rounded-xl border border-border/70 bg-surface p-4 shadow-sm sm:p-5">
+        <div id="comunicacao-processo" className="v08-card v08-marca scroll-mt-20 rounded-xl border border-border/70 bg-surface p-4 shadow-sm sm:p-5">
           <CabecalhoSecao icon={MessageSquare} titulo="Comentários internos" descricao={ehFinanciamento ? "Observações da equipe sobre o financiamento." : "Observações da equipe. Para comunicar o corretor, use Atualizações ao corretor."} />
           <form action={adicionarComentario} className="mb-4 flex flex-col gap-2 sm:flex-row">
             <input type="hidden" name="processo_id" value={p.id} />
@@ -922,7 +922,7 @@ export default async function ProcessoDetalhePage({
           </ul>
         </div>
 
-        <div id="historico-processo" className="scroll-mt-20 rounded-xl border border-border/70 bg-surface p-4 shadow-sm sm:p-5">
+        <div id="historico-processo" className="v08-card v08-azul scroll-mt-20 rounded-xl border border-border/70 bg-surface p-4 shadow-sm sm:p-5">
           <CabecalhoSecao icon={History} titulo="Histórico" descricao="Acompanhe todas as movimentações do processo." />
           <ul className="max-h-72 space-y-2 overflow-y-auto text-xs">
             {(historico ?? []).length === 0 ? (

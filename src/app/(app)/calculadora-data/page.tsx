@@ -41,11 +41,11 @@ export default function CalculadoraDataPage() {
   const campoClasse = INPUT_CLASS;
 
   return (
-    <div className="w-full min-w-0 space-y-6">
-      <CabecalhoPagina titulo="Cálculo de datas" descricao="Some ou subtraia dias, meses e anos de uma data — pra calcular prazos, vencimentos e cronogramas rapidinho." />
+    <div className="w-full min-w-0 space-y-4">
+      <CabecalhoPagina destaque titulo="Cálculo de datas" descricao="Some ou subtraia dias, meses e anos de uma data — pra calcular prazos, vencimentos e cronogramas rapidinho." />
 
       <div className="grid gap-5 lg:grid-cols-2">
-      <div className="space-y-5 rounded-xl border border-border/60 bg-surface p-5 shadow-sm">
+      <div className="space-y-5 v08-card v08-marca rounded-xl border border-border/60 bg-surface p-5 shadow-sm">
         <div>
           <label htmlFor="data-inicial" className="mb-1 block text-xs font-medium text-ink-muted">Data inicial</label>
           <input
@@ -121,7 +121,7 @@ export default function CalculadoraDataPage() {
         </div>
       </div>
 
-      <div className="rounded-xl border border-border/60 bg-surface p-5 shadow-sm">
+      <div className="v08-card v08-verde rounded-xl border border-border/60 bg-surface p-5 shadow-sm">
         <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-muted">
           Resultado
         </p>

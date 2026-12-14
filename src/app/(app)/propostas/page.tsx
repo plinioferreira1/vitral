@@ -58,7 +58,7 @@ export default async function PropostasPage() {
         <>
           <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-3">
             {indicadores.map((i) => (
-              <div key={i.label} className="min-w-0 rounded-xl border border-border bg-surface px-3 py-2.5">
+              <div key={i.label} className="v08-card v08-doc-indicador min-w-0 rounded-xl border border-border bg-surface px-3 py-3 shadow-sm">
                 <p className="text-xs font-medium text-ink-muted">{i.label}</p>
                 <p className={`mt-1 text-xl font-bold tabular-nums ${i.classe}`}>{i.valor}</p>
               </div>

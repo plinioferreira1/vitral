@@ -13,10 +13,10 @@ const campoClasse = `${INPUT_CLASS} min-h-11 text-base sm:text-sm`;
 
 export default function NovaCartaPropostaPage() {
   return (
-    <div className="mx-auto w-full min-w-0 max-w-3xl space-y-6">
+    <div className="mx-auto w-full min-w-0 max-w-3xl space-y-4">
       <div>
         <VoltarLink href="/propostas" label="Cartas Proposta" />
-        <CabecalhoPagina titulo="Nova carta proposta" descricao={<>
+        <CabecalhoPagina destaque titulo="Nova carta proposta" descricao={<>
           Depois de criar, você vai poder copiar o link de assinatura do proponente, ou passar o
           celular/tablet pra assinar na hora.
         </>} />
@@ -24,7 +24,7 @@ export default function NovaCartaPropostaPage() {
 
       <form
         action={criarCartaProposta}
-        className={`${CARD_CLASS} space-y-6 p-5 sm:p-7`}
+        className={`${CARD_CLASS} v08-card v08-marca space-y-5 p-4 sm:p-6`}
       >
         <div>
           <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-muted">

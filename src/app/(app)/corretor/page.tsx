@@ -71,7 +71,7 @@ export default async function OnboardingAjudaPage({ searchParams }: { searchPara
       })}
   </div>;
 
-  const cartaoTrilha = <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
+  const cartaoTrilha = <div className="v08-card v08-ouro rounded-xl border border-border bg-surface p-5 shadow-sm">
     <div className="flex items-center gap-2"><BookOpen size={19} className="text-brand" aria-hidden/><h3 className="font-semibold text-ink">Sua trilha · {trilha.nome}</h3></div>
     <p className="mt-2 text-sm text-ink-muted">Atalhos para as telas que você usa no dia a dia.</p>
     <div className="mt-4 space-y-3">{trilha.links.map(l =>
@@ -82,8 +82,8 @@ export default async function OnboardingAjudaPage({ searchParams }: { searchPara
     </div>
   </div>;
 
-  return <div className="mx-auto w-full min-w-0 space-y-6">
-    <CabecalhoPagina titulo="Onboarding e Ajuda"
+  return <div className="mx-auto w-full min-w-0 space-y-4">
+    <CabecalhoPagina destaque titulo="Onboarding e Ajuda"
       descricao="Aprenda a usar o VITRAL, acompanhe seus primeiros passos e consulte tutoriais, guias e documentos em um único lugar. Nas telas, o link “Como usar” traz direto o guia daquele assunto." />
     <nav aria-label="Seções de Onboarding e Ajuda" className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap">
       <a href="#biblioteca" className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-border bg-surface px-4 text-sm font-medium text-brand hover:bg-background">Tutoriais e guias</a>
@@ -94,7 +94,7 @@ export default async function OnboardingAjudaPage({ searchParams }: { searchPara
     {!onboardingCompleto && <section id="onboarding" className="scroll-mt-24 space-y-4" aria-labelledby="titulo-onboarding">
       <div className="flex items-center gap-2"><GraduationCap size={20} className="text-brand" aria-hidden/><h2 id="titulo-onboarding" className="text-lg font-semibold text-ink">Meu onboarding</h2></div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm lg:col-span-2">
+        <div className="v08-card v08-marca rounded-xl border border-border bg-surface p-5 shadow-sm lg:col-span-2">
           <div className="flex items-start justify-between gap-4">
             <div><h3 className="font-semibold text-ink">Primeiros passos</h3><p className="mt-1 text-sm text-ink-muted">{proxima ? <>Siga a ordem e marque cada etapa ao concluir. Agora: <strong className="text-ink">{proxima.nome}</strong>.</> : "Marque uma etapa quando concluir a atividade."}</p></div>
             <span className="text-xl font-semibold text-brand tabular-nums" aria-label={`${feitos} de ${total} etapas concluídas`}>{feitos}/{total}</span>
@@ -128,7 +128,7 @@ export default async function OnboardingAjudaPage({ searchParams }: { searchPara
       {cartaoTrilha}
     </section>}
 
-    {gestor && <section id="gestao" className="scroll-mt-24 rounded-2xl border border-border bg-surface p-5 shadow-sm">
+    {gestor && <section id="gestao" className="v08-card v08-azul scroll-mt-24 rounded-xl border border-border bg-surface p-5 shadow-sm">
       <div className="flex items-center gap-2"><Settings2 size={20} className="text-brand" aria-hidden/><h2 className="text-lg font-semibold text-ink">Gestão do onboarding e conteúdo</h2></div>
       <p className="mt-2 text-sm text-ink-muted">Edite tutoriais e etapas de integração. Tutoriais com o mesmo título de outro conteúdo ficam ocultos na Central — a tela de tutoriais aponta quais são.</p>
       <div className="mt-4 flex flex-wrap gap-3">

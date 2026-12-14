@@ -48,10 +48,10 @@ export default async function NovoProcessoPage({
   );
 
   return (
-    <div className="w-full min-w-0 space-y-6">
+    <div className="w-full min-w-0 space-y-4">
       <div>
         <VoltarLink href="/" label="Início" />
-        <CabecalhoPagina
+        <CabecalhoPagina destaque
           titulo="Novo processo"
           descricao="Escolha o modelo, preencha os dados e defina as etapas do processo. Vendas que começaram em Negociações são criadas pelo botão “Fechar venda” da negociação, sem redigitar os dados."
         />

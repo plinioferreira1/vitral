@@ -10,14 +10,14 @@ import { User, Home } from "lucide-react";
 
 export default function NovaAutorizacaoPage() {
   return (
-    <div className="mx-auto w-full min-w-0 space-y-6">
+    <div className="mx-auto w-full min-w-0 space-y-4">
       <div>
         <VoltarLink href="/autorizacoes" label="Autorizações" />
-        <CabecalhoPagina titulo="Nova autorização de venda" descricao={<>Depois de criar, você vai poder copiar o link de assinatura de cada proprietário, ou
+        <CabecalhoPagina destaque titulo="Nova autorização de venda" descricao={<>Depois de criar, você vai poder copiar o link de assinatura de cada proprietário, ou
           passar o celular/tablet pra assinarem na hora.</>} />
       </div>
 
-      <form action={criarAutorizacao} className={`${CARD_CLASS} space-y-6 p-5 sm:p-7`}>
+      <form action={criarAutorizacao} className={`${CARD_CLASS} v08-card v08-marca space-y-5 p-4 sm:p-6`}>
         <div>
           <p className="mb-4 flex items-center gap-2 border-b border-border pb-3 text-sm font-semibold text-ink">
             <User size={14} strokeWidth={2} />

@@ -79,8 +79,8 @@ export default async function AutorizacaoDetalhePage({
   const podeGerenciarLinks = !!logado?.ativo && GESTORES.includes(logado.nivel_acesso);
 
   return (
-    <div className="mx-auto w-full min-w-0 space-y-6">
-      <div>
+    <div className="mx-auto w-full min-w-0 space-y-4">
+      <div className="v08-card v08-marca rounded-xl border border-border bg-surface p-4 shadow-sm">
         <VoltarLink href="/autorizacoes" label="Autorizações" />
         <CabecalhoPagina titulo={a.imoveis?.endereco ?? "Imóvel não informado"} descricao="Autorização de venda" acao={a.status === "pendente" ? <Link href={`/autorizacoes/${a.id}/editar`} className={SECONDARY_BUTTON_CLASS}>Editar autorização</Link> : undefined} />
         <span className={`mt-3 inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${STATUS_COR[a.status]}`}>{STATUS_LABEL[a.status]}</span>
@@ -134,7 +134,7 @@ export default async function AutorizacaoDetalhePage({
         )}
       </div>
 
-      <div className={`${CARD_CLASS} grid gap-5 p-5 sm:grid-cols-3 sm:p-6`}>
+      <div className={`${CARD_CLASS} v08-card v08-verde grid gap-5 p-5 sm:grid-cols-3 sm:p-6`}>
         <div>
           <p className="text-xs text-ink-muted">Valor do imóvel</p>
           <p className="text-sm font-medium text-ink">{brl(a.valor_imovel)}</p>
@@ -154,7 +154,7 @@ export default async function AutorizacaoDetalhePage({
         </div>
       </div>
 
-      <div className={`${CARD_CLASS} p-5 sm:p-6`}>
+      <div className={`${CARD_CLASS} v08-card v08-marca p-5 sm:p-6`}>
         <h2 className="mb-3 text-sm font-semibold text-ink">Assinaturas</h2>
         <ul className="space-y-3">
           {(signatarios ?? []).map((s) => {

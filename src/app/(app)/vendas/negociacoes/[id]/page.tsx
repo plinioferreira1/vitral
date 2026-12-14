@@ -116,11 +116,11 @@ export default async function NegociacaoPage({
   const diasAberta = diasEntre(n.data_abertura, n.encerrada_em ? n.encerrada_em.slice(0, 10) : hoje);
 
   return (
-    <div className="w-full min-w-0 space-y-6">
+    <div className="w-full min-w-0 space-y-4">
       <Link href="/vendas/negociacoes" className="inline-flex min-h-11 items-center text-sm text-brand hover:underline">
         ← Negociações de venda
       </Link>
-      <CabecalhoPagina
+      <CabecalhoPagina destaque
         titulo={
           <span className="inline-flex flex-wrap items-center gap-3">
             {n.cliente_nome} <SituacaoNegociacao situacao={n.situacao} />
@@ -141,7 +141,7 @@ export default async function NegociacaoPage({
       />
       <NavegacaoContexto nome="Vendas" links={NAVEGACAO_VENDAS} />
 
-      <section className={`${CARD_CLASS} p-5`} aria-label="Resumo da negociação">
+      <section className={`${CARD_CLASS} v08-card v08-marca p-5`} aria-label="Resumo da negociação">
         <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
           <Info rotulo="Valor da proposta">
             <span className="text-lg font-semibold tabular-nums">
@@ -200,7 +200,7 @@ export default async function NegociacaoPage({
         </dl>
       </section>
 
-      <section className={`${CARD_CLASS} space-y-3 p-5`} aria-labelledby="titulo-fluxo">
+      <section className={`${CARD_CLASS} v08-card v08-verde space-y-3 p-5`} aria-labelledby="titulo-fluxo">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="titulo-fluxo" className="font-semibold">Fluxo de pagamento</h2>
           {editavel && (
@@ -241,7 +241,7 @@ export default async function NegociacaoPage({
       </section>
 
       {editavel && (
-        <section className={`${CARD_CLASS} space-y-3 p-5`} aria-labelledby="titulo-proximo-passo">
+        <section className={`${CARD_CLASS} v08-card v08-ouro space-y-3 p-5`} aria-labelledby="titulo-proximo-passo">
           <div>
             <h2 id="titulo-proximo-passo" className="font-semibold">Registrar próximo passo</h2>
             <p className="text-sm text-ink-muted">
@@ -274,7 +274,7 @@ export default async function NegociacaoPage({
 
       {editavel && (
         <section className="grid gap-4 lg:grid-cols-2" aria-label="Encerrar negociação">
-          <form action={encerrarNegociacao} className={`${CARD_CLASS} space-y-4 p-5`}>
+          <form action={encerrarNegociacao} className={`${CARD_CLASS} v08-card v08-verde space-y-4 p-5`}>
             <div>
               <h2 className="font-semibold">Fechar venda e criar processo</h2>
               <p className="mt-1 text-sm text-ink-muted">
@@ -340,7 +340,7 @@ export default async function NegociacaoPage({
               Fechar venda e criar processo
             </BotaoComConfirmacao>
           </form>
-          <form action={encerrarNegociacao} className={`${CARD_CLASS} space-y-4 p-5`}>
+          <form action={encerrarNegociacao} className={`${CARD_CLASS} v08-card v08-rosa space-y-4 p-5`}>
             <div>
               <h2 className="font-semibold">Registrar perda</h2>
               <p className="mt-1 text-sm text-ink-muted">
@@ -385,7 +385,7 @@ export default async function NegociacaoPage({
         </section>
       )}
 
-      <section className={`${CARD_CLASS} space-y-4 p-5`} aria-labelledby="titulo-historico">
+      <section className={`${CARD_CLASS} v08-card v08-azul space-y-4 p-5`} aria-labelledby="titulo-historico">
         <h2 id="titulo-historico" className="font-semibold">Histórico da negociação</h2>
         {evolucao.length > 1 && (
           <div>

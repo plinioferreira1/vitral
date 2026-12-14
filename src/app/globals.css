@@ -219,3 +219,28 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .app-content .animate-pulse, .app-content .animate-spin { animation: none; }
 }
+
+/* VITRAL 2 — V08: acentos semânticos, de adesão explícita. Nenhuma regra
+   de layout ou estilo é aplicada a cartões legados de outros módulos. */
+.v08-card {
+  --v08-accent: var(--brand);
+  border-top: 3px solid var(--v08-accent);
+}
+.v08-marca { --v08-accent: var(--brand); }
+.v08-ouro { --v08-accent: var(--gold); }
+.v08-verde { --v08-accent: #15803d; }
+.v08-azul { --v08-accent: #0369a1; }
+.v08-rosa { --v08-accent: #be123c; }
+.v08-doc-indicador:nth-child(2) { --v08-accent: var(--gold); }
+.v08-doc-indicador:nth-child(3) { --v08-accent: #15803d; }
+.v08-config-group:nth-child(4n + 2) { --v08-accent: #98701e; }
+.v08-config-group:nth-child(4n + 3) { --v08-accent: #0369a1; }
+.v08-config-group:nth-child(4n + 4) { --v08-accent: #15803d; }
+.v08-config-heading {
+  background: color-mix(in srgb, var(--v08-accent) 5%, white);
+}
+.v08-config-heading h2 { color: var(--v08-accent); }
+.v08-config-icon {
+  color: var(--v08-accent);
+  background: color-mix(in srgb, var(--v08-accent) 10%, white);
+}

@@ -81,8 +81,8 @@ export default async function PropostaDetalhePage({
   const podeGerenciarLinks = !!logado?.ativo && GESTORES.includes(logado.nivel_acesso);
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-4xl space-y-6">
-      <div>
+    <div className="mx-auto w-full min-w-0 space-y-4">
+      <div className="v08-card v08-marca rounded-xl border border-border bg-surface p-4 shadow-sm">
         <VoltarLink href="/propostas" label="Cartas Proposta" />
         <div className="flex flex-wrap items-center gap-3">
           <CabecalhoPagina titulo={p.imoveis?.endereco ?? "Imóvel não informado"} />
@@ -138,7 +138,7 @@ export default async function PropostaDetalhePage({
         )}
       </div>
 
-      <div className={`${CARD_CLASS} space-y-4 p-5 sm:p-7`}>
+      <div className={`${CARD_CLASS} v08-card v08-ouro space-y-4 p-4 sm:p-5`}>
         <h2 className="text-sm font-semibold text-ink">Como deseja encaminhar esta proposta?</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-xl border border-border p-4">
@@ -158,7 +158,7 @@ export default async function PropostaDetalhePage({
         </div>
       </div>
 
-      <div className={`${CARD_CLASS} grid gap-4 p-5 sm:grid-cols-3 sm:p-7`}>
+      <div className={`${CARD_CLASS} v08-card v08-verde grid gap-4 p-5 sm:grid-cols-3 sm:p-7`}>
         <div>
           <p className="text-xs text-ink-muted">Valor total da proposta</p>
           <p className="text-sm font-medium text-ink">{brl(p.valor_total)}</p>
@@ -175,7 +175,7 @@ export default async function PropostaDetalhePage({
         </div>
       </div>
 
-      <div className={`${CARD_CLASS} p-5 sm:p-7`}>
+      <div className={`${CARD_CLASS} v08-card v08-marca p-4 sm:p-5`}>
         <h2 className="mb-3 text-sm font-semibold text-ink">Condições de pagamento</h2>
         {(condicoes ?? []).length === 0 ? (
           <p className="text-sm text-ink-muted">Nenhuma condição informada.</p>
@@ -196,7 +196,7 @@ export default async function PropostaDetalhePage({
         )}
       </div>
 
-      <div className={`${CARD_CLASS} p-5 sm:p-7`}>
+      <div className={`${CARD_CLASS} v08-card v08-marca p-4 sm:p-5`}>
         <h2 className="mb-2 text-base font-semibold text-ink">Como deseja enviar esta proposta?</h2>
         <p className="mb-4 text-sm text-ink-muted">
           Escolha entre a assinatura eletrônica pelo VITRAL ou o PDF para encaminhar ao cliente por conta própria.
@@ -221,7 +221,7 @@ export default async function PropostaDetalhePage({
         </div>
       </div>
 
-      <div id="assinaturas-proposta" className={`${CARD_CLASS} scroll-mt-6 p-5 sm:p-7`}>
+      <div id="assinaturas-proposta" className={`${CARD_CLASS} v08-card v08-marca scroll-mt-6 p-5 sm:p-6`}>
         <h2 className="mb-3 text-sm font-semibold text-ink">Assinaturas pelo VITRAL</h2>
         <ul className="space-y-3">
           {(signatarios ?? []).map((s) => {

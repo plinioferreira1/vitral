@@ -156,8 +156,8 @@ export default function CalculadoraPage() {
   const [aba, setAba] = useState<"venda" | "locacao">(tipoParam === "locacao" ? "locacao" : "venda");
 
   return (
-    <div className="w-full min-w-0 space-y-6">
-      <CabecalhoPagina titulo="Cálculo proporcional" descricao="Rateio de IPTU, condomínio, água, luz e aluguel entre as partes, proporcional aos dias do período." />
+    <div className="w-full min-w-0 space-y-4">
+      <CabecalhoPagina destaque titulo="Cálculo proporcional" descricao="Rateio de IPTU, condomínio, água, luz e aluguel entre as partes, proporcional aos dias do período." />
 
       <div className="flex gap-1 rounded-lg bg-background p-1 text-sm">
         <button
@@ -379,7 +379,7 @@ function PainelCalculo({
 
   return (
     <div className="space-y-5">
-      <div className="rounded-xl border border-border/60 bg-surface shadow-sm p-5">
+      <div className="v08-card v08-marca rounded-xl border border-border/60 bg-surface shadow-sm p-5">
         <CabecalhoSecao icon={Home} titulo="Identificação" descricao="Informe o imóvel/endereço e, se necessário, observações." />
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
@@ -407,7 +407,7 @@ function PainelCalculo({
       </div>
 
       {grupos.map((grupo) => (
-        <div key={grupo.id} className="rounded-xl border border-border/60 bg-surface shadow-sm p-5">
+        <div key={grupo.id} className="v08-card v08-marca rounded-xl border border-border/60 bg-surface shadow-sm p-5">
           <CabecalhoSecao
             icon={grupo.label.toLowerCase().includes("iptu") ? Receipt : Zap}
             titulo={grupo.label}
@@ -481,7 +481,7 @@ function PainelCalculo({
       ))}
 
       {permiteItensPersonalizados && (
-        <div className="rounded-xl border border-border/60 bg-surface shadow-sm p-5">
+        <div className="v08-card v08-marca rounded-xl border border-border/60 bg-surface shadow-sm p-5">
           <CabecalhoSecao
             icon={Plus}
             titulo="Itens personalizados"
@@ -524,7 +524,7 @@ function PainelCalculo({
       </button>
 
       {resultado && (
-        <div className="rounded-xl border border-border/60 bg-surface shadow-sm p-5">
+        <div className="v08-card v08-verde rounded-xl border border-border/60 bg-surface shadow-sm p-5">
           <CabecalhoSecao icon={FileText} titulo="Resultado" />
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
