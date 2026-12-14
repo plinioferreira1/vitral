@@ -100,7 +100,7 @@ export default async function ResumoDPPage() {
 
       <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {cartoes.map(([rotulo, valor, href, cor]) => (
-          <Link key={rotulo} href={href} className={`${CARD_CLASS} block px-4 py-3 transition hover:border-brand/40`}>
+          <Link key={rotulo} href={href} className={`${CARD_CLASS} v08-card ${rotulo === "Presentes hoje" ? "v08-verde" : rotulo === "Em férias hoje" ? "v08-azul" : rotulo === "Ausentes hoje" || rotulo === "Férias perto de vencer" ? "v08-ouro" : rotulo === "Pendências de ponto" && valor > 0 ? "v08-rosa" : "v08-marca"} min-w-0 block px-4 py-3 transition hover:border-brand/40`}>
             <p className="text-[11px] font-medium uppercase tracking-wide text-ink-muted">{rotulo}</p>
             <p className={`num mt-1 text-2xl font-semibold ${cor || "text-ink"}`}>{valor}</p>
           </Link>
@@ -108,7 +108,7 @@ export default async function ResumoDPPage() {
       </section>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <section className={`${CARD_CLASS} p-4 sm:p-5`}>
+        <section className={`${CARD_CLASS} v08-card v08-azul min-w-0 p-4 sm:p-5`}>
           <h2 className="mb-3 text-sm font-semibold text-ink">Hoje</h2>
           {linhas.length === 0 ? (
             <p className="text-sm text-ink-muted">Nenhum colaborador ativo cadastrado.</p>
@@ -116,7 +116,7 @@ export default async function ResumoDPPage() {
             <ul className="divide-y divide-border">
               {linhas.map(({ c, dia, status }) => (
                 <li key={c.id}>
-                  <Link href={`/dp/colaboradores/${c.id}`} className="flex items-center gap-3 py-2.5 hover:opacity-80">
+                  <Link href={`/dp/colaboradores/${c.id}`} className="flex min-h-11 flex-wrap items-center gap-3 py-2.5 hover:opacity-80">
                     <Avatar c={c} tamanho={36} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-ink">{c.nome}</span>
@@ -134,7 +134,7 @@ export default async function ResumoDPPage() {
           )}
         </section>
 
-        <section className={`${CARD_CLASS} p-4 sm:p-5`}>
+        <section className={`${CARD_CLASS} v08-card v08-ouro min-w-0 p-4 sm:p-5`}>
           <h2 className="mb-3 text-sm font-semibold text-ink">Próximos eventos</h2>
           {eventos.length === 0 ? (
             <p className="text-sm text-ink-muted">Nada previsto para os próximos 30 dias.</p>

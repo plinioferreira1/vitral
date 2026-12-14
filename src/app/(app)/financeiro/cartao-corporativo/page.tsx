@@ -49,7 +49,7 @@ export default async function CartaoCorporativoPage({
         <CabecalhoPagina titulo="Cartões e faturas" descricao={<> Importe a fatura do cartão da empresa e categorize os lançamentos pra controlar os gastos por
             categoria e centro de resultado.
            </>} />
-        <form action={criarCartao} className="space-y-3 rounded-2xl border border-border/70 bg-surface p-5 shadow-sm">
+        <form action={criarCartao} className="v08-form v08-card v08-marca min-w-0 space-y-3 rounded-2xl border border-border/70 bg-surface p-5 shadow-sm">
           <CabecalhoSecao icon={CreditCard} titulo="Cadastre o cartão corporativo" descricao="Comece cadastrando o cartão pra depois importar as faturas dele." />
           <div className="grid gap-3 sm:grid-cols-2">
             <input name="nome" required placeholder="Nome (ex: Itaú Empresas)" className={campoClasse} />
@@ -135,7 +135,7 @@ export default async function CartaoCorporativoPage({
           </summary>
           <form
             action={criarCartao}
-            className="absolute left-0 z-20 mt-1 w-72 space-y-2 rounded-md border border-border bg-surface p-3 shadow-md"
+            className="v08-form absolute left-0 z-20 mt-1 w-72 space-y-2 rounded-md border border-border bg-surface p-3 shadow-md"
           >
             <input name="nome" required placeholder="Nome (ex: Itaú Empresas)" className="w-full rounded-md border border-border bg-surface px-2 py-1.5 text-xs outline-none focus:border-brand" />
             <input name="banco" placeholder="Banco (opcional)" className="w-full rounded-md border border-border bg-surface px-2 py-1.5 text-xs outline-none focus:border-brand" />
@@ -167,7 +167,7 @@ export default async function CartaoCorporativoPage({
           <form
             action={importarFatura}
             encType="multipart/form-data"
-            className="absolute right-0 z-20 mt-1 max-h-[70dvh] w-[min(320px,calc(100vw-2rem))] space-y-2 overflow-y-auto rounded-md border border-border bg-surface p-3 shadow-md"
+            className="v08-form absolute right-0 z-20 mt-1 max-h-[70dvh] w-[min(320px,calc(100vw-2rem))] space-y-2 overflow-y-auto rounded-md border border-border bg-surface p-3 shadow-md"
           >
             <input type="hidden" name="cartao_id" value={cartaoAtivo.id} />
             <div>
@@ -198,20 +198,20 @@ export default async function CartaoCorporativoPage({
           Nenhuma fatura importada ainda pra esse cartão. Use &quot;Importar fatura&quot; acima.
         </p>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(280px,320px)]">
           <div className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-3">
-              <div className="rounded-2xl border border-border/70 bg-surface p-4 shadow-sm">
+              <div className="v08-card v08-marca min-w-0 rounded-2xl border border-border/70 bg-surface p-4 shadow-sm">
                 <p className="text-xs text-ink-muted">Valor total da fatura</p>
                 <p className="num text-xl font-bold text-ink">{brl(valorTotal)}</p>
               </div>
-              <div className="rounded-xl border border-border/60 bg-emerald-50 p-4 shadow-sm">
+              <div className="v08-card v08-verde min-w-0 rounded-xl border border-border/60 bg-emerald-50 p-4 shadow-sm">
                 <p className="text-xs text-emerald-700">
                   Categorizado ({valorTotal > 0 ? ((valorCategorizado / valorTotal) * 100).toFixed(1) : "0"}%)
                 </p>
                 <p className="num text-xl font-bold text-emerald-700">{brl(valorCategorizado)}</p>
               </div>
-              <div className="rounded-xl border border-border/60 bg-amber-50 p-4 shadow-sm">
+              <div className="v08-card v08-ouro min-w-0 rounded-xl border border-border/60 bg-amber-50 p-4 shadow-sm">
                 <p className="text-xs text-amber-700">
                   Pendente ({valorTotal > 0 ? ((valorPendente / valorTotal) * 100).toFixed(1) : "0"}%)
                 </p>
@@ -219,7 +219,7 @@ export default async function CartaoCorporativoPage({
               </div>
             </div>
 
-            <div className="rounded-2xl border border-border/70 bg-surface shadow-sm">
+            <div className="v08-card v08-azul min-w-0 rounded-2xl border border-border/70 bg-surface shadow-sm">
               {/* Celular: fatura em cartões, sem sete colunas espremidas ou rolagem horizontal. */}
               <div className="divide-y divide-border md:hidden">
                 {itens.map(it=><article key={it.id} className="min-w-0 space-y-3 p-4">
@@ -246,7 +246,7 @@ export default async function CartaoCorporativoPage({
                     <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-xs font-semibold text-brand">
                       <Pencil size={16} aria-hidden="true"/> Categorizar este lançamento
                     </summary>
-                    <form action={categorizarItemFatura} className="grid min-w-0 gap-3 border-t border-border bg-background/50 p-3">
+                    <form action={categorizarItemFatura} className="v08-form grid min-w-0 gap-3 border-t border-border bg-background/50 p-3">
                       <input type="hidden" name="id" value={it.id}/>
                       <div className="min-w-0">
                         <label htmlFor={"fatura-cat-"+it.id} className="mb-1 block text-xs font-medium text-ink-muted">Categoria *</label>
@@ -313,7 +313,7 @@ export default async function CartaoCorporativoPage({
                           </summary>
                           <form
                             action={categorizarItemFatura}
-                            className="absolute right-0 z-20 mt-1 w-64 space-y-2 rounded-md border border-border bg-surface p-3 shadow-md"
+                            className="v08-form absolute right-0 z-20 mt-1 w-64 space-y-2 rounded-md border border-border bg-surface p-3 shadow-md"
                           >
                             <input type="hidden" name="id" value={it.id} />
                             <select

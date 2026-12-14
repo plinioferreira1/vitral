@@ -33,7 +33,7 @@ export default async function AnexoDespesaPage({ params }: { params: Promise<{ i
         {despesa.recorrencia_id && <p className="mt-2 text-sm text-ink-muted">O anexo pertence somente a esta ocorrência.</p>}
       </div>
       {anexo ? (
-        <section className="space-y-4 rounded-xl border border-border bg-surface p-5">
+        <section className="v08-card v08-azul min-w-0 space-y-4 rounded-xl border border-border bg-surface p-5">
           <h2 className="font-bold text-ink">Arquivo anexado</h2>
           <p className="break-all text-sm text-ink">{anexo.nome} <span className="text-ink-muted">({Math.max(1, Math.round(anexo.tamanho / 1024))} KB)</span></p>
           <div className="flex flex-wrap gap-4">
@@ -47,7 +47,7 @@ export default async function AnexoDespesaPage({ params }: { params: Promise<{ i
           </form>
         </section>
       ) : <p className="rounded-xl border border-dashed border-border p-5 text-sm text-ink-muted">Esta despesa ainda não tem um arquivo anexado.</p>}
-      <form action={enviarAnexo} className="space-y-4 rounded-xl border border-border bg-surface p-5">
+      <form action={enviarAnexo} className="v08-form v08-card v08-marca min-w-0 space-y-4 rounded-xl border border-border bg-surface p-5">
         <input type="hidden" name="id" value={id} />
         <h2 className="font-bold text-ink">{anexo ? "Substituir arquivo" : "Anexar arquivo"}</h2>
         <CampoAnexoDespesa obrigatorio />

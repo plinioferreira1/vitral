@@ -45,7 +45,7 @@ export default async function PerfilPage({
     .join("");
 
   return (
-    <div className="max-w-lg space-y-6">
+    <div className="w-full min-w-0 space-y-5">
       <div>
         <VoltarLink href="/" label="Início" />
         <h1 className="text-[28px] font-bold leading-tight tracking-tight text-ink">Meu perfil</h1>
@@ -63,8 +63,14 @@ export default async function PerfilPage({
         </p>
       )}
 
-      <form action={atualizarPerfil} className="space-y-5 rounded-xl border border-border/60 bg-surface shadow-sm p-6">
-        <SeletorFoto fotoAtual={usuario.foto_url} iniciais={iniciais} />
+      <form action={atualizarPerfil} className="v08-form grid min-w-0 gap-4 xl:grid-cols-[minmax(300px,1fr)_minmax(0,2fr)]">
+        <section className="v08-card v08-marca min-w-0 self-start rounded-xl border border-border bg-surface shadow-sm">
+          <h2 className="v08-form-heading rounded-t-lg px-4 py-3 text-sm font-semibold">Foto de perfil</h2>
+          <div className="p-3 sm:p-5"><SeletorFoto fotoAtual={usuario.foto_url} iniciais={iniciais} /></div>
+        </section>
+        <section className="v08-card v08-azul min-w-0 rounded-xl border border-border bg-surface shadow-sm">
+          <h2 className="v08-form-heading rounded-t-lg px-4 py-3 text-sm font-semibold">Dados pessoais e acesso</h2>
+          <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
 
         <div>
           <label className="mb-1 block text-xs font-medium text-ink-muted">Nome</label>
@@ -114,11 +120,15 @@ export default async function PerfilPage({
           />
         </div>
 
+          </div>
+        </section>
+        <div className="v08-form-actions flex justify-end xl:col-span-2">
         <BotaoEnviar
-          className="rounded-md bg-brand px-5 py-2 text-sm font-medium text-white hover:opacity-90"
+          className="min-h-11 w-full rounded-lg bg-brand px-5 py-2 text-sm font-medium text-white hover:opacity-90 sm:w-auto"
         >
           Salvar
         </BotaoEnviar>
+        </div>
       </form>
     </div>
   );

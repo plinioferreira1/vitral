@@ -34,9 +34,9 @@ export default async function ConfiguracoesEmailPage() {
           financeiro e o resumo dos processos (etapas atrasadas, do dia, dos próximos 7 dias e prazos de contrato).
          </>} />
 
-      <div className="rounded-2xl border border-border/70 bg-surface p-5 shadow-sm">
+      <div className="v08-card v08-azul min-w-0 rounded-2xl border border-border/70 bg-surface p-5 shadow-sm">
         <CabecalhoSecao icon={Mail} titulo="Destinatários" />
-        <form action={adicionarDestinatario} className="mb-4 flex flex-wrap gap-2">
+        <form action={adicionarDestinatario} className="v08-form mb-4 flex flex-wrap gap-2">
           <input name="email" type="email" required placeholder="E-mail" className={`${campoClasse} flex-1`} />
           <input name="nome" placeholder="Nome (opcional)" className={`${campoClasse} w-48`} />
           <BotaoEnviar
@@ -89,7 +89,7 @@ export default async function ConfiguracoesEmailPage() {
       </div>
 
       {usuario?.tenant_id && (
-        <form action={testarEnvioAgora} className="rounded-2xl border border-border/70 bg-surface p-5 shadow-sm">
+        <form action={testarEnvioAgora} className="v08-form v08-card v08-marca min-w-0 rounded-2xl border border-border/70 bg-surface p-5 shadow-sm">
           <input type="hidden" name="tenant_id" value={usuario.tenant_id} />
           <CabecalhoSecao
             icon={Send}
@@ -116,7 +116,7 @@ export default async function ConfiguracoesEmailPage() {
       )}
 
       {(ultimosEnvios ?? []).length > 0 && (
-        <div className="rounded-2xl border border-border/70 bg-surface p-5 shadow-sm">
+        <div className="v08-card v08-ouro min-w-0 rounded-2xl border border-border/70 bg-surface p-5 shadow-sm">
           <CabecalhoSecao icon={Mail} titulo="Últimos envios" />
           <ul className="space-y-2 text-sm">
             {(ultimosEnvios ?? []).map((e) => (

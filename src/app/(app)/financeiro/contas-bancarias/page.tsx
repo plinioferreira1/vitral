@@ -130,7 +130,7 @@ export default async function ContasBancariasPage({
         </div>
       </div>
 
-      <form action={criarContaBancaria} className="space-y-3 rounded-2xl border border-border/70 bg-surface p-5 shadow-sm">
+      <form action={criarContaBancaria} className="v08-form v08-card v08-marca min-w-0 space-y-3 rounded-2xl border border-border/70 bg-surface p-5 shadow-sm">
         <CabecalhoSecao
           icon={Landmark}
           titulo="Nova conta bancária"
@@ -160,11 +160,11 @@ export default async function ContasBancariasPage({
         </BotaoEnviar>
       </form>
 
-      <div className="rounded-2xl border border-border/70 bg-surface shadow-sm">
+      <div className="v08-card v08-azul min-w-0 rounded-2xl border border-border/70 bg-surface shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
           <CabecalhoSecao icon={Landmark} titulo="Contas cadastradas" descricao="Visualize e gerencie suas contas bancárias." />
           <div className="flex flex-wrap items-center gap-2">
-            <form method="get" className="flex items-center gap-2">
+            <form method="get" className="v08-form flex items-center gap-2">
               <input name="q" defaultValue={q ?? ""} placeholder="Buscar conta, banco ou titular..." className={`${campoClasse} w-56`} />
               <select name="status" defaultValue={status ?? ""} className={campoClasse}>
                 <option value="">Todos os status</option>

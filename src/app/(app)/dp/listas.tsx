@@ -14,7 +14,7 @@ const ROTULO_AUSENCIA: Record<string, string> = { aprovada: "Registrada", penden
 /** Formulário de ausência. Com `colaboradores`, mostra o seletor (gestão); sem, é o próprio colaborador enviando. */
 export function FormAusencia({ config, colaboradores, colaboradorId, proprio }: { config: ConfigDP; colaboradores?: { id: string; nome: string }[]; colaboradorId?: string; proprio: boolean }) {
   return (
-    <form action={salvarAusencia} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <form action={salvarAusencia} className="v08-form grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {colaboradores ? (
         <label className="block sm:col-span-2 lg:col-span-1">
           <span className={ROTULO}>Colaborador</span>
@@ -122,7 +122,7 @@ export function ListaAusencias({ ausencias, nomes, podeDecidir, podeCancelar }: 
 
 export function FormDocumento({ config, colaboradores, colaboradorId }: { config: ConfigDP; colaboradores?: { id: string; nome: string }[]; colaboradorId?: string }) {
   return (
-    <form action={salvarDocumento} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <form action={salvarDocumento} className="v08-form grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {colaboradores ? (
         <label className="block sm:col-span-2 lg:col-span-1">
           <span className={ROTULO}>Colaborador</span>
@@ -215,7 +215,7 @@ export function ListaDocumentos({ documentos, nomes, hoje, alertaAte, podeExclui
 
 export function Cartao({ titulo, children }: { titulo?: string; children: React.ReactNode }) {
   return (
-    <section className={`${CARD_CLASS} p-4 sm:p-5`}>
+    <section className={`${CARD_CLASS} v08-card v08-azul min-w-0 p-4 sm:p-5`}>
       {titulo && <h2 className="mb-3 text-sm font-semibold text-ink">{titulo}</h2>}
       {children}
     </section>

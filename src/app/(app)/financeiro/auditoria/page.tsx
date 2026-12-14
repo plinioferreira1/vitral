@@ -63,13 +63,13 @@ export default async function AuditoriaFinanceiroPage() {
       <p className="mt-2">Última data presente nos extratos importados: <strong className="text-ink">{dataBR(extratoMaisRecente.data?.data ?? null)}</strong>. Importações posteriores ainda precisam ser conferidas.</p>
     </div>
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      {itens.map(item => <Link key={item.rotulo} href={item.href} className="group rounded-xl border border-border bg-surface p-4 transition hover:border-brand/50 hover:shadow-sm">
+      {itens.map(item => <Link key={item.rotulo} href={item.href} className={`v08-card ${item.valor > 0 ? "v08-ouro" : "v08-verde"} group min-w-0 rounded-xl border border-border bg-surface p-4 shadow-sm transition hover:border-brand/50`}>
         <div className="flex items-center justify-between"><span className="text-xs font-medium text-ink-muted">{item.rotulo}</span>{item.valor > 0 ? <AlertTriangle size={17} className="shrink-0 text-amber-700"/> : <CheckCircle2 size={17} className="shrink-0 text-emerald-700"/>}</div>
         <p className="mt-3 text-3xl font-bold tabular-nums text-ink">{item.valor}</p>
         <p className="mt-3 flex items-center gap-1 text-xs font-semibold text-brand">{item.acao} <ArrowUpRight size={14}/></p>
       </Link>)}
     </div>
-    <section id="sem-empresa" className="scroll-mt-6 space-y-3 rounded-xl border border-border bg-surface p-4 sm:p-5">
+    <section id="sem-empresa" className="v08-card v08-ouro min-w-0 scroll-mt-6 space-y-3 rounded-xl border border-border bg-surface p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-base font-bold text-ink"><AlertTriangle size={18} className="text-amber-700"/> Lançamentos sem empresa definida</h2>
         <Link href="/financeiro/lancamentos" className="text-sm font-semibold text-brand hover:underline">Ver lançamentos</Link>
@@ -89,7 +89,7 @@ export default async function AuditoriaFinanceiroPage() {
       </div>:<p className="text-sm text-ink-muted">Nenhum lançamento sem empresa foi encontrado.</p>}
       {(semEmpresa.count??0)>12&&<p className="text-xs text-ink-muted">Exibindo 12 registros recentes de {semEmpresa.count} que precisam de classificação.</p>}
     </section>
-    <section className="space-y-3 rounded-xl border border-border bg-surface p-4 sm:p-5">
+    <section className="v08-card v08-azul min-w-0 space-y-3 rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-base font-bold text-ink"><FileCheck2 size={18}/> Comissões Sacra para conferência</h2>
         <Link href="/financeiro/contas-a-receber#comissoes-sacra" className="text-sm font-semibold text-brand hover:underline">Ver parcelas</Link>
@@ -101,7 +101,7 @@ export default async function AuditoriaFinanceiroPage() {
         </div>)}
       </div> : <p className="text-sm text-ink-muted">Nenhuma parcela sem vínculo foi encontrada.</p>}
     </section>
-    <section className="space-y-3 rounded-xl border border-border bg-surface p-4 sm:p-5">
+    <section className="v08-card v08-azul min-w-0 space-y-3 rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-base font-bold text-ink"><AlertTriangle size={17}/> Extratos pendentes — amostra recente</h2>
         <Link href="/financeiro/extratos" className="text-sm font-semibold text-brand hover:underline">Abrir conciliação</Link>

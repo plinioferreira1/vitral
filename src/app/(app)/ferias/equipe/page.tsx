@@ -56,7 +56,7 @@ export default async function EquipeFeriasPage({ searchParams }: { searchParams:
         {pessoas.length === 0 ? (
           <p className={`${CARD_CLASS} px-6 py-10 text-center text-sm text-ink-muted`}>Ninguém com cadastro de férias ainda.</p>
         ) : (
-          <section className={`${CARD_CLASS} p-4 sm:p-5`}>
+          <section className={`${CARD_CLASS} v08-card v08-ouro min-w-0 p-4 sm:p-5`}>
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full border-separate border-spacing-0 text-[10px]">
                 <thead>
@@ -146,7 +146,7 @@ export default async function EquipeFeriasPage({ searchParams }: { searchParams:
             const sit = situacao(s, hoje);
             return (
               <li key={s.id}>
-                <Link href={`/ferias/${s.id}`} className={`${CARD_CLASS} grid gap-3 px-4 py-3.5 transition hover:border-brand/40 sm:grid-cols-[1.3fr_1.2fr_auto] sm:items-center`}>
+                <Link href={`/ferias/${s.id}`} className={`${CARD_CLASS} v08-card v08-azul min-w-0 grid gap-3 px-4 py-3.5 transition hover:border-brand/40 sm:grid-cols-[1.3fr_1.2fr_auto] sm:items-center`}>
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-ink">{e.nomes.get(s.usuario_id) ?? "—"}</p>
                     <p className="truncate text-xs text-ink-muted">

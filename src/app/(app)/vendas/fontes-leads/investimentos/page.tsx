@@ -28,15 +28,15 @@ export default async function InvestimentosLeadsPage({searchParams}:{searchParam
     <CabecalhoPagina titulo="Investimentos por canal" descricao="Cadastre quanto a Sacra investiu por portal ou mídia, mês a mês. Esses valores alimentam o relatório gerencial de custo por venda."
       acao={<Link href="/vendas/fontes-leads" className={SECONDARY_BUTTON_CLASS}>Voltar ao relatório</Link>}/>
     <NavegacaoContexto nome="Vendas" links={[{href:"/vendas",label:"Processos de venda"},{href:"/vendas/fontes-leads",label:"Fontes de leads"},{href:"/vendas/fontes-leads/investimentos",label:"Investimentos"}]}/>
-    <div className={`${CARD_CLASS} p-5`}>
+    <div className={`${CARD_CLASS} v08-card v08-marca min-w-0 p-5`}>
       <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm text-slate-500">Investimento cadastrado em {ano}</p><p className="mt-1 text-3xl font-semibold text-slate-900">{moeda(total)}</p></div>
-      <form method="get" className="flex items-end gap-2"><label className="text-xs font-medium text-slate-600">Ano<input type="number" min={2020} max={2100} name="ano" defaultValue={ano} className={`${INPUT_CLASS} mt-1 w-24`}/></label><button className={SECONDARY_BUTTON_CLASS}>Filtrar</button></form></div>
+      <form method="get" className="v08-form flex items-end gap-2"><label className="text-xs font-medium text-slate-600">Ano<input type="number" min={2020} max={2100} name="ano" defaultValue={ano} className={`${INPUT_CLASS} mt-1 w-24`}/></label><button className={SECONDARY_BUTTON_CLASS}>Filtrar</button></form></div>
       <p className="mt-3 text-xs text-slate-500">Meses sem cadastro não são considerados investimento zero. Para registrar custo zero conhecido, salve R$ 0,00 explicitamente.</p>
     </div>
-    <div className={`${CARD_CLASS} p-5`}>
+    <div className={`${CARD_CLASS} v08-card v08-ouro min-w-0 p-5`}>
       <h2 className="mb-1 font-semibold text-slate-900">Adicionar ou corrigir investimento mensal</h2>
       <p className="mb-4 text-sm text-slate-500">Usar o mesmo canal e mês atualiza o valor existente, sem duplicar despesa.</p>
-      <form action={salvarInvestimentoCanal} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_160px_180px_1.5fr_auto] lg:items-end">
+      <form action={salvarInvestimentoCanal} className="v08-form grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(120px,160px)_minmax(140px,180px)_minmax(0,1.5fr)_auto] xl:items-end">
         <label className="text-xs font-medium text-slate-600">Canal
           <select name="canal" required className={`${INPUT_CLASS} mt-1 w-full`}>{canais.map(c=><option key={c} value={c}>{c}</option>)}</select></label>
         <label className="text-xs font-medium text-slate-600">Mês
@@ -48,7 +48,7 @@ export default async function InvestimentosLeadsPage({searchParams}:{searchParam
         <button type="submit" className={PRIMARY_BUTTON_CLASS}>Salvar</button>
       </form>
     </div>
-    <div className={`${CARD_CLASS} overflow-hidden`}>
+    <div className={`${CARD_CLASS} v08-card v08-azul min-w-0 overflow-hidden`}>
       <div className="border-b border-slate-200 px-5 py-4"><h2 className="font-semibold text-slate-900">Lançamentos registrados</h2></div>
       {registros.length ? <div className="overflow-x-auto"><table className="w-full text-left text-sm">
         <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Mês</th><th className="px-5 py-3">Canal</th><th className="px-5 py-3">Observações</th><th className="px-5 py-3 text-right">Investimento</th></tr></thead>

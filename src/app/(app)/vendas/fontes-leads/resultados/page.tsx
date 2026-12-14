@@ -103,19 +103,19 @@ export default async function ResultadosPorFontePage({ searchParams }: {
       </div>
     </div>
 
-    <div className="grid grid-cols-3 gap-2 sm:gap-3">
+    <div className="grid gap-3 sm:grid-cols-3">
       {[
         { titulo: "Vendas assinadas", valor: total, detalhe: periodo },
         { titulo: "Fonte identificada", valor: identificadas, detalhe: percentual(identificadas, total) + " do total" },
         { titulo: "Sem fonte", valor: semFonte, detalhe: "A classificar na planilha" },
-      ].map(item => <section key={item.titulo} className={`${CARD_CLASS} min-w-0 p-3 sm:p-5`}>
+      ].map(item => <section key={item.titulo} className={`${CARD_CLASS} v08-card ${item.titulo === "Sem fonte" ? "v08-ouro" : item.titulo === "Fonte identificada" ? "v08-verde" : "v08-marca"} min-w-0 p-3 sm:p-5`}>
         <p className="text-xs text-ink-muted sm:text-sm">{item.titulo}</p>
         <p className="mt-2 text-2xl font-semibold tabular-nums text-ink sm:text-3xl">{item.valor}</p>
         <p className="mt-1 text-xs text-ink-muted">{item.detalhe}</p>
       </section>)}
     </div>
 
-    <section className={`${CARD_CLASS} p-4 sm:p-6`}>
+    <section className={`${CARD_CLASS} v08-card v08-azul min-w-0 p-4 sm:p-6`}>
       <div className="mb-6">
         <h2 className="text-lg font-semibold text-ink">Vendas convertidas por fonte</h2>
         <p className="mt-1 text-sm text-ink-muted">

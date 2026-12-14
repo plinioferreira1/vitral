@@ -39,7 +39,7 @@ export default async function ConfiguracoesDPPage() {
       <ContextoConfiguracao />
       <CabecalhoPagina titulo="Configurações do Departamento Pessoal" descricao={<> Listas do cadastro e regras de ponto e férias. Nada disso fica fixo no sistema. </>} />
 
-      <form action={salvarConfigDP} className={`${CARD_CLASS} space-y-6 p-4 sm:p-6`}>
+      <form action={salvarConfigDP} className={`${CARD_CLASS} v08-card v08-marca v08-form min-w-0 space-y-6 p-4 sm:p-6`}>
         <section className="space-y-3">
           <h2 className="text-sm font-semibold text-ink">Departamento Pessoal</h2>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -154,7 +154,7 @@ export default async function ConfiguracoesDPPage() {
         <BotaoEnviar className={PRIMARY_BUTTON_CLASS}>Salvar configurações</BotaoEnviar>
       </form>
 
-      <section className={`${CARD_CLASS} p-4 sm:p-5`}>
+      <section className={`${CARD_CLASS} v08-card v08-azul min-w-0 p-4 sm:p-5`}>
         <h2 className="mb-3 text-sm font-semibold text-ink">Auditoria recente do Departamento Pessoal</h2>
         {(eventos ?? []).length === 0 ? (
           <p className="text-sm text-ink-muted">Nenhum registro ainda.</p>

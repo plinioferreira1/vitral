@@ -90,29 +90,30 @@ export function SeletorFoto({ fotoAtual, iniciais }: Props) {
   }, [zoom, offset]);
 
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex min-w-0 flex-wrap items-center gap-4">
       {!imagemSrc ? (
         <>
           {fotoAtual ? (
             <img
               src={fotoAtual}
               alt=""
-              className="h-16 w-16 rounded-full border border-border object-cover"
+              className="h-16 w-16 shrink-0 rounded-full border border-border object-cover"
             />
           ) : (
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-brand text-lg font-serif font-semibold text-white">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand text-lg font-serif font-semibold text-white">
               {iniciais || "?"}
             </div>
           )}
           <div>
-            <label className="mb-1 block text-xs font-medium text-ink-muted">
-              Foto de perfil
+            <label htmlFor="foto-perfil-arquivo" className="mb-1 block text-xs font-medium text-ink-muted">
+              Selecionar imagem
             </label>
             <input
               type="file"
+              id="foto-perfil-arquivo"
               accept="image/*"
               onChange={handleArquivo}
-              className="block text-xs text-ink-muted file:mr-3 file:rounded-md file:border file:border-border file:bg-background file:px-3 file:py-1.5 file:text-xs file:text-ink hover:file:bg-border"
+              className="block w-full min-w-0 text-xs text-ink-muted file:mr-3 file:rounded-md file:border file:border-border file:bg-background file:px-3 file:py-1.5 file:text-xs file:text-ink hover:file:bg-border"
             />
           </div>
         </>

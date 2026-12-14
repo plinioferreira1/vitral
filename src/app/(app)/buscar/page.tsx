@@ -82,7 +82,7 @@ export default async function BuscarPage({
       )}
 
       {resultados.length > 0 && (
-        <div className="divide-y divide-border overflow-hidden rounded-xl border border-border/60 bg-surface shadow-sm">
+        <div className="v08-card v08-azul min-w-0 divide-y divide-border overflow-hidden rounded-xl border border-border/60 bg-surface shadow-sm">
           {resultados.map((r) => (
             <Link
               key={r.id}
