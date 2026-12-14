@@ -50,7 +50,7 @@ export default async function TermoVisitaDetalhePage({
 
   const { data: termo } = await supabase
     .from("termos_visita")
-    .select("*, imoveis ( endereco ), clientes ( nome, telefone, email ), corretores ( nome )")
+    .select("*, imoveis ( endereco ), clientes ( nome, telefone, email ), corretores ( nome ), criador:usuarios!termos_visita_criado_por_fkey ( nome )")
     .eq("id", id)
     .single();
 
@@ -84,8 +84,11 @@ export default async function TermoVisitaDetalhePage({
     imoveis: { endereco: string } | null;
     clientes: { nome: string; telefone: string | null; email: string | null } | null;
     corretores: { nome: string } | null;
+    criador: { nome: string } | null;
   };
 
+  // Sem cadastro de corretor ligado à conta, mostra o nome de quem preencheu.
+  const corretorNome = t.corretores?.nome ?? t.criador?.nome ?? null;
   const [siteUrl, { usuario: logado }] = await Promise.all([obterSiteUrl(), getUsuarioAtual()]);
   const podeGerenciarLinks = !!logado?.ativo && GESTORES.includes(logado.nivel_acesso);
   const situacao = situacaoLink({
@@ -108,7 +111,7 @@ export default async function TermoVisitaDetalhePage({
               imovelEndereco={t.imoveis?.endereco ?? "—"}
               clienteNome={t.clientes?.nome ?? "—"}
               valorImovel={t.valor_imovel}
-              corretorNome={t.corretores?.nome ?? null}
+              corretorNome={corretorNome}
               multaPercentual={t.multa_percentual}
               assinatura={{
                 titulo: "Cliente",
@@ -126,7 +129,7 @@ export default async function TermoVisitaDetalhePage({
       <IndicadoresDetalheV08 itens={[
         { rotulo: "Valor do imóvel", valor: brl(t.valor_imovel), tom: "verde" },
         { rotulo: "Data da visita", valor: new Date(t.data_visita + "T00:00:00").toLocaleDateString("pt-BR"), tom: "ouro" },
-        { rotulo: "Corretor", valor: t.corretores?.nome ?? "—", tom: "azul" },
+        { rotulo: "Corretor", valor: corretorNome ?? "—", tom: "azul" },
       ]} />
       <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
       <div className="min-w-0 space-y-4">
@@ -141,7 +144,7 @@ export default async function TermoVisitaDetalhePage({
           <p><b>Cliente:</b> {t.clientes?.nome ?? "—"}</p><p><b>CPF:</b> {t.cliente_cpf_informado ?? t.cliente_cpf ?? "—"}</p>
           <p><b>RG:</b> {t.cliente_rg_informado ?? "—"}</p><p><b>Telefone:</b> {t.clientes?.telefone ?? "—"}</p>
           <p><b>E-mail:</b> {t.clientes?.email ?? "—"}</p><p><b>Hora:</b> {t.hora_visita ?? "—"}</p>
-          <p><b>Corretor:</b> {t.corretores?.nome ?? "—"}</p><p><b>CRECI:</b> {t.corretor_creci ?? "—"}</p>
+          <p><b>Corretor:</b> {corretorNome ?? "—"}</p><p><b>CRECI:</b> {t.corretor_creci ?? "—"}</p>
           <p><b>CRECI J.:</b> {t.corretor_creci_j ?? "—"}</p><p><b>Imobiliária:</b> {t.imobiliaria_parceira ?? "—"}</p>
         </div>
         <div className="border-t border-border pt-3 text-sm"><b>Feedback:</b> {t.feedback ? FEEDBACK_LABEL[t.feedback] : "Não informado"} · <b>Nota:</b> {t.nota ?? "—"}/10</div>

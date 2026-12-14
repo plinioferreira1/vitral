@@ -11,6 +11,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { objetoParcial, objetoVazio } from "@/lib/objeto-parcial";
 import { hojeISO } from "@/lib/data-br";
 import { headers } from "next/headers";
+import { acharCorretorPorNome } from "@/lib/corretores-cadastro";
 
 async function resolverOuCriar(
   supabase: SupabaseClient,
@@ -69,8 +70,16 @@ export async function criarTermoVisita(formData: FormData) {
     await checar(supabase.from("clientes").update(dadosCliente).eq("id", clienteId), "atualizar");
   }
 
-  const corretorNome = usuario.nome?.trim() ?? "";
-  const corretorId = corretorNome ? await resolverOuCriar(supabase, "corretores", "nome", tenantId, corretorNome) : null;
+  // Corretor do termo = cadastro ligado à conta de quem preenche (corretores.usuario_id).
+  // Nunca por nome nem criando cadastro: sem vínculo, o termo mostra o nome da conta.
+  // Com mais de um cadastro ligado à mesma conta, prefere o de nome igual ao da conta.
+  const { data: corretoresDaConta } = await supabase
+    .from("corretores")
+    .select("id, nome")
+    .eq("tenant_id", tenantId)
+    .eq("usuario_id", user.id)
+    .order("nome");
+  const corretorId = (acharCorretorPorNome(corretoresDaConta ?? [], usuario.nome ?? "") ?? corretoresDaConta?.[0])?.id ?? null;
   const valorImovel = formData.get("valor_imovel");
   const codigoImovel = campo("codigo_imovel");
   const multaPercentual = formData.get("multa_percentual");

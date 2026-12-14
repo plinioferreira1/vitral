@@ -5,6 +5,7 @@ import { SecaoFormularioV08 } from "@/components/secao-formulario-v08";
 
 import { agruparFontes, type FonteAgrupada } from "@/lib/vendas/fontes-leads";
 import { SeletorCorretor } from "@/components/seletor-corretor";
+import { CampoCorretorIndicacao } from "@/components/campo-corretor-indicacao";
 import { useMemo, useState } from "react";
 import { criarProcesso } from "./actions";
 import type { CategoriaProcesso } from "@/lib/types";
@@ -81,7 +82,6 @@ export function NovoProcessoForm({
 
       <Datalist id="lista-clientes" options={clientes.map((c) => c.nome)} />
       <Datalist id="lista-imoveis" options={imoveis.map((i) => i.endereco)} />
-      <Datalist id="lista-corretores" options={corretores.map((c) => c.nome)} />
 
       <SecaoFormularioV08 titulo="Modelo e identificação" tom="marca">
       <div className="grid items-start gap-3 sm:grid-cols-2"><div>
@@ -149,7 +149,7 @@ export function NovoProcessoForm({
             ))}
           </select>
         </div>
-        {ehFinanciamento ? <CampoTexto label="Indicação" name="corretor_nome" listId="lista-corretores" placeholder="Quem indicou o cliente" /> : <SeletorCorretor nome="corretor_id" rotulo="Corretor vendedor" corretores={corretores} />}
+        {ehFinanciamento ? <CampoCorretorIndicacao base="indicacao" rotulo="Indicação" corretores={corretores} /> : <SeletorCorretor nome="corretor_id" rotulo="Corretor vendedor" corretores={corretores} />}
         {modeloSelecionado?.categoria === "venda" && <SeletorCorretor nome="captador_id" rotulo="Captador (opcional)" corretores={corretores} />}
         <div>
           <label htmlFor="novo-responsavel" className="mb-1 block text-xs font-medium text-ink-muted">Responsável</label>

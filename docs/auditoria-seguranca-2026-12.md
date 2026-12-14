@@ -3,7 +3,7 @@
 Revisão só de leitura do banco (Supabase), do código e das dependências, pedida pela direção depois de aparecerem cadastros de corretor desconhecidos em Usuários e acessos.
 
 ## Cadastros de corretor desconhecidos — origem
-Não é invasão. "TAYLOR CORRETOR" e "TIAGO - INVICTA IMOBILIARIA" estão como **indicação** em um processo de financiamento cada um; "TIAGO", "ww" e "wwww" não estão em nenhum processo, comissão ou indicação. Todos vêm do campo **"Indicação"** do Novo processo de financiamento (`src/app/(app)/processos/novo/actions.ts`, `resolverOuCriar`): texto livre que **cria um cadastro de corretor** quando o nome digitado não existe. Pendente (decisão da direção): trocar o campo por escolha de um cadastro existente e remover os cadastros sem uso.
+Não é invasão. "TAYLOR CORRETOR" e "TIAGO - INVICTA IMOBILIARIA" estão como **indicação** em um processo de financiamento cada um; "TIAGO", "ww" e "wwww" não estão em nenhum processo, comissão ou indicação. Todos vêm do campo **"Indicação"** do Novo processo de financiamento (`src/app/(app)/processos/novo/actions.ts`, `resolverOuCriar`): texto livre que **cria um cadastro de corretor** quando o nome digitado não existe. **Resolvido (14/12/2026):** o campo virou lista com busca + "Cadastrar novo" explícito (nomes como "ww" são recusados; nome já cadastrado é reaproveitado), o termo de visita deixou de criar corretor pelo nome da conta, e "TIAGO", "ww" e "wwww" foram removidos.
 
 ## O que está bem
 - Todas as tabelas do `public` têm RLS. As 6 com RLS e sem política (`locacao_portal_senhas`, `links_assinatura_auditoria`, `demandas_*` de e-mail/push/resumo) ficam fechadas ao usuário e só o servidor as usa — intencional.
@@ -21,7 +21,7 @@ Não é invasão. "TAYLOR CORRETOR" e "TIAGO - INVICTA IMOBILIARIA" estão como 
 
 ## Pendências (decisão ou acesso da direção)
 1. **Proteção contra senhas vazadas** (Supabase Auth → Password security, "leaked password protection") está desligada; ligar no painel do Supabase (pode depender do plano).
-2. Campo "Indicação" que cria corretor e limpeza de "TIAGO", "ww", "wwww" (sem uso) — ver acima.
+2. ~~Campo "Indicação" que cria corretor e limpeza de "TIAGO", "ww", "wwww"~~ — resolvido em 14/12/2026.
 3. Plínio tem 3 cadastros de corretor ligados à mesma conta ("Plínio Ferreira", "Plinio", "Plínio"); unificar exige mover processos/comissões de um para o outro.
 4. Conta de teste "Plinio" (corretor, desativada): pode ser excluída do Auth se não for mais usada.
 5. Ferramentas de teste (vitest/tinypool) com alertas — só desenvolvimento, não vão ao site; atualizar exige versão nova incompatível.
