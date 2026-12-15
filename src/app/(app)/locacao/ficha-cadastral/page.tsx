@@ -7,7 +7,7 @@ import { ListaFichas, type FichaLista } from "./lista";
 
 export default async function FichasCadastraisLocacaoPage() {
   const supabase = await createClient() as unknown as SupabaseClient;
-  const siteUrl = "https://usevitral.site";
+  const urlPublica = "https://vitral.sacraimoveis.com.br/cadastro/locacao";
   const [{ data, error }, { usuario }] = await Promise.all([
     supabase.from("fichas_cadastrais_locacao")
       .select("id, proponente_nome, proponente_email, imovel_referencia, status, criado_em, tipo_locatario, numero_fiador, ficha_principal_id")
@@ -21,8 +21,8 @@ export default async function FichasCadastraisLocacaoPage() {
   return <div className="mx-auto w-full min-w-0 space-y-4">
     <CabecalhoPagina destaque titulo="Fichas cadastrais" descricao="Acompanhe o preenchimento, confira os dados e baixe o PDF assinado das fichas recebidas." />
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-4">
-      <div><p className="font-semibold text-ink">Link público para todos os interessados</p><p className="mt-1 break-all text-sm text-ink-muted">{siteUrl}/cadastro/locacao</p><p className="mt-1 text-xs text-ink-muted">Locatário e fiadores acessam o mesmo link. Cada pessoa gera sua própria ficha.</p></div>
-      <BotaoCopiarLink texto={siteUrl+"/cadastro/locacao"} rotulo="Copiar link público"/>
+      <div><p className="font-semibold text-ink">Link público para todos os interessados</p><p className="mt-1 break-all text-sm"><a href={urlPublica} target="_blank" rel="noopener noreferrer" className="font-medium text-brand hover:underline">{urlPublica}</a></p><p className="mt-1 text-xs text-ink-muted">Locatário e fiadores acessam o mesmo link. Cada pessoa gera sua própria ficha.</p></div>
+      <BotaoCopiarLink texto={urlPublica} rotulo="Copiar link público"/>
     </div>
     {error ? <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">Não foi possível carregar as fichas. Atualize a página para tentar novamente.</p> : <>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
