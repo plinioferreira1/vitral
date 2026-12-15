@@ -19,11 +19,11 @@ type Historico = { fonte_lead: string | null; mes_venda: string };
 type Custo = { canal: string; mes: string; valor: number };
 type Canal = { nome: string; vendas: number; custo: number; mesesInformados: number; custoConhecido: boolean; meses: Set<string> };
 const C = {
-  verde: rgb(0.055, 0.243, 0.204),
-  verdeClaro: rgb(0.85, 0.92, 0.89),
-  verdeMedio: rgb(0.24, 0.49, 0.42),
-  escuro: rgb(0.12, 0.17, 0.17),
-  cinza: rgb(0.43, 0.49, 0.48),
+  vinho: rgb(0.45, 0.08, 0.08),
+  vinhoClaro: rgb(0.98, 0.91, 0.92),
+  vinhoMedio: rgb(0.60, 0.22, 0.22),
+  escuro: rgb(0.11, 0.10, 0.09),
+  cinza: rgb(0.45, 0.42, 0.40),
   claro: rgb(0.96, 0.97, 0.96),
   linha: rgb(0.86, 0.89, 0.87),
   dourado: rgb(0.76, 0.59, 0.32),
@@ -79,7 +79,7 @@ export async function GET(request: NextRequest) {
   const normal=await pdf.embedFont(StandardFonts.Helvetica);
   const bold=await pdf.embedFont(StandardFonts.HelveticaBold);
   const W=595.28,H=841.89,M=42;
-  const page=()=>{const p=pdf.addPage([W,H]);p.drawRectangle({x:0,y:H-11,width:W,height:11,color:C.verde});return p;};
+  const page=()=>{const p=pdf.addPage([W,H]);p.drawRectangle({x:0,y:H-11,width:W,height:11,color:C.vinho});return p;};
   const txt=(p:PDFPage,s:string,x:number,y:number,size=10,font:PDFFont=normal,color=C.escuro,maxWidth=0)=>{
     let v=clean(s);
     if(maxWidth>0){while(v.length>1&&font.widthOfTextAtSize(v,size)>maxWidth)v=v.slice(0,-2).trimEnd()+"…";}
@@ -87,7 +87,7 @@ export async function GET(request: NextRequest) {
   };
   const line=(p:PDFPage,y:number)=>p.drawLine({start:{x:M,y},end:{x:W-M,y},thickness:0.7,color:C.linha});
   const header=(p:PDFPage,sec:string,number:number)=>{
-    txt(p,"VITRAL  /  SACRA NETIMÓVEIS",M,H-47,9,bold,C.verde);
+    txt(p,"VITRAL  /  SACRA NETIMÓVEIS",M,H-47,9,bold,C.vinho);
     txt(p,sec,M,H-71,19,bold,C.escuro);
     txt(p,"RELATÓRIO GERENCIAL  ·  "+ano,W-201,H-47,8,normal,C.cinza);
     line(p,H-85);
@@ -97,7 +97,7 @@ export async function GET(request: NextRequest) {
   const card=(p:PDFPage,x:number,y:number,w:number,title:string,value:string,caption:string)=>{
     p.drawRectangle({x,y,width:w,height:87,color:C.claro,borderColor:C.linha,borderWidth:0.5});
     txt(p,title,x+13,y+66,8,bold,C.cinza,w-26);
-    txt(p,value,x+13,y+38,21,bold,C.verde,w-25);
+    txt(p,value,x+13,y+38,21,bold,C.vinho,w-25);
     txt(p,caption,x+13,y+17,8,normal,C.cinza,w-25);
   };
   const p1=page();header(p1,"Fontes de leads e desempenho comercial",1);
@@ -114,7 +114,7 @@ export async function GET(request: NextRequest) {
   for(const c of top){
     txt(p1,c.nome,M,y,9,normal,C.escuro,150);
     p1.drawRectangle({x:M+158,y:y-2,width:291,height:12,color:C.claro});
-    p1.drawRectangle({x:M+158,y:y-2,width:291*c.vendas/max,height:12,color:C.verdeMedio});
+    p1.drawRectangle({x:M+158,y:y-2,width:291*c.vendas/max,height:12,color:C.vinhoMedio});
     txt(p1,String(c.vendas),W-M-27,y,9,bold,C.escuro);
     y-=27;
   }
@@ -135,7 +135,7 @@ export async function GET(request: NextRequest) {
   txt(p1,ano==="2026" ? "foram excluídos. Referência de 60 vendas da gestão ainda sujeita à conciliação." : "foram excluídos. Confira as fontes e custos antes de tomar decisões.",M,95,8,normal,C.cinza);
 
   const p2=page();header(p2,"Comparativo de investimento e eficiência",2);
-  txt(p2,"CUSTO POR VENDA = INVESTIMENTO REGISTRADO / VENDAS REALIZADAS",M,720,10,bold,C.verde);
+  txt(p2,"CUSTO POR VENDA = INVESTIMENTO REGISTRADO / VENDAS REALIZADAS",M,720,10,bold,C.vinho);
   txt(p2,"Sem cadastro de custo não significa que o portal seja gratuito.",M,701,9,normal,C.cinza);
   txt(p2,"Canal",M,663,9,bold,C.escuro);
   txt(p2,"Vendas",M+203,663,9,bold,C.escuro);
@@ -149,20 +149,20 @@ export async function GET(request: NextRequest) {
     txt(p2,c.nome,M,ty,9,normal,C.escuro,194);
     txt(p2,String(c.vendas),M+210,ty,9,bold,C.escuro);
     txt(p2,c.custoConhecido?BRL(c.custo):"N/I",M+262,ty,9,normal,C.escuro,108);
-    txt(p2,c.custoConhecido&&c.vendas?BRL(c.custo/c.vendas):"N/I",M+376,ty,9,bold,C.verde,130);
+    txt(p2,c.custoConhecido&&c.vendas?BRL(c.custo/c.vendas):"N/I",M+376,ty,9,bold,C.vinho,130);
     line(p2,ty-13);
     ty-=28;
   }
   const boxY=110;
   p2.drawRectangle({x:M,y:boxY,width:W-2*M,height:88,color:C.claro});
-  txt(p2,"LEITURA DOS RESULTADOS",M+12,boxY+66,9,bold,C.verde);
+  txt(p2,"LEITURA DOS RESULTADOS",M+12,boxY+66,9,bold,C.vinho);
   txt(p2,"Custo por venda é indicador parcial quando faltam despesas ou vendas lançadas.",M+12,boxY+48,8,normal,C.escuro);
   txt(p2,"Canais com vendas e nenhum custo informado: "+canaisSemCusto+".",M+12,boxY+31,8,normal,C.escuro);
   txt(p2,"Não representa ROI: lucro/comissão líquida e atribuição completa não foram apurados.",M+12,boxY+14,8,normal,C.escuro);
 
   const p3=page();header(p3,"Metodologia e decisões",3);
   const sec=(t:string,body:string[],start:number)=>{
-    txt(p3,t,M,start,12,bold,C.verde);
+    txt(p3,t,M,start,12,bold,C.vinho);
     let yy=start-21;
     for(const b of body){txt(p3,b,M,yy,9,normal,C.escuro,W-2*M);yy-=16;}
     return yy-25;

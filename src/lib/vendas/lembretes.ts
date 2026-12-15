@@ -1,3 +1,4 @@
+import { layoutEmailSacra } from "@/lib/email-layout-sacra";
 /**
  * Lembretes de Vendas (funções puras, sem banco).
  *
@@ -154,7 +155,7 @@ export function montarEmailLembretes(nome: string, lembretes: { titulo: string; 
   const itens = ordenados
     .map((l) => `<li style="margin:0 0 12px"><a href="${escapar(`${siteUrl}/processos/${l.processo_id}`)}" style="color:#7b1e24;font-weight:600">${escapar(l.titulo)}</a><br><span style="color:#44403c">${escapar(l.mensagem)}</span></li>`)
     .join("");
-  const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#1c1917"><p>Olá, ${escapar(nome.split(" ")[0] || nome)}.</p><p>Lembretes de vendas para hoje:</p><ul style="padding-left:18px">${itens}</ul><p style="color:#78716c;font-size:12px">Você recebe este aviso por ser da gestão ou responsável pelo processo.</p></div>`;
+  const html = layoutEmailSacra("Vendas", "Lembretes de hoje", `<div style="font-family:Arial,sans-serif;font-size:14px;color:#1c1917"><p>Olá, ${escapar(nome.split(" ")[0] || nome)}.</p><ul style="padding-left:18px">${itens}</ul><p style="color:#78716c;font-size:12px">Você recebe este aviso por ser da gestão ou responsável pelo processo.</p></div>`);
   const texto = `Olá, ${nome}.\n\nLembretes de vendas para hoje:\n\n${ordenados.map((l) => `- ${l.titulo}\n  ${l.mensagem}\n  ${siteUrl}/processos/${l.processo_id}`).join("\n\n")}`;
   return { assunto, html, texto };
 }

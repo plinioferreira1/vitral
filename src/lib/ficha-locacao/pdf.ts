@@ -61,7 +61,7 @@ export async function gerarPdfFicha(entrada: EntradaPdfFicha): Promise<Uint8Arra
   if (entrada.logo) {
     try {
       const img = await pdf.embedPng(entrada.logo);
-      const h = 42, w = (img.width / img.height) * h;
+      const w = 152, h = (img.height / img.width) * w;
       page.drawImage(img, { x: M, y: y - h + 14, width: w, height: h });
       comLogo = true;
     } catch { /* logo inválida: segue com o cabeçalho em texto */ }

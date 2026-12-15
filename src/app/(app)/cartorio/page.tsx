@@ -540,7 +540,7 @@ async function baixarImagemResultado(
     ctx.scale(escala, escala); // o resize acima limpa o canvas e o scale anterior (aplicado de novo)
 
     // fundo da página
-    ctx.fillStyle = "#fafaf9";
+    ctx.fillStyle = "#f7f5f2";
     ctx.fillRect(0, 0, largura, alturaTotalConteudo);
 
     // cartão central
@@ -553,8 +553,8 @@ async function baixarImagemResultado(
 
     // logo (se falhar ao carregar, cai no texto)
     try {
-      const logo = await carregarImagem("/brand/sacra-logo-bordo.png");
-      const logoAltura = 40;
+      const logo = await carregarImagem("/brand/sacra-v08-bordo.png");
+      const logoAltura = 22;
       const logoLargura = (logo.width / logo.height) * logoAltura;
       ctx.drawImage(logo, xEsq, margem + 36, logoLargura, logoAltura);
     } catch {
@@ -568,7 +568,7 @@ async function baixarImagemResultado(
     ctx.font = "700 26px Arial, sans-serif";
     ctx.fillText("SIMULAÇÃO DE CUSTAS — COMPRA E VENDA", xEsq, margem + 130);
 
-    ctx.fillStyle = "#78716c";
+    ctx.fillStyle = "#736c67";
     ctx.font = "400 15px Arial, sans-serif";
     ctx.fillText(`Valor de compra e venda: ${brl(r.valor)}`, xEsq, margem + 158);
 
@@ -587,7 +587,7 @@ async function baixarImagemResultado(
       ctx.font = "500 18px Arial, sans-serif";
       ctx.fillText(linha.label, xEsq, y + 30);
 
-      ctx.fillStyle = "#78716c";
+      ctx.fillStyle = "#736c67";
       ctx.font = "400 13px Arial, sans-serif";
       linha.sublabelLinhas.forEach((linhaTexto, j) => {
         ctx.fillText(linhaTexto, xEsq, y + 50 + j * 16);
@@ -637,7 +637,7 @@ async function baixarImagemResultado(
 
     // rodapé
     y += 34;
-    ctx.fillStyle = "#78716c";
+    ctx.fillStyle = "#736c67";
     ctx.font = "400 12px Arial, sans-serif";
     rodape1Linhas.forEach((linhaTexto, i) => ctx.fillText(linhaTexto, xEsq, y + i * 17));
     y += rodape1Linhas.length * 17 + 12;

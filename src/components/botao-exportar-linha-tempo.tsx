@@ -17,10 +17,12 @@ export function BotaoExportarLinhaTempo({
   return (
     <button
       type="button"
-      onClick={() => {
+      onClick={async () => {
         setGerando(true);
         try {
-          gerarLinhaDoTempoPNG({ titulo, subtitulo, etapas, nomeArquivo: "linha-do-tempo" });
+          await gerarLinhaDoTempoPNG({ titulo, subtitulo, etapas, nomeArquivo: "linha-do-tempo" });
+        } catch {
+          window.alert("Não foi possível gerar a imagem. Tente novamente.");
         } finally {
           setGerando(false);
         }

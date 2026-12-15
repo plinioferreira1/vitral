@@ -78,7 +78,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const logoLargura = 160;
   let textoX = 150;
   try {
-    const resposta = await fetch(new URL("/brand/sacra-logo-bordo.png", request.url));
+    const resposta = await fetch(new URL("/brand/sacra-v08-bordo.png", request.url));
     if (!resposta.ok) throw new Error("logo indisponível");
     const logo = await pdf.embedPng(await resposta.arrayBuffer());
     const logoAltura = (logo.height / logo.width) * logoLargura;

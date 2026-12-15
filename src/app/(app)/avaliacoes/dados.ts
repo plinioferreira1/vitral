@@ -184,8 +184,8 @@ export async function carregarImagensPdf(
   };
   await Promise.all([
     ...[...caminhos.entries()].map(baixarFoto),
-    baixarLogo(CHAVE_LOGO_BORDO, "/brand/sacra-logo-bordo.png"),
-    baixarLogo(CHAVE_LOGO_DOURADO, "/brand/sacra-logo-dourado.png"),
+    baixarLogo(CHAVE_LOGO_BORDO, "/brand/sacra-v08-bordo.png"),
+    baixarLogo(CHAVE_LOGO_DOURADO, "/brand/sacra-v08-dourado.png"),
   ]);
   return imagens;
 }
