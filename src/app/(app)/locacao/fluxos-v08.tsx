@@ -1,3 +1,4 @@
+import { ConfirmarCiclo } from "@/components/locacao/confirmar-ciclo";
 import Link from "next/link";
 import { ArrowUpRight, CalendarClock, ClipboardList, FileText, House, KeyRound, ShieldCheck } from "lucide-react";
 import { CARD_CLASS } from "@/components/ui/styles";
@@ -35,13 +36,19 @@ export async function QuadroRescisoes({ rescisoes, contratos }: { rescisoes: Res
 export function AgendaContratualV08({ carteira }: { carteira: AcompanhamentoLocacao | null }) {
   if (!carteira || carteira.error) return <p role="alert" className={CARD_CLASS+" p-4 text-sm text-ink-muted"}>Não foi possível carregar a agenda contratual. Atualize a página para tentar novamente.</p>;
   const secoes = [
-    { titulo: "Reajustes do mês", descricao: "Aniversários anuais a conferir. Nenhum reajuste é aplicado automaticamente.", dados: carteira.reajustes, cor: "border-t-amber-600 text-amber-800" },
-    { titulo: "Próximos reajustes", descricao: "Aniversários dos próximos 60 dias, depois do mês atual.", dados: carteira.proximosReajustes, cor: "border-t-sky-600 text-sky-800" },
-    { titulo: "Renovações nos próximos 60 dias", descricao: "Vigências que se aproximam do fim.", dados: carteira.renovacoes, cor: "border-t-emerald-600 text-emerald-800" },
-    { titulo: "Vigências encerradas no cadastro", descricao: "Contratos ainda ativos com data final anterior a hoje. Conferir se houve prorrogação.", dados: carteira.vencidos, cor: "border-t-rose-600 text-rose-800" },
+    { renovacao:false, titulo: "Reajustes do mês", descricao: "Aniversários anuais a conferir. Nenhum reajuste é aplicado automaticamente.", dados: carteira.reajustes, cor: "border-t-amber-600 text-amber-800" },
+    { renovacao:false, titulo: "Próximos reajustes", descricao: "Aniversários dos próximos 60 dias, depois do mês atual.", dados: carteira.proximosReajustes, cor: "border-t-sky-600 text-sky-800" },
+    { renovacao:true, titulo: "Renovações nos próximos 60 dias", descricao: "Vigências que se aproximam do fim.", dados: carteira.renovacoes, cor: "border-t-emerald-600 text-emerald-800" },
+    { renovacao:true, titulo: "Vigências encerradas no cadastro", descricao: "Contratos ainda ativos com data final anterior a hoje. Conferir se houve prorrogação.", dados: carteira.vencidos, cor: "border-t-rose-600 text-rose-800" },
   ];
   return <div className="space-y-4">
     <div className="flex flex-wrap gap-3"><Link href="/locacao/operacao?aba=reajuste" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand hover:underline">Acompanhar reajustes →</Link><Link href="/locacao/operacao?aba=renovacao" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand hover:underline">Acompanhar renovações →</Link></div>
+    {!!carteira.realizados?.length && <details className={CARD_CLASS+" p-4"}>
+      <summary className="cursor-pointer text-sm font-semibold text-emerald-800">Reajustes confirmados nesta agenda ({carteira.realizados.length})</summary>
+      {carteira.realizados.map(r=><Link key={r.id} href={"/locacao/"+r.id} className="mt-2 flex flex-wrap justify-between gap-2 border-t border-border pt-2 text-sm">
+        <span>{r.titulo}</span><strong>Próximo reajuste em {dataBR(r.data)}</strong>
+      </Link>)}
+    </details>}
     {carteira.semDatas.length > 0 && <details id="vigencias-pendentes" className={CARD_CLASS+" overflow-hidden border-t-[3px] border-t-amber-600"} open={!carteira.reajustes.length && !carteira.renovacoes.length}>
       <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-amber-800">Conferir vigências: {carteira.semDatas.length} de {carteira.total} contratos ativos com datas faltando</summary>
       <p className="border-t border-border px-4 py-3 text-xs text-ink-muted">{carteira.semInicio} sem início · {carteira.semFim} sem término. A agenda não consegue calcular os prazos que dependem dessas datas. Consulte o contrato original antes de preencher.</p>
@@ -53,7 +60,7 @@ export function AgendaContratualV08({ carteira }: { carteira: AcompanhamentoLoca
     </details>}
     <div className="grid gap-3 xl:grid-cols-2">{secoes.map(s=><section key={s.titulo} className={CARD_CLASS+" min-w-0 overflow-hidden border-t-[3px] "+s.cor}>
       <header className="flex items-start gap-3 border-b border-border bg-background/50 p-4"><CalendarClock size={19} className="shrink-0"/><div><h2 className="font-bold">{s.titulo} <span className="ml-1 text-xs">{s.dados.length}</span></h2><p className="mt-1 text-xs text-ink-muted">{s.descricao}</p></div></header>
-      {s.dados.length ? <ul className="divide-y divide-border">{s.dados.map(r=><li key={r.id}><Link href={"/locacao/"+r.id+"#dados-contrato"} className="flex min-h-14 items-center gap-3 px-4 py-3 text-sm hover:bg-background"><div className="min-w-0 flex-1"><span className="block break-words font-semibold text-ink">{r.titulo}</span>{r.partes?.length ? <span className="block break-words text-xs text-ink-muted">{r.partes.map(p=>p.rotulo+": "+p.nome).join(" · ")}</span>:null}</div><span className="shrink-0 text-xs font-medium text-ink-muted">{dataBR(r.data)}</span><ArrowUpRight size={15} className="shrink-0"/></Link></li>)}</ul> : <p className="p-4 text-sm text-ink-muted">Nenhum contrato com data cadastrada neste recorte.</p>}
+      {s.dados.length ? <ul className="divide-y divide-border">{s.dados.map(r=><li key={r.id}><Link href={"/locacao/"+r.id+"#dados-contrato"} className="flex min-h-14 items-center gap-3 px-4 py-3 text-sm hover:bg-background"><div className="min-w-0 flex-1"><span className="block break-words font-semibold text-ink">{r.titulo}</span>{r.partes?.length ? <span className="block break-words text-xs text-ink-muted">{r.partes.map(p=>p.rotulo+": "+p.nome).join(" · ")}</span>:null}</div><span className="shrink-0 text-xs font-medium text-ink-muted">{dataBR(r.data)}</span><ArrowUpRight size={15} className="shrink-0"/></Link>{carteira.editar&&<div className="px-4"><ConfirmarCiclo item={r} renovacao={s.renovacao}/></div>}</li>)}</ul> : <p className="p-4 text-sm text-ink-muted">Nenhum contrato com data cadastrada neste recorte.</p>}
     </section>)}</div>
   </div>;
 }

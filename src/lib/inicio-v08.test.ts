@@ -32,3 +32,22 @@ describe("acompanhamento preventivo do início", () => {
     expect(r.proximos.map(x=>x.id)).toEqual(["c"]);
   });
 });
+
+describe("confirmação por ciclo", () => {
+  const contrato = { id:"a", numero:"401", vigencia_inicio:"2025-12-20", vigencia_fim:"2027-01-10", imoveis:null };
+  const baixas = [{ contrato_id:"a", referencia:"2026-12-20" }];
+  it("retira apenas o reajuste confirmado, inclusive antecipado, e mantém a renovação", () => {
+    const r = classificarContratos([contrato,{...contrato,id:"b"}],"2026-12-15",baixas);
+    expect(r.reajustes.map(x=>x.id)).toEqual(["b"]);
+    expect(r.realizados?.[0].data).toBe("2027-12-20");
+    expect(r.renovacoes).toHaveLength(2);
+    expect(classificarContratos([contrato],"2026-11-20",baixas).proximosReajustes).toHaveLength(0);
+    expect(classificarContratos([contrato],"2027-12-01",baixas).reajustes[0].data).toBe("2027-12-20");
+  });
+  it("calcula 29/02 pelo dia original e respeita a mudança de ano", () => {
+    const c = {...contrato,vigencia_inicio:"2024-02-29"};
+    const r = classificarContratos([c],"2026-12-31",[{contrato_id:"a",referencia:"2027-02-28"}]);
+    expect(r.proximosReajustes).toHaveLength(0);
+    expect(r.realizados?.[0].data).toBe("2028-02-29");
+  });
+});
