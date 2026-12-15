@@ -17,3 +17,25 @@ export function etapaAtualRescisao(etapas: EtapaRescisaoV08[]) {
     : ordem <= 3 ? "aviso" : ordem <= 5 ? "vistoria" : ordem <= 8 ? "debito" : "encerramento";
   return { pendente, concluidas, total: etapas.length, coluna };
 }
+
+export type ColunaRescisao = typeof COLUNAS_RESCISAO[number]["id"];
+const INICIO_COLUNA = { aviso: 1, vistoria: 4, debito: 6, encerramento: 9 } as const;
+
+/** Só altera etapas após confirmação explícita; nunca encerra o contrato por arraste. */
+export function planejarMovimentoRescisao(etapas: EtapaRescisaoV08[], destino: string) {
+  const ordenadas = [...etapas].sort((a,b) => a.ordem-b.ordem);
+  if (ordenadas.length !== 9 || ordenadas.some((e,i) => e.ordem !== i+1 || !["pendente","concluida"].includes(e.status))) return null;
+  const inicio = Object.entries(INICIO_COLUNA).find(([id]) => id === destino)?.[1];
+  const atual = etapaAtualRescisao(ordenadas).pendente;
+  if (!inicio || !atual || etapaAtualRescisao(ordenadas).coluna === destino) return null;
+  const avancar = inicio > atual.ordem;
+  const alterar = avancar
+    ? ordenadas.filter(e => e.ordem < inicio && e.status !== "concluida")
+    : ordenadas.filter(e => e.ordem === inicio && e.status === "concluida");
+  if (!alterar.length) return null;
+  const status = avancar ? "concluida" as const : "pendente" as const;
+  const ids = new Set(alterar.map(e => e.id));
+  const depois = etapaAtualRescisao(ordenadas.map(e => ids.has(e.id) ? { ...e,status } : e));
+  if (!depois.pendente || depois.coluna !== destino) return null;
+  return { alterar, status, assinatura: JSON.stringify(ordenadas.map(e => [e.id,e.ordem,e.status])) };
+}
