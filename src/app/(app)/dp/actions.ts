@@ -636,7 +636,7 @@ export async function salvarConfigDP(formData: FormData) {
   }
   const novo = {
     tenant_id: ctx.tenantId,
-    jornada: jornada as unknown as Json,
+    jornada: jornada as unknown as NonNullable<Json>,
     tolerancia_min: inteiro("tolerancia_min", 10, 0, 120),
     banco_horas_ativo: formData.get("banco_horas_ativo") === "on",
     hora_extra_limite_diario_min: inteiro("hora_extra_limite_diario_min", 120, 0, 600),
@@ -644,12 +644,12 @@ export async function salvarConfigDP(formData: FormData) {
     ferias_antecedencia_dias: inteiro("ferias_antecedencia_dias", 30, 0, 180),
     ferias_aviso_proximas_dias: inteiro("ferias_aviso_proximas_dias", 7, 1, 60),
     documentos_alerta_dias: inteiro("documentos_alerta_dias", 30, 1, 365),
-    empresas: linhas("empresas") as unknown as Json,
-    departamentos: linhas("departamentos") as unknown as Json,
-    cargos: linhas("cargos") as unknown as Json,
-    vinculos: vinculos as unknown as Json,
-    tipos_ausencia: tiposAusencia as unknown as Json,
-    tipos_documento: linhas("tipos_documento") as unknown as Json,
+    empresas: linhas("empresas") as unknown as NonNullable<Json>,
+    departamentos: linhas("departamentos") as unknown as NonNullable<Json>,
+    cargos: linhas("cargos") as unknown as NonNullable<Json>,
+    vinculos: vinculos as unknown as NonNullable<Json>,
+    tipos_ausencia: tiposAusencia as unknown as NonNullable<Json>,
+    tipos_documento: linhas("tipos_documento") as unknown as NonNullable<Json>,
     atualizado_por: ctx.autor.id,
     atualizado_em: new Date().toISOString(),
   };

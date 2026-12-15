@@ -76,7 +76,7 @@ export async function prepararFichaProprietario(entrada: unknown, assinatura: st
       .eq("tenant_id", TENANT).eq("ip_criacao_hash", hashIp).gte("criado_em", new Date(Date.now() - 3600000).toISOString());
     if (error || (count ?? 0) >= 8) return { ok: false, erro: "Não foi possível abrir o envio agora. Aguarde alguns minutos ou fale com a SACRA." };
     sessao = { id: randomUUID(), segredo: randomBytes(32).toString("hex") };
-    const insercao = admin.from("fichas_cadastrais_proprietarios").insert({ id: sessao.id, tenant_id: TENANT, segredo_hash: HASH(sessao.segredo), ip_criacao_hash: hashIp, documentos: documentos as unknown as Json });
+    const insercao = admin.from("fichas_cadastrais_proprietarios").insert({ id: sessao.id, tenant_id: TENANT, segredo_hash: HASH(sessao.segredo), ip_criacao_hash: hashIp, documentos: documentos as unknown as NonNullable<Json> });
     if (!await checar(insercao, "preparar envio da ficha")) return { ok: false, erro: "Não foi possível preparar a ficha. Tente novamente." };
   }
   const arquivos = documentos.length ? await objetosEnviados(admin, sessao.id) : new Map();
