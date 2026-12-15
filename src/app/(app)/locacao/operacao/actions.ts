@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { GESTORES, exigirUsuario } from "@/lib/usuario-atual";
 import { createClient } from "@/lib/supabase/server";
 import { avisar, checar } from "@/lib/aviso";
-import { dataISOValida, lerValorCentavos } from "@/lib/locacao-anuncios";
+import { dataISOValida, inicioSemana, lerValorCentavos } from "@/lib/locacao-anuncios";
 import { CAMPOS, calcularReajuste, etapaValida, tipoValido, uuidValido } from "@/lib/locacao/operacao";
 const texto=(f:FormData,chave:string)=>String(f.get(chave)??"").trim();
 const BASE="/locacao/operacao";
@@ -45,7 +45,7 @@ export async function salvarOperacao(f:FormData) {
   const {data:anuncio,error}=await c.db.from("locacao_anuncios").select("imovel").eq("tenant_id",c.tenant).eq("id",anuncio_id).maybeSingle();
   if(error||!anuncio){await avisar("erro","Anúncio não encontrado.");return;} if(!imovel_ref)imovel_ref=anuncio.imovel;
  }
- if(tipo==="portal"&&(!anuncio_id||!referencia||!texto(f,"portal"))){await avisar("erro","Informe o anúncio, portal e semana.");return;}
+ if(tipo==="portal"&&(!anuncio_id||!referencia||inicioSemana(referencia)!==referencia||!texto(f,"portal"))){await avisar("erro","Informe o anúncio, portal e a segunda-feira da semana.");return;}
  if(["reajuste","renovacao"].includes(tipo)&&!referencia){await avisar("erro","Informe a data contratual de referência.");return;}
  if(tipo==="seguro"&&estado==="vigente"&&(!referencia||!prazo||!texto(f,"apolice")||!texto(f,"seguradora"))){await avisar("erro","Para registrar vigência, informe seguradora, apólice e datas comprovadas.");return;}
  const dados:Record<string,string|number>={};

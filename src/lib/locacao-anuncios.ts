@@ -29,7 +29,7 @@ type DadosSemana = { semana_inicio:string; visualizacoes:number|null; contatos:n
 const dataBR = (data:string)=>data.split("-").reverse().join("/");
 export function rascunhoFeedback(anuncio: DadosAnuncio, semana: DadosSemana) {
   const linhas = [
-    "Olá, " + anuncio.proprietario + "! Tudo bem?",
+    anuncio.proprietario.trim().toLowerCase()==="a confirmar"?"Olá! Tudo bem?":"Olá, " + anuncio.proprietario + "! Tudo bem?",
     "",
     "Segue o acompanhamento semanal da divulgação de seu imóvel — " + anuncio.imovel + ".",
     "Período: " + dataBR(semana.semana_inicio) + " a " + dataBR(somarDiasISO(semana.semana_inicio,6)) + ".",

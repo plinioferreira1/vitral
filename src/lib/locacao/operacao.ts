@@ -49,3 +49,9 @@ export function textoComunicado(o:Operacao) {
  if(o.tipo==="renovacao") return "Olá! A vigência do contrato referente a "+o.imovel_ref+" encerra-se em "+dataBR(o.referencia)+". Gostaríamos de alinhar a renovação.\n\nNova vigência proposta: "+(campo(o.dados,"novo_fim")?dataBR(campo(o.dados,"novo_fim")):"a definir")+"\nAluguel proposto: "+(campo(o.dados,"novo_valor")||"a definir")+"\n"+campo(o.dados,"condicoes")+"\n\nAguardamos seu retorno.";
  return "";
 }
+
+/** Apenas livro de eventos declarados; nenhum movimento significa saldo desconhecido. */
+export function saldoDeclarado(movimentos:readonly {tipo:string;valor_centavos:number}[]):number|null {
+ if(!movimentos.length)return null;
+ return movimentos.reduce((saldo,m)=>saldo+(["deposito","complemento","rendimento"].includes(m.tipo)?m.valor_centavos:["utilizacao","devolucao"].includes(m.tipo)?-m.valor_centavos:0),0);
+}
