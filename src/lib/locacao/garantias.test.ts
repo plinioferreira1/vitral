@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dadosGarantia, garantiaDaLista, reaisParaCentavos, resumoCaucoes } from "./garantias";
+import { dadosGarantia, garantiaDaLista, reaisParaCentavos, resumoCaucoes, resumirGarantias } from "./garantias";
 
 describe("garantia locatícia", () => {
   it("aceita só as opções da lista", () => {
@@ -56,5 +56,17 @@ describe("planilha das cauções", () => {
     expect(linhas[1]).toBe('Ativo;1;"QE 13; Casa 1";Locatário;Locador;10/01/2026;09/01/2028;7400,00');
     expect(linhas[2].startsWith("Encerrado;2;")).toBe(true);
     expect(linhas.at(-1)).toBe("Total contratual previsto (contratos ativos);;;;;;;7400,00");
+  });
+});
+
+describe("carteira de garantias", () => {
+  it("separa contratos ativos por garantia, sem tratar cadastro vazio como sem garantia", () => {
+    const c = (id: string, ativo: boolean, garantia_locaticia: string | null) => ({id, ativo, garantia_locaticia, caucao_valor_centavos: null});
+    const r = resumirGarantias([c("a", true, "Caução"), c("b", true, "Seguro Fiança (Loft)"), c("c", true, null), c("d", true, "Sem garantia"), c("e", false, "Fiador"), c("f", true, "Garantia antiga")]);
+    expect(r.ativos).toHaveLength(5);
+    expect(r.grupos.find(g => g.garantia === "Caução")?.contratos.map(c => c.id)).toEqual(["a"]);
+    expect(r.semCadastro.map(c => c.id)).toEqual(["c","f"]);
+    expect(r.semGarantia.map(c => c.id)).toEqual(["d"]);
+    expect(r.grupos.find(g => g.garantia === "Fiador")?.contratos).toHaveLength(0);
   });
 });

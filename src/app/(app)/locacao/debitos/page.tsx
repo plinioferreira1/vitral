@@ -116,10 +116,10 @@ export default async function ControleDebitosPage({
 
   return (
     <div className="space-y-5">
-      <header className="overflow-hidden rounded-xl border border-border bg-surface">
+      <header className="overflow-hidden rounded-xl border border-border border-t-[3px] border-t-brand bg-surface shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 px-4 py-3 sm:px-5">
           <div className="min-w-0">
-            <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Inadimplências</h1>
+            <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Débitos e encargos</h1>
             <p className="mt-0.5 text-sm text-ink-muted">Condomínio e IPTU/TLP por imóvel</p>
           </div>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -136,7 +136,7 @@ export default async function ControleDebitosPage({
             {competencia !== atual && <Link href={mesHref(atual)} className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-medium text-brand hover:bg-brand-soft">Mês atual</Link>}
           </div>
         </div>
-        <nav aria-label="Seções de Inadimplências" className="flex flex-wrap gap-x-4 border-t border-border px-4 sm:px-5">
+        <nav aria-label="Seções de débitos e encargos" className="flex flex-wrap gap-x-4 border-t border-border px-4 sm:px-5">
           {ABAS.map(([id, rotulo]) => (
             <Link
               key={id}

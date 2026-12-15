@@ -4,10 +4,11 @@ import {
   Check,
   ChevronDown,
   Mail,
+  ChevronRight,
   Search,
   SlidersHorizontal,
 } from "lucide-react";
-import { BotaoEnviar } from "@/components/botao-enviar";
+import { BotaoComConfirmacao } from "@/components/botao-com-confirmacao";
 import { SelecionarTodos } from "@/components/selecionar-todos";
 import {
   CARD_CLASS,
@@ -146,43 +147,37 @@ function AcoesRapidas({
     !linha.verificacaoCondominio?.solicitacao_id;
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      {temPendente && !temDebito && (
-        <form action={acaoEmLote}>
-          <input type="hidden" name="competencia" value={competencia} />
-          <input type="hidden" name="contratos" value={linha.contratoId} />
-          <input type="hidden" name="acao" value="ambos_sem_debito" />
-          <BotaoEnviar
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
-            textoEnviando="Salvando…"
-          >
-            <Check size={14} aria-hidden="true" />
-            Tudo certo
-          </BotaoEnviar>
-        </form>
-      )}
-      {podePedirPosicao && (
-        <form action={acaoEmLote}>
-          <input type="hidden" name="competencia" value={competencia} />
-          <input type="hidden" name="contratos" value={linha.contratoId} />
-          <input type="hidden" name="acao" value="enviar_solicitacao" />
-          <BotaoEnviar
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-ink hover:bg-background"
-            textoEnviando="Enviando…"
-          >
-            <Mail size={14} aria-hidden="true" />
-            Pedir posição
-          </BotaoEnviar>
-        </form>
-      )}
-      <Link
-        href={hrefDetalhe}
-        scroll={false}
-        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold text-brand hover:bg-brand-soft"
-      >
-        {temDebito ? "Ver débito" : "Abrir conferência"}
-        <AlertTriangle size={14} aria-hidden="true" />
+    <div className="flex flex-wrap items-start gap-2">
+      <Link href={hrefDetalhe} scroll={false} className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-brand hover:underline">
+        {temDebito ? "Ver débito" : "Abrir conferência"} <ChevronRight size={14} aria-hidden="true" />
       </Link>
+      {(temPendente && !temDebito || podePedirPosicao) && (
+        <details className="group rounded-lg border border-border bg-surface">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 px-2.5 text-xs font-semibold text-ink-muted hover:text-ink">Mais ações <ChevronDown size={14} className="transition group-open:rotate-180" /></summary>
+          <div className="grid gap-1 border-t border-border p-2">
+            {temPendente && !temDebito && (
+              <form action={acaoEmLote}>
+                <input type="hidden" name="competencia" value={competencia} />
+                <input type="hidden" name="contratos" value={linha.contratoId} />
+                <input type="hidden" name="acao" value="ambos_sem_debito" />
+                <BotaoComConfirmacao mensagem="Você conferiu os encargos aplicáveis de condomínio e IPTU/TLP e confirmou que não há débitos? Esta ação registra a conferência dos dois." className="inline-flex min-h-11 w-full items-center gap-1.5 rounded-md px-2 text-left text-xs font-semibold text-emerald-700 hover:bg-emerald-50" textoEnviando="Salvando…">
+                  <Check size={14} aria-hidden="true" /> Registrar sem débitos
+                </BotaoComConfirmacao>
+              </form>
+            )}
+            {podePedirPosicao && (
+              <form action={acaoEmLote}>
+                <input type="hidden" name="competencia" value={competencia} />
+                <input type="hidden" name="contratos" value={linha.contratoId} />
+                <input type="hidden" name="acao" value="enviar_solicitacao" />
+                <BotaoComConfirmacao mensagem="Enviar a solicitação de posição de débitos desta unidade à administradora?" className="inline-flex min-h-11 w-full items-center gap-1.5 rounded-md px-2 text-left text-xs font-semibold text-ink hover:bg-background" textoEnviando="Enviando…">
+                  <Mail size={14} aria-hidden="true" /> Pedir posição
+                </BotaoComConfirmacao>
+              </form>
+            )}
+          </div>
+        </details>
+      )}
     </div>
   );
 }
@@ -222,7 +217,7 @@ export function Painel({
   const temFiltroAvancado = !!(
     filtros.tipo ||
     filtros.administradoraId ||
-    filtros.metodo
+    filtros.metodo || params.responsavel
   );
   const base = { mes: params.mes };
   const linhasOrdenadas = linhas.toSorted((a, b) => {
@@ -232,12 +227,15 @@ export function Painel({
   const hrefDetalhe = (linha: Linha) =>
     hrefPainel(params, { detalhe: linha.contratoId });
   const situacoes = [
-    [null, "Todos"],
+    ["", "Todas as situações"],
     ["conferir", "A conferir / aguardando retorno"],
     ["confirmado", "Débito confirmado"],
     ["recuperar", "A recuperar"],
     ["em_dia", "Em dia"],
-    ["verificado", "Concluídos"],
+    ["verificado", "Conferências concluídas"],
+    ["pendente", "Pendente de conferência"],
+    ["aguardando", "Aguardando administradora"],
+    ["com_debito", "Com débito na conferência"],
   ] as const;
 
   return (
@@ -283,31 +281,8 @@ export function Painel({
           <h2 className="text-base font-semibold text-ink">Fila por imóvel</h2>
           <span className="text-xs text-ink-muted">{linhasOrdenadas.length} de {dados.linhas.length} imóveis</span>
         </div>
-        <div className="flex flex-wrap gap-2" aria-label="Filtrar por situação">
-          {situacoes.map(([valor, rotulo]) => {
-            const ativo = (params.situacao ?? null) === valor;
-            return (
-              <Link
-                key={valor ?? "todos"}
-                href={hrefPainel(params, {
-                  situacao: valor,
-                  detalhe: null,
-                })}
-                scroll={false}
-                aria-current={ativo ? "page" : undefined}
-                className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${ativo ? "bg-brand text-white" : "bg-background text-ink-muted hover:text-ink"}`}
-              >
-                {rotulo}
-              </Link>
-            );
-          })}
-        </div>
-
-        <form method="get" className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+        <form method="get" className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(170px,220px)_auto]">
           {params.mes && <input type="hidden" name="mes" value={params.mes} />}
-          {params.situacao && (
-            <input type="hidden" name="situacao" value={params.situacao} />
-          )}
           <label className="block">
             <span className="sr-only">Buscar imóvel</span>
             <span className="relative block">
@@ -323,11 +298,10 @@ export function Painel({
               />
             </span>
           </label>
-          <button type="submit" className={SECONDARY_BUTTON_CLASS}>
-            Buscar
-          </button>
+          <label className="block"><span className="sr-only">Situação</span><select name="situacao" defaultValue={params.situacao ?? ""} className={INPUT_CLASS}>{situacoes.map(([valor, rotulo]) => <option key={valor} value={valor}>{rotulo}</option>)}</select></label>
+          <button type="submit" className={SECONDARY_BUTTON_CLASS}>Aplicar</button>
 
-          <details open={temFiltroAvancado} className="group sm:col-span-2">
+          <details open={temFiltroAvancado} className="group sm:col-span-3">
             <summary className="flex cursor-pointer list-none items-center gap-2 text-xs font-semibold text-ink-muted hover:text-ink">
               <SlidersHorizontal size={14} aria-hidden="true" />
               Mais filtros
@@ -386,25 +360,16 @@ export function Painel({
                   {[...responsaveis].map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
                 </select>
               </label>
-              <div className="flex items-center gap-3 sm:col-span-2 xl:col-span-4">
-                <button type="submit" className={SECONDARY_BUTTON_CLASS}>
-                  Aplicar filtros
-                </button>
-                <Link
-                  href={hrefPainel(base, {})}
-                  className="text-xs font-semibold text-brand hover:underline"
-                >
-                  Limpar
-                </Link>
-              </div>
+
             </div>
           </details>
+          {Object.entries(params).some(([k,v]) => k !== "mes" && v) && <Link href={hrefPainel(base, {})} className="inline-flex min-h-11 items-center text-xs font-semibold text-brand hover:underline sm:col-span-3">Limpar filtros</Link>}
         </form>
       </section>
 
       {perms.operar && linhasOrdenadas.length > 0 && (
         <details className={`${CARD_CLASS} group p-4`}>
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-ink">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-ink">
             Ações em lote
             <ChevronDown
               size={16}
@@ -450,12 +415,7 @@ export function Painel({
                   ))}
               </select>
             </label>
-            <BotaoEnviar
-              className={PRIMARY_BUTTON_CLASS}
-              textoEnviando="Aplicando…"
-            >
-              Aplicar
-            </BotaoEnviar>
+            <BotaoComConfirmacao mensagem="Confirma aplicar a ação selecionada aos imóveis marcados? Se estiver registrando sem débitos, confirme que os encargos foram consultados." className={PRIMARY_BUTTON_CLASS} textoEnviando="Aplicando…">Aplicar</BotaoComConfirmacao>
           </form>
         </details>
       )}
@@ -471,157 +431,52 @@ export function Painel({
           </p>
         </div>
       ) : (
-        <>
-          <div className={`${CARD_CLASS} hidden overflow-x-auto lg:block`}>
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-border bg-background/70 text-xs font-semibold text-ink-muted">
-                <tr>
-                  {perms.operar && (
-                    <th className="w-10 px-3 py-3">
-                      <SelecionarTodos formId="lote-debitos" />
-                    </th>
-                  )}
-                  <th className="px-3 py-3 font-medium">Imóvel</th>
-                  <th className="px-3 py-3 font-medium">Condomínio</th>
-                  <th className="px-3 py-3 font-medium">IPTU/TLP</th>
-                  <th className="px-3 py-3 font-medium">Saldo e referência</th>
-                  <th className="min-w-[210px] px-3 py-3 font-medium">
-                    Próxima ação
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {linhasOrdenadas.map((linha) => {
-                  const acao = proximaAcao(linha);
-                  return (
-                    <tr
-                      key={linha.contratoId}
-                      className="hover:bg-background/60"
-                    >
-                      {perms.operar && (
-                        <td className="px-3 py-3 align-top">
-                          <input
-                            type="checkbox"
-                            name="contratos"
-                            value={linha.contratoId}
-                            form="lote-debitos"
-                            aria-label={`Selecionar ${linha.imovel}`}
-                          />
-                        </td>
-                      )}
-                      <td className="max-w-[330px] px-3 py-3 align-top">
-                        <Link
-                          href={hrefDetalhe(linha)}
-                          scroll={false}
-                          className="font-semibold text-ink hover:text-brand hover:underline"
-                        >
-                          {linha.imovel}
-                        </Link>
-                        <p className="mt-1 truncate text-xs text-ink-muted">
-                          {[linha.inquilino, linha.administradoraNome]
-                            .filter(Boolean)
-                            .join(" · ") || "Sem informações complementares"}
-                        </p>
-                      </td>
-                      <td className="px-3 py-3 align-top">
-                        <SituacaoEncargo linha={linha} tipo="condominio" />
-                      </td>
-                      <td className="px-3 py-3 align-top">
-                        <SituacaoEncargo linha={linha} tipo="iptu_tlp" semParcela={!iptuPrevisto} />
-                      </td>
-                      <td className="px-3 py-3 align-top"><Saldo linha={linha} disponivel={dados.saldosDisponiveis} /></td>
-                      <td className="px-3 py-3 align-top">
-                        <p className={`mb-2 text-xs ${TOM_ACAO[acao.tom]}`}>
-                          {acao.texto}
-                        </p>
-                        {perms.operar ? (
-                          <AcoesRapidas
-                            linha={linha}
-                            competencia={competencia}
-                            hrefDetalhe={hrefDetalhe(linha)}
-                          />
-                        ) : (
-                          <Link
-                            href={hrefDetalhe(linha)}
-                            scroll={false}
-                            className="text-xs font-semibold text-brand hover:underline"
-                          >
-                            Ver detalhes
-                          </Link>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          <ul className="space-y-2 lg:hidden">
-            {perms.operar && (
-              <li className="flex items-center gap-2 px-1 text-xs text-ink-muted">
-                <SelecionarTodos formId="lote-debitos" /> Selecionar todos
-              </li>
-            )}
-            {linhasOrdenadas.map((linha) => {
-              const acao = proximaAcao(linha);
-              return (
-                <li key={linha.contratoId} className={CARD_CLASS + " p-3"}>
-                  <div className="flex items-start gap-3">
-                    {perms.operar && (
-                      <input
-                        type="checkbox"
-                        name="contratos"
-                        value={linha.contratoId}
-                        form="lote-debitos"
-                        className="mt-1"
-                        aria-label={`Selecionar ${linha.imovel}`}
-                      />
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <Link
-                        href={hrefDetalhe(linha)}
-                        scroll={false}
-                        className="font-semibold text-ink"
-                      >
-                        {linha.imovel}
-                      </Link>
-                      <p className="mt-1 truncate text-xs text-ink-muted">
-                        {[linha.inquilino, linha.administradoraNome]
-                          .filter(Boolean)
-                          .join(" · ") || "Sem informações complementares"}
-                      </p>
-                      <div className="mt-2"><Saldo linha={linha} disponivel={dados.saldosDisponiveis} /></div>
-                      <p className={"mt-2 text-xs " + TOM_ACAO[acao.tom]}>{acao.texto}</p>
-                      <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                        <div>
-                          <p className="mb-1 text-ink-muted">Condomínio</p>
-                          <SituacaoEncargo linha={linha} tipo="condominio" />
-                        </div>
-                        <div>
-                          <p className="mb-1 text-ink-muted">IPTU/TLP</p>
-                          <SituacaoEncargo linha={linha} tipo="iptu_tlp" semParcela={!iptuPrevisto} />
+        <div className={CARD_CLASS + " min-w-0 overflow-hidden"}>
+          {perms.operar && <div className="flex items-center gap-2 border-b border-border px-3 py-2 text-xs text-ink-muted lg:hidden"><SelecionarTodos formId="lote-debitos" /> Selecionar todos</div>}
+          <table className="block w-full text-left text-sm lg:table">
+            <thead className="hidden border-b border-border bg-background/70 text-xs font-semibold text-ink-muted lg:table-header-group">
+              <tr>
+                <th className="px-3 py-3 font-medium">{perms.operar && <span className="mr-2"><SelecionarTodos formId="lote-debitos" /></span>} Imóvel</th>
+                <th className="px-3 py-3 font-medium">Condomínio</th>
+                <th className="px-3 py-3 font-medium">IPTU/TLP</th>
+                <th className="px-3 py-3 font-medium">Saldo e referência</th>
+                <th className="px-3 py-3 font-medium">Próxima ação</th>
+              </tr>
+            </thead>
+            <tbody className="block divide-y divide-border lg:table-row-group">
+              {linhasOrdenadas.map(linha => {
+                const acao = proximaAcao(linha);
+                return (
+                  <tr key={linha.contratoId} className="grid grid-cols-2 gap-x-3 gap-y-2 p-3 transition hover:bg-background/40 lg:table-row lg:p-0">
+                    <td className="col-span-2 min-w-0 lg:table-cell lg:max-w-[330px] lg:px-3 lg:py-3 lg:align-top">
+                      <div className="flex items-start gap-2">
+                        {perms.operar && <input type="checkbox" name="contratos" value={linha.contratoId} form="lote-debitos" aria-label={`Selecionar ${linha.imovel}`} className="mt-1.5 shrink-0" />}
+                        <div className="min-w-0 flex-1">
+                          <Link href={hrefDetalhe(linha)} scroll={false} className="break-words font-semibold text-ink hover:text-brand hover:underline">{linha.imovel}</Link>
+                          <p className="mt-1 break-words text-xs text-ink-muted">{[linha.inquilino && "Locatário: " + linha.inquilino, linha.administradoraNome].filter(Boolean).join(" · ") || "Sem informações complementares"}</p>
                         </div>
                       </div>
-                      <p className={`mt-3 text-xs ${TOM_ACAO[acao.tom]}`}>
-                        {acao.texto}
-                      </p>
-                      {perms.operar && (
-                        <div className="mt-3">
-                          <AcoesRapidas
-                            linha={linha}
-                            competencia={competencia}
-                            hrefDetalhe={hrefDetalhe(linha)}
-                          />
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </>
+                    </td>
+                    <td className="min-w-0 lg:table-cell lg:px-3 lg:py-3 lg:align-top">
+                      <p className="mb-1 text-xs font-medium text-ink-muted lg:hidden">Condomínio</p>
+                      <SituacaoEncargo linha={linha} tipo="condominio" />
+                    </td>
+                    <td className="min-w-0 lg:table-cell lg:px-3 lg:py-3 lg:align-top">
+                      <p className="mb-1 text-xs font-medium text-ink-muted lg:hidden">IPTU/TLP</p>
+                      <SituacaoEncargo linha={linha} tipo="iptu_tlp" semParcela={!iptuPrevisto} />
+                    </td>
+                    <td className="col-span-2 min-w-0 lg:table-cell lg:px-3 lg:py-3 lg:align-top"><Saldo linha={linha} disponivel={dados.saldosDisponiveis} /></td>
+                    <td className="col-span-2 min-w-0 border-t border-border/50 pt-2 lg:table-cell lg:border-0 lg:px-3 lg:py-3 lg:align-top">
+                      <p className={`mb-1 text-xs ${TOM_ACAO[acao.tom]}`}>{acao.texto}</p>
+                      {perms.operar ? <AcoesRapidas linha={linha} competencia={competencia} hrefDetalhe={hrefDetalhe(linha)} /> :
+                        <Link href={hrefDetalhe(linha)} scroll={false} className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-brand hover:underline">Ver detalhes <ChevronRight size={14} /></Link>}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );
