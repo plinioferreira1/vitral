@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { SenhaPortal } from "@/components/locacao/senha-portal";
 import { contextoSenhaPortal, situacaoSenhaPortal } from "@/lib/locacao/senha-portal-servidor";
-import { NavegacaoSecoes } from "@/components/navegacao-secoes";
+import { AbasContrato } from "./abas-contrato";
+import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -33,9 +34,9 @@ import { hojeISO } from "@/lib/data-br";
 import { BotaoComConfirmacao } from "@/components/botao-com-confirmacao";
 import { apagarContrato } from "../bulk-actions";
 import { CabecalhoSecao } from "@/components/cabecalho-secao";
-import { CheckCircle2, Clock, AlertTriangle, FileWarning, FileText, Calendar } from "lucide-react";
+import { CheckCircle2, Clock, AlertTriangle, FileWarning, FileText, Calendar, ChevronDown, ChevronRight, Users, Building2, ShieldCheck, CircleDollarSign, CalendarClock } from "lucide-react";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
-import { INPUT_CLASS } from "@/components/ui/styles";
+import { CARD_CLASS, INPUT_CLASS, PRIMARY_BUTTON_CLASS } from "@/components/ui/styles";
 import { CartaoIndicador } from "@/components/cartao-indicador";
 import { BotaoEnviar } from "@/components/botao-enviar";
 import { SecaoCondominio } from "../debitos/_componentes/secao-condominio";
@@ -110,7 +111,7 @@ export default async function ContratoLocacaoPage({
 
   // Contrato, rescisão em andamento e contas do ano dependem só do id —
   // vão juntos ao banco, em vez de um esperar o outro.
-  const [{ data: contrato }, { data: rescisaoAtiva }, { data: contasRaw }, { data: veEmails }] = await Promise.all([
+  const [{ data: contrato }, { data: rescisaoAtiva, error: erroRescisao }, { data: contasRaw, error: erroContas }, { data: veEmails }] = await Promise.all([
     supabase
       .from("contratos_locacao")
       .select(
@@ -183,130 +184,115 @@ export default async function ContratoLocacaoPage({
 
   const contasComDados = (contasRaw ?? []).filter((cc) => cc.status !== "nao_aplicavel");
 
+
+  const vencidas = contasComDados.filter(cc => calcularEstadoVisual(cc.status as StatusContaLocacao, cc.vencimento) === "vencido").length;
+  const pendentes = contasComDados.filter(cc => calcularEstadoVisual(cc.status as StatusContaLocacao, cc.vencimento) === "em_dia").length;
+  const pagas = contasComDados.filter(cc => cc.status === "pago").length;
+  const etapaAtual = rescisaoEtapas.find(e => e.status !== "concluida");
+  const etapasConcluidas = rescisaoEtapas.filter(e => e.status === "concluida").length;
+  const vigenciaExpirada = c.ativo && !!c.vigencia_fim && c.vigencia_fim < hojeISO();
+
   return (
-    <div className="mx-auto w-full min-w-0 space-y-4">
-      <NavegacaoSecoes secoes={[
-        { id: "resumo-contrato", label: "Resumo" }, { id: "contas-contrato", label: "Contas" },
-        { id: "condominio-contrato", label: "Condomínio" }, { id: "documentos-contrato", label: "Documentos" }, ...(veEmails === true ? [{ id: "emails-contrato", label: "E-mails" }] : []), { id: "dados-contrato", label: "Dados e responsáveis" },
-        { id: "rescisao-contrato", label: "Rescisão" }, { id: "gestao-contrato", label: "Gestão do contrato" },
-      ]} />
-      <div id="resumo-contrato" className="scroll-mt-20 rounded-2xl border border-border/70 bg-surface p-6 shadow-sm">
-        <VoltarLink href="/locacao?aba=contratos" label="Contratos de Locação" />
-        <SucessoBanner mostrar={salvo === "1"} texto="Contrato salvo com sucesso." />
-        <CabecalhoPagina destaque titulo={c.imoveis?.endereco ?? c.numero ?? "Sem imóvel definido"} descricao={`Contrato ${c.numero}`} acao={
-          <div className="flex flex-wrap items-center gap-2">
-            {rescisaoAtiva && (
-              <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">
-                Em rescisão
-              </span>
-            )}
-            <span
-              className={`rounded-full border px-2.5 py-1 text-xs font-medium ${
-                c.ativo
-                  ? "border-emerald-100 bg-emerald-50 text-emerald-700"
-                  : "border-stone-200 bg-stone-100 text-stone-500"
-              }`}
-            >
-              {c.ativo ? "Ativo" : `Encerrado${c.data_encerramento ? " em " + new Date(c.data_encerramento + "T00:00:00").toLocaleDateString("pt-BR") : ""}`}
-            </span>
-            {c.ativo && (
-              <Link href={`/locacao/multa-juros?contrato=${c.id}`} className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-xs font-medium text-brand hover:bg-background">
-                Multa e juros por atraso
-              </Link>
-            )}
-          </div>
-        } />
-
-        <div className="mt-4 grid gap-4 rounded-xl border border-border/60 bg-surface p-4 shadow-sm sm:grid-cols-3">
-          <div>
-            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-              Locador
-            </p>
-            <p className="text-sm font-medium text-ink">{c.locador?.nome ?? "—"}</p>
-            {c.locador?.telefone && <p className="text-xs text-ink-muted">{c.locador.telefone}</p>}
-            {c.locador?.email && <p className="break-all text-xs text-ink-muted">{c.locador.email}</p>}
-          </div>
-          <div>
-            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-              Locatário
-            </p>
-            <p className="text-sm font-medium text-ink">{c.locatario?.nome ?? "—"}</p>
-            {c.locatario?.telefone && <p className="text-xs text-ink-muted">{c.locatario.telefone}</p>}
-            {c.locatario?.email && <p className="break-all text-xs text-ink-muted">{c.locatario.email}</p>}
-          </div>
-          <div>
-            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-              Emite NF
-            </p>
-            <p className="text-sm font-medium text-ink">{c.emite_nf ? "Sim" : "Não"}</p>
-          </div>
+    <div className="w-full min-w-0 space-y-3">
+      <VoltarLink href="/locacao?aba=contratos" label="Carteira de locação" />
+      <SucessoBanner mostrar={salvo === "1"} texto="Contrato salvo com sucesso." />
+      <CabecalhoPagina destaque titulo={c.imoveis?.endereco ?? c.numero ?? "Sem imóvel definido"} descricao={`Contrato ${c.numero}`} acao={
+        <div className="flex flex-wrap items-center gap-2">
+          {rescisaoAtiva && <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">Em rescisão</span>}
+          <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${c.ativo ? "border-emerald-100 bg-emerald-50 text-emerald-700" : "border-stone-200 bg-stone-100 text-stone-600"}`}>
+            {c.ativo ? "Ativo" : `Encerrado${c.data_encerramento ? " em " + dataContratoBR(c.data_encerramento) : ""}`}
+          </span>
         </div>
-      </div>
+      } />
+      <AbasContrato key={id} veEmails={veEmails === true} paineis={{
+        resumo: <section id="resumo-contrato" className="scroll-mt-20 space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <ResumoContratoCampo titulo="Aluguel mensal" valor={valorContratoBR(c.aluguel_valor)} detalhe={c.desconto_pontualidade !== null ? `Desconto de pontualidade: ${valorContratoBR(c.desconto_pontualidade)}` : undefined} cor="border-t-emerald-600" icon={<CircleDollarSign size={19} className="text-emerald-700" />} />
+            <ResumoContratoCampo titulo="Vigência" valor={dataContratoBR(c.vigencia_fim)} detalhe={c.vigencia_inicio ? `Desde ${dataContratoBR(c.vigencia_inicio)}` : "Início não informado"} cor={vigenciaExpirada ? "border-t-rose-600" : "border-t-amber-600"} icon={<Calendar size={19} className={vigenciaExpirada ? "text-rose-700" : "text-amber-700"} />} />
+            <ResumoContratoCampo titulo="Garantia" valor={c.garantia_locaticia || "Não cadastrada"} detalhe={c.garantia_locaticia === "Caução" ? (c.caucao_valor_centavos !== null ? formatarCentavosBR(c.caucao_valor_centavos) : "Valor não informado") : undefined} cor="border-t-sky-600" icon={<ShieldCheck size={19} className="text-sky-700" />} />
+            <ResumoContratoCampo titulo="Vencimento mensal" valor={c.aluguel_dia_vencimento ? `Dia ${c.aluguel_dia_vencimento}` : "Não informado"} detalhe={c.primeiro_aluguel_vencimento ? `Primeiro: ${dataContratoBR(c.primeiro_aluguel_vencimento)}` : undefined} cor="border-t-brand" icon={<CalendarClock size={19} className="text-brand" />} />
+          </div>
 
-      <section className="rounded-2xl border border-border/70 bg-surface p-4 shadow-sm sm:p-5" aria-label="Identificação da locação">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-ink">Identificação para condomínio e IPTU/TLP</h2>
-          {c.documento_origem_url?.startsWith("https://drive.google.com/") &&
-            <a href={c.documento_origem_url} target="_blank" rel="noopener noreferrer"
-              className="text-xs font-semibold text-brand hover:underline">Conferir contrato no Drive</a>}
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <p className="text-xs font-medium text-ink-muted">Endereço completo do imóvel</p>
-            <p className="mt-1 break-words text-sm font-semibold text-ink">
-              {c.imoveis?.endereco??"Endereço não cadastrado"}
-              {c.imoveis?.cep ? ` · CEP ${c.imoveis.cep}` : ""}
-            </p>
-            {!c.imoveis?.cep&&<p className="mt-1 text-xs text-amber-700">CEP ainda não confirmado. Conferir documentação antes de enviar à administradora.</p>}
-          </div>
-          <div>
-            <p className="text-xs font-medium text-ink-muted">Identificação condominial</p>
-            <p className="mt-1 text-sm text-ink">
-              {[c.condominio_nome,c.condominio_bloco&&`Bloco ${c.condominio_bloco}`,
-                c.condominio_unidade&&`Unidade ${c.condominio_unidade}`].filter(Boolean).join(" · ")||"Não informada"}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs font-medium text-ink-muted">Inscrição IPTU/TLP</p>
-            <p className="mt-1 text-sm text-ink">{c.iptu_inscricao??"—"}</p>
-          </div>
-          {(c.vigencia_inicio||c.vigencia_fim||c.aluguel_valor!==null||c.garantia_locaticia)&&
-            <div className="sm:col-span-2 grid gap-3 rounded-xl bg-background p-3 sm:grid-cols-3">
-              <div><p className="text-xs text-ink-muted">Vigência</p><p className="mt-1 text-sm font-medium text-ink">{dataContratoBR(c.vigencia_inicio)} até {dataContratoBR(c.vigencia_fim)}</p></div>
-              <div><p className="text-xs text-ink-muted">Aluguel mensal</p><p className="mt-1 text-sm font-medium text-ink">{valorContratoBR(c.aluguel_valor)}</p></div>
-              <div><p className="text-xs text-ink-muted">Vencimento</p><p className="mt-1 text-sm font-medium text-ink">{c.aluguel_dia_vencimento?`Dia ${c.aluguel_dia_vencimento}`:"—"}</p></div>
-              <div><p className="text-xs text-ink-muted">Garantia</p><p className="mt-1 text-sm font-medium text-ink">{c.garantia_locaticia||"Não cadastrada"}{c.garantia_locaticia==="Caução"&&` · ${c.caucao_valor_centavos?formatarCentavosBR(c.caucao_valor_centavos):"valor não informado"}`}</p></div>
-              <div><p className="text-xs text-ink-muted">Desconto de pontualidade</p><p className="mt-1 text-sm font-medium text-ink">{valorContratoBR(c.desconto_pontualidade)}</p></div>
-              <div><p className="text-xs text-ink-muted">Primeiro vencimento</p><p className="mt-1 text-sm font-medium text-ink">{dataContratoBR(c.primeiro_aluguel_vencimento)}</p></div>
-            </div>}
-          {locatariosAdicionais.length>0&&<div className="sm:col-span-2">
-            <p className="text-xs font-medium text-ink-muted">Outros locatários no contrato</p>
-            <p className="mt-1 text-sm text-ink">{locatariosAdicionais.join(", ")}</p>
-          </div>}
-        </div>
-      </section>
+          <div className="grid items-start gap-4 lg:grid-cols-2">
+            <div className="min-w-0 space-y-4">
+              <section className={CARD_CLASS + " overflow-hidden border-t-[3px] border-t-sky-600"}>
+                <div className="flex items-center justify-between gap-2 border-b border-border bg-background/50 px-4 py-3">
+                  <h2 className="flex items-center gap-2 text-sm font-bold text-ink"><Users size={18} className="text-sky-700" /> Partes do contrato</h2>
+                  <a href="#dados-contrato" className="inline-flex min-h-11 items-center text-xs font-semibold text-brand hover:underline">Editar dados <ChevronRight size={14} /></a>
+                </div>
+                <div className="grid gap-4 p-4 sm:grid-cols-2">
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium text-ink-muted">Locador (proprietário)</p>
+                    <p className="mt-1 break-words text-sm font-semibold text-ink">{c.locador?.nome ?? "Não informado"}</p>
+                    {c.locador?.telefone && <p className="mt-1 break-words text-xs text-ink-muted">{c.locador.telefone}</p>}
+                    {c.locador?.email && <p className="break-all text-xs text-ink-muted">{c.locador.email}</p>}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium text-ink-muted">Locatário (inquilino)</p>
+                    <p className="mt-1 break-words text-sm font-semibold text-ink">{c.locatario?.nome ?? "Não informado"}</p>
+                    {c.locatario?.telefone && <p className="mt-1 break-words text-xs text-ink-muted">{c.locatario.telefone}</p>}
+                    {c.locatario?.email && <p className="break-all text-xs text-ink-muted">{c.locatario.email}</p>}
+                    {locatariosAdicionais.length > 0 && <p className="mt-2 break-words text-xs text-ink-muted">Outros locatários: {locatariosAdicionais.join(", ")}</p>}
+                  </div>
+                </div>
+              </section>
+              <section className={CARD_CLASS + " overflow-hidden border-t-[3px] border-t-brand"}>
+                <div className="flex items-center justify-between gap-2 border-b border-border bg-background/50 px-4 py-3">
+                  <h2 className="flex items-center gap-2 text-sm font-bold text-ink"><Building2 size={18} className="text-brand" /> Imóvel e identificação</h2>
+                  <a href="#dados-contrato" className="inline-flex min-h-11 items-center text-xs font-semibold text-brand hover:underline">Conferir <ChevronRight size={14} /></a>
+                </div>
+                <dl className="grid gap-3 p-4 sm:grid-cols-2">
+                  <div><dt className="text-xs text-ink-muted">Condomínio / unidade</dt><dd className="mt-1 break-words text-sm font-medium text-ink">{[c.condominio_nome, c.condominio_bloco && `Bloco ${c.condominio_bloco}`, c.condominio_unidade && `Unidade ${c.condominio_unidade}`].filter(Boolean).join(" · ") || "Não informada"}</dd></div>
+                  <div><dt className="text-xs text-ink-muted">Inscrição IPTU/TLP</dt><dd className="mt-1 break-words text-sm font-medium text-ink">{c.iptu_inscricao ?? "Não informada"}</dd></div>
+                  <div><dt className="text-xs text-ink-muted">CEP</dt><dd className="mt-1 text-sm font-medium text-ink">{c.imoveis?.cep || "Não confirmado"}</dd>{!c.imoveis?.cep && <p className="mt-1 text-xs text-amber-700">Conferir antes de solicitar débitos.</p>}</div>
+                  <div><dt className="text-xs text-ink-muted">Emite NF</dt><dd className="mt-1 text-sm font-medium text-ink">{c.emite_nf ? "Sim" : "Não"}</dd></div>
+                </dl>
+              </section>
+            </div>
 
+            <div className="min-w-0 space-y-4">
+              <section className={CARD_CLASS + " overflow-hidden border-t-[3px] " + (vencidas > 0 || vigenciaExpirada ? "border-t-rose-600" : "border-t-amber-600")}>
+                <div className="flex items-center gap-2 border-b border-border bg-background/50 px-4 py-3">
+                  <AlertTriangle size={18} className={vencidas > 0 || vigenciaExpirada ? "text-rose-700" : "text-amber-700"} />
+                  <h2 className="text-sm font-bold text-ink">Acompanhamento</h2>
+                </div>
+                <div className="divide-y divide-border">
+                  <LinhaAcompanhamento href="#contas-contrato" titulo={`Encargos de ${ano}`} detalhe={erroContas ? "Não foi possível carregar as contas." : contasComDados.length === 0 ? "Nenhuma conta cadastrada neste ano." : `${pagas} pagas · ${pendentes} pendentes sem atraso`} status={erroContas ? "Indisponível" : vencidas > 0 ? `${vencidas} vencida(s)` : undefined} perigo={vencidas > 0}/>
+                  {vigenciaExpirada && <LinhaAcompanhamento href="#dados-contrato" titulo="Conferir vigência" detalhe={`Data final cadastrada: ${dataContratoBR(c.vigencia_fim)}`} status="Data vencida" perigo />}
+                  {(rescisaoAtiva || erroRescisao) && <LinhaAcompanhamento href="#rescisao-contrato" titulo="Rescisão" detalhe={erroRescisao ? "Não foi possível conferir o processo." : etapaAtual?.nome ?? "Conferir etapas"} status={erroRescisao ? "Indisponível" : `${etapasConcluidas}/${rescisaoEtapas.length} etapas`} />}
+                  <LinhaAcompanhamento href="#documentos-contrato" titulo={veEmails === true ? "Documentos e e-mails" : "Documentos"} detalhe="Consultar arquivos e registros do contrato" />
+                </div>
+              </section>
+              {c.observacoes && <section className={CARD_CLASS + " p-4"}>
+                <h2 className="mb-2 text-sm font-semibold text-ink">Observações</h2>
+                <p className="whitespace-pre-wrap break-words text-sm text-ink-muted">{c.observacoes}</p>
+              </section>}
+            </div>
+          </div>
+        </section>,
+        encargos: <div id="contas-contrato" className="scroll-mt-20 space-y-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Resumo das contas do ano">
-        <CartaoIndicador compacto icon={Calendar} valor={contasComDados.length} label={`Contas em ${ano}`} />
-        <CartaoIndicador compacto icon={CheckCircle2} valor={contasComDados.filter(cc => cc.status === "pago").length} label="Pagas" tom="sucesso" />
-        <CartaoIndicador compacto icon={AlertTriangle} valor={contasComDados.filter(cc => calcularEstadoVisual(cc.status as StatusContaLocacao, cc.vencimento) === "vencido").length} label="Vencidas" tom="perigo" />
-        <CartaoIndicador compacto icon={Clock} valor={contasComDados.filter(cc => calcularEstadoVisual(cc.status as StatusContaLocacao, cc.vencimento) === "em_dia").length} label="Pendentes sem atraso" tom="alerta" />
+        <CartaoIndicador compacto icon={Calendar} valor={erroContas ? "—" : contasComDados.length} label={`Contas em ${ano}`} />
+        <CartaoIndicador compacto icon={CheckCircle2} valor={erroContas ? "—" : pagas} label="Pagas" tom="sucesso" />
+        <CartaoIndicador compacto icon={AlertTriangle} valor={erroContas ? "—" : vencidas} label="Vencidas" tom="perigo" />
+        <CartaoIndicador compacto icon={Clock} valor={erroContas ? "—" : pendentes} label="Pendentes sem atraso" tom="alerta" />
       </div>
+      {erroContas && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Não foi possível carregar as contas deste ano. Atualize antes de alterar marcações.</p>}
       {/* Grid de contas */}
-      <section id="contas-contrato" className="scroll-mt-20">
+      <section>
         <CabecalhoSecao
           icon={Calendar}
           titulo={`Contas — ${ano}`}
           acao={
             <div className="flex gap-1 text-xs">
               <a
-                href={`/locacao/${id}?ano=${ano - 1}`}
+                href={`/locacao/${id}?ano=${ano - 1}#contas-contrato`}
                 className="inline-flex min-h-11 items-center rounded-md border border-border px-3 py-1 text-ink-muted hover:bg-background"
               >
                 ← {ano - 1}
               </a>
               <a
-                href={`/locacao/${id}?ano=${ano + 1}`}
+                href={`/locacao/${id}?ano=${ano + 1}#contas-contrato`}
                 className="inline-flex min-h-11 items-center rounded-md border border-border px-3 py-1 text-ink-muted hover:bg-background"
               >
                 {ano + 1} →
@@ -325,7 +311,7 @@ export default async function ContratoLocacaoPage({
           <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded border-2 border-amber-400" />Pendente sem atraso</span>
           <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded border-2 border-border-strong" />Não aplicável</span>
         </div>
-        <div className="overflow-x-auto rounded-xl border border-border/60 bg-surface shadow-sm p-2">
+        {!erroContas && <div className="overflow-x-auto rounded-xl border border-border/60 bg-surface shadow-sm p-2">
           <table className="w-full min-w-[760px] border-separate" style={{ borderSpacing: "3px" }}>
             <thead>
               <tr className="text-ink-muted">
@@ -384,7 +370,8 @@ export default async function ContratoLocacaoPage({
               })}
             </tbody>
           </table>
-        </div>
+        </div>}
+        {c.ativo && <Link href={`/locacao/multa-juros?contrato=${c.id}`} className="mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand hover:underline">Calcular multa e juros por atraso <ChevronRight size={15} /></Link>}
       </section>
 
       {/* Detalhes editáveis (valor/vencimento) das contas com status definido */}
@@ -473,14 +460,20 @@ export default async function ContratoLocacaoPage({
 
       <section id="condominio-contrato" className="scroll-mt-20"><SecaoCondominio contratoId={id} /></section>
 
-      <section id="documentos-contrato" className="scroll-mt-20"><DocumentosContrato contratoId={id} /></section>
+        </div>,
+        documentos: <div id="documentos-contrato" className="scroll-mt-20 space-y-4">
+          {c.documento_origem_url?.startsWith("https://drive.google.com/") && <a href={c.documento_origem_url} target="_blank" rel="noopener noreferrer" className={CARD_CLASS + " flex min-h-14 items-center gap-3 px-4 py-3 text-sm font-semibold text-brand hover:bg-background"}><FileText size={18}/> <span className="flex-1">Conferir contrato original no Drive</span><ChevronRight size={16}/></a>}
+      <section><DocumentosContrato contratoId={id} /></section>
 
       {veEmails === true && <section id="emails-contrato" className="scroll-mt-20"><EmailsContrato contratoId={id} /></section>}
 
+
+        </div>,
+        dados: <div className="space-y-4">
       {/* Dados do contrato */}
       <section id="dados-contrato" className="scroll-mt-20">
         <CabecalhoSecao icon={FileText} titulo="Dados do contrato" />
-        <form action={atualizarContrato} className="space-y-4 rounded-xl border border-border/60 bg-surface shadow-sm p-5">
+        <form action={atualizarContrato} className="space-y-4 rounded-xl border border-border/60 border-t-[3px] border-t-brand bg-surface shadow-sm p-4 sm:p-5">
           <input type="hidden" name="id" value={id} />
 
           <div>
@@ -488,7 +481,7 @@ export default async function ContratoLocacaoPage({
             <input
               name="numero"
               defaultValue={c.numero}
-              className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+              className={INPUT_CLASS}
             />
           </div>
 
@@ -501,7 +494,7 @@ export default async function ContratoLocacaoPage({
                 list="lista-clientes-locacao"
                 placeholder="Digite ou escolha um nome"
                 autoComplete="off"
-                className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+                className={INPUT_CLASS}
               />
             </div>
             <div>
@@ -512,7 +505,7 @@ export default async function ContratoLocacaoPage({
                 list="lista-clientes-locacao"
                 placeholder="Digite ou escolha um nome"
                 autoComplete="off"
-                className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+                className={INPUT_CLASS}
               />
             </div>
           </div>
@@ -581,7 +574,7 @@ export default async function ContratoLocacaoPage({
               <input
                 name="iptu_inscricao"
                 defaultValue={c.iptu_inscricao ?? ""}
-                className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+                className={INPUT_CLASS}
               />
             </div>
             <div>
@@ -589,7 +582,7 @@ export default async function ContratoLocacaoPage({
               <select
                 name="iptu_tipo"
                 defaultValue={c.iptu_tipo ?? ""}
-                className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand"
+                className={INPUT_CLASS}
               >
                 <option value="">—</option>
                 <option value="parcelado">Parcelado</option>
@@ -610,7 +603,7 @@ export default async function ContratoLocacaoPage({
               <input
                 name="condominio_administradora"
                 defaultValue={c.condominio_administradora ?? ""}
-                className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+                className={INPUT_CLASS}
               />
             </div>
             <div>
@@ -620,16 +613,15 @@ export default async function ContratoLocacaoPage({
               <input
                 name="condominio_contato"
                 defaultValue={c.condominio_contato ?? ""}
-                className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+                className={INPUT_CLASS}
               />
             </div>
           </div>
 
-          <div className="rounded-lg border border-border bg-background p-3">
-            <p className="mb-2 text-xs font-medium text-ink-muted">
-              Portal da administradora (se ela disponibilizar acesso pra consultar
-              inadimplências)
-            </p>
+          <details className="group rounded-lg border border-border bg-background">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 p-3 text-sm font-semibold text-ink">Portal da administradora <ChevronDown size={16} className="text-ink-muted transition group-open:rotate-180" /></summary>
+            <div className="space-y-2 border-t border-border p-3">
+            <p className="text-xs text-ink-muted">Acesso para consulta de inadimplências, quando disponibilizado pela administradora.</p>
             <div className="grid gap-3 sm:grid-cols-3">
               <div>
                 <label className="mb-1 block text-xs font-medium text-ink-muted">
@@ -639,7 +631,7 @@ export default async function ContratoLocacaoPage({
                   name="portal_administradora_url"
                   defaultValue={c.portal_administradora_url ?? ""}
                   placeholder="https://..."
-                  className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+                  className={INPUT_CLASS}
                 />
               </div>
               <div>
@@ -647,7 +639,7 @@ export default async function ContratoLocacaoPage({
                 <input
                   name="portal_administradora_login"
                   defaultValue={c.portal_administradora_login ?? ""}
-                  className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+                  className={INPUT_CLASS}
                 />
               </div>
             </div>
@@ -666,7 +658,8 @@ export default async function ContratoLocacaoPage({
                 Abrir portal da administradora →
               </a>
             )}
-          </div>
+            </div>
+          </details>
 
           <div>
             <p className="mb-2 text-xs font-medium text-ink-muted">
@@ -688,12 +681,12 @@ export default async function ContratoLocacaoPage({
               name="observacoes"
               defaultValue={c.observacoes ?? ""}
               rows={3}
-              className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+              className={INPUT_CLASS}
             />
           </div>
 
           <BotaoEnviar
-            className="rounded-md bg-brand px-5 py-2 text-sm font-medium text-white hover:opacity-90"
+            className={PRIMARY_BUTTON_CLASS}
           >
             Salvar contrato
           </BotaoEnviar>
@@ -707,9 +700,49 @@ export default async function ContratoLocacaoPage({
 
       </section>
 
+      <details id="gestao-contrato" className="group scroll-mt-20 rounded-xl border border-border/70 bg-surface shadow-sm">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-ink">Gestão do contrato <ChevronDown size={16} className="text-ink-muted transition group-open:rotate-180" /></summary>
+        <div className="space-y-4 border-t border-border p-4">
+          {c.ativo ? (
+            <>
+              <p className="mb-2 text-xs text-ink-muted">
+                Encerrar move esse contrato pra uma área separada de contratos encerrados —
+                não apaga nada, dá pra reativar depois.
+              </p>
+              <form action={encerrarContrato}>
+                <input type="hidden" name="id" value={id} />
+                <BotaoEnviar
+                  className="min-h-11 rounded-md border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-medium text-rose-700 hover:bg-rose-100"
+                >
+                  Encerrar contrato
+                </BotaoEnviar>
+              </form>
+            </>
+          ) : (
+            <form action={reativarContrato}>
+              <input type="hidden" name="id" value={id} />
+              <BotaoEnviar
+                className="min-h-11 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-100"
+              >
+                Reativar contrato
+              </BotaoEnviar>
+            </form>
+          )}
+      <div className="border-t border-border pt-3"><form action={apagarContrato}>
+        <input type="hidden" name="id" value={id} />
+        <BotaoComConfirmacao
+          mensagem="Apagar este contrato? Essa ação não pode ser desfeita."
+          className="min-h-11 text-xs font-semibold text-rose-700 hover:underline"
+        >
+          Apagar contrato
+        </BotaoComConfirmacao>
+      </form>
+      </div></div></details>
+        </div>,
+        rescisao: <div className="space-y-4">
       {/* Rescisão */}
       <section id="rescisao-contrato" className="scroll-mt-20">
-        {rescisaoAtiva ? (
+        {erroRescisao ? <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">Não foi possível carregar a rescisão. Atualize a página antes de iniciar ou alterar o processo.</p> : rescisaoAtiva ? (
           <div className="rounded-xl border border-border/60 bg-surface shadow-sm p-5">
             <div className="mb-1">
               <CabecalhoSecao
@@ -733,15 +766,16 @@ export default async function ContratoLocacaoPage({
               proprietário durante todo o processo, atualizando os dois sobre o andamento.
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-2">
               {rescisaoEtapas.map((etapa) => {
                 const itensEtapa = rescisaoChecklist.filter((it) => it.etapa_id === etapa.id);
                 return (
-                  <div
+                  <details
                     key={etapa.id}
-                    className="rounded-lg border border-border/60 bg-background p-4"
+                    open={etapa.id === etapaAtual?.id}
+                    className="group rounded-lg border border-border/60 bg-background"
                   >
-                    <div className="flex items-start justify-between gap-3">
+                    <summary className="flex min-h-14 cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-4 py-3">
                       <p className="text-sm font-medium text-ink">
                         {etapa.ordem}. {etapa.nome}
                       </p>
@@ -756,8 +790,9 @@ export default async function ContratoLocacaoPage({
                           ? `Concluída${etapa.data_realizada ? " em " + new Date(etapa.data_realizada + "T00:00:00").toLocaleDateString("pt-BR") : ""}`
                           : "Pendente"}
                       </span>
-                    </div>
-
+                      <ChevronDown size={16} className="ml-auto shrink-0 text-ink-muted transition group-open:rotate-180" />
+                    </summary>
+                    <div className="border-t border-border px-4 pb-4 pt-2">
                     {etapa.nome === "Vistoria de saída" && (
                       <p className="mt-1.5 text-[11px] text-ink-muted">
                         Se a vistoria apontar reparos necessários, conclua marcando os itens
@@ -819,7 +854,7 @@ export default async function ContratoLocacaoPage({
                           <input type="hidden" name="rescisao_id" value={rescisaoAtiva.id} />
                           <input type="hidden" name="contrato_id" value={id} />
                           <BotaoEnviar
-                            className="rounded-md bg-brand px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
+                            className="min-h-11 rounded-md bg-brand px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
                           >
                             Concluir etapa
                           </BotaoEnviar>
@@ -830,14 +865,15 @@ export default async function ContratoLocacaoPage({
                           <input type="hidden" name="rescisao_id" value={rescisaoAtiva.id} />
                           <input type="hidden" name="contrato_id" value={id} />
                           <BotaoEnviar
-                            className="rounded-md border border-border px-3 py-1.5 text-xs font-medium text-ink-muted hover:bg-background"
+                            className="min-h-11 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-ink-muted hover:bg-background"
                           >
                             Reabrir
                           </BotaoEnviar>
                         </form>
                       )}
                     </div>
-                  </div>
+                    </div>
+                  </details>
                 );
               })}
             </div>
@@ -859,11 +895,11 @@ export default async function ContratoLocacaoPage({
                   type="date"
                   name="data_aviso"
                   defaultValue={hojeISO()}
-                  className="rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand"
+                  className={INPUT_CLASS}
                 />
               </div>
               <BotaoEnviar
-                className="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+                className={PRIMARY_BUTTON_CLASS}
               >
                 Iniciar rescisão
               </BotaoEnviar>
@@ -872,46 +908,29 @@ export default async function ContratoLocacaoPage({
         )}
       </section>
 
-      <section id="gestao-contrato" className="scroll-mt-20 rounded-2xl border border-border/70 bg-surface p-5 shadow-sm">
-          <CabecalhoSecao icon={FileText} titulo="Gestão do contrato" />
-          {c.ativo ? (
-            <>
-              <p className="mb-2 text-xs text-ink-muted">
-                Encerrar move esse contrato pra uma área separada de contratos encerrados —
-                não apaga nada, dá pra reativar depois.
-              </p>
-              <form action={encerrarContrato}>
-                <input type="hidden" name="id" value={id} />
-                <BotaoEnviar
-                  className="rounded-md border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-medium text-rose-700 hover:bg-rose-100"
-                >
-                  Encerrar contrato
-                </BotaoEnviar>
-              </form>
-            </>
-          ) : (
-            <form action={reativarContrato}>
-              <input type="hidden" name="id" value={id} />
-              <BotaoEnviar
-                className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-100"
-              >
-                Reativar contrato
-              </BotaoEnviar>
-            </form>
-          )}
-      </section>
-
-      <form action={apagarContrato}>
-        <input type="hidden" name="id" value={id} />
-        <BotaoComConfirmacao
-          mensagem="Apagar este contrato? Essa ação não pode ser desfeita."
-          className="text-xs font-medium text-ink-muted hover:text-rose-600"
-        >
-          Apagar contrato
-        </BotaoComConfirmacao>
-      </form>
+        </div>,
+      }} />
     </div>
   );
+}
+
+function ResumoContratoCampo({ titulo, valor, detalhe, cor, icon }: { titulo: string; valor: string; detalhe?: string; cor: string; icon: ReactNode }) {
+  return <div className={CARD_CLASS + " min-w-0 border-t-[3px] p-4 " + cor}>
+    <div className="flex items-center gap-2 text-xs font-semibold text-ink-muted">{icon}<span>{titulo}</span></div>
+    <p className="mt-2 break-words text-lg font-bold leading-tight text-ink sm:text-xl">{valor}</p>
+    {detalhe && <p className="mt-1 break-words text-xs text-ink-muted">{detalhe}</p>}
+  </div>;
+}
+
+function LinhaAcompanhamento({ href, titulo, detalhe, status, perigo = false }: { href: string; titulo: string; detalhe: string; status?: string; perigo?: boolean }) {
+  return <a href={href} className="flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-background">
+    <div className="min-w-0 flex-1">
+      <p className="break-words text-sm font-semibold text-ink">{titulo}</p>
+      <p className="mt-0.5 break-words text-xs text-ink-muted">{detalhe}</p>
+    </div>
+    {status && <span className={"max-w-[40%] rounded-full px-2 py-1 text-center text-xs font-medium " + (perigo ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-800")}>{status}</span>}
+    <ChevronRight size={16} className="shrink-0 text-brand" />
+  </a>;
 }
 
 function ResponsavelSelect({
@@ -929,7 +948,7 @@ function ResponsavelSelect({
       <select
         name={name}
         defaultValue={value ?? ""}
-        className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand"
+        className={INPUT_CLASS}
       >
         <option value="">—</option>
         <option value="locador">Locador</option>
