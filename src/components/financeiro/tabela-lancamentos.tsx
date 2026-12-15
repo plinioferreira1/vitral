@@ -117,7 +117,7 @@ export function TabelaLancamentos({ linhas, tipo, rotuloPessoa, categorias, cent
             </Link>
           </th>
           <th className="hidden min-w-[150px] px-4 py-2.5 font-medium xl:table-cell">Conta</th>
-          <th className="sticky right-0 min-w-[170px] bg-background px-4 py-2.5 font-medium text-right">Ações</th>
+          <th className="sticky right-0 min-w-[210px] bg-background px-4 py-2.5 font-medium text-right">Ações</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-border">
@@ -164,11 +164,11 @@ export function TabelaLancamentos({ linhas, tipo, rotuloPessoa, categorias, cent
               </td>
               <td className="hidden max-w-[220px] break-words px-4 py-2.5 text-ink-muted xl:table-cell" title={conta?.nome ?? ""}>{conta?.nome ?? "—"}</td>
               <td className="lancamento-acoes sticky right-0 bg-surface px-4 py-2.5 text-right">
-                <div className="flex items-center justify-end gap-2">
+                <div className="flex flex-nowrap items-center justify-end gap-2">
                   {editavel && (
                     <Link
                       href={`/financeiro/lancamentos/${l.id}/baixar${retorno ? `?return_to=${encodeURIComponent(retorno)}` : ""}`}
-                      className="inline-flex min-h-11 items-center justify-center rounded-md bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-brand"
+                      className="inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-md bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-brand"
                     >
                       {tipo === "despesa" ? "Dar baixa" : "Receber"}
                     </Link>

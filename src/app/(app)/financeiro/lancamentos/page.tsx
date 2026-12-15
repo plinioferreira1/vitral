@@ -3,7 +3,7 @@ import { PainelLancamentos } from "../painel-lancamentos";
 import { ComissoesSacraPrevistas } from "../contas-a-receber/comissoes-sacra-previstas";
 import { ComissoesPessoais } from "../contas-a-receber/comissoes-pessoais";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileDown, Plus } from "lucide-react";
 import { hojeISO } from "@/lib/data-br";
 
 type Params = {
@@ -34,14 +34,27 @@ export default async function LancamentosPage({ searchParams }: { searchParams: 
     return "/financeiro/lancamentos?" + q.toString();
   };
 
+  const pdfHref = (() => {
+    const q = new URLSearchParams();
+    for (const [chave, valor] of Object.entries(filtros)) if (valor && chave !== "pagina" && chave !== "por_pagina") q.set(chave, valor);
+    return "/financeiro/lancamentos/pdf?" + q.toString();
+  })();
+
   return (
     <div className="financeiro-ui min-w-0 space-y-5">
       <div className="v08-card v08-marca flex flex-wrap items-end justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 shadow-sm">
         <CabecalhoPagina titulo="Lançamentos" descricao="Despesas e receitas em uma única área de trabalho." />
-        <Link href={"/financeiro/lancamentos/novo?tipo=" + tipo}
-          className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90">
-          <Plus size={16} /> Novo lançamento
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <a href={pdfHref} target="_blank" rel="noopener"
+            title="Gera um PDF com a lista filtrada abaixo (todas as páginas), para mandar pelo WhatsApp"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-ink hover:bg-background">
+            <FileDown size={16} /> Exportar PDF
+          </a>
+          <Link href={"/financeiro/lancamentos/novo?tipo=" + tipo}
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90">
+            <Plus size={16} /> Novo lançamento
+          </Link>
+        </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1 rounded-xl border border-border bg-surface p-1" aria-label="Selecionar mês dos lançamentos">
