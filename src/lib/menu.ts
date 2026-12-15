@@ -63,19 +63,29 @@ export function montarMenu(p: PermissoesUsuario): ItemMenu[] {
       label: "Locação",
       children: [
         { href: "/locacao?aba=resumo", label: "Visão geral" },
-        { href: "/locacao?aba=contratos", label: "Carteira de locação" },
-        { href: "/locacao?aba=entrada", label: "Novas locações" },
-        { href: "/locacao/anuncios", label: "Anúncios de locação" },
-        { href: "/locacao?aba=agenda", label: "Reajustes e renovações" },
-        ...(verDebitos ? [{ href: "/locacao/debitos", label: "Débitos e encargos" }] : []),
-        { href: "/locacao?aba=rescisao", label: "Rescisões e desocupações" },
-        { href: "/locacao/caucoes", label: "Garantias e cauções" },
-        { href: "/locacao?aba=recursos", label: "Documentos e ferramentas" },
+        { href: "/locacao?aba=contratos", label: "Carteira" },
         {
-          label: "Mais da Locação",
+          label: "Novas locações",
           children: [
-            { href: "/locacao/documentos", label: "Documentos" },
+            { href: "/locacao?aba=entrada", label: "Acompanhamento" },
+            { href: "/locacao/anuncios", label: "Anúncios" },
             { href: "/locacao/ficha-cadastral", label: "Fichas cadastrais" },
+          ],
+        },
+        {
+          label: "Gestão de contratos",
+          children: [
+            { href: "/locacao?aba=agenda", label: "Reajustes e renovações" },
+            ...(verDebitos ? [{ href: "/locacao/debitos", label: "Débitos e encargos" }] : []),
+            { href: "/locacao/caucoes", label: "Garantias e cauções" },
+            { href: "/locacao?aba=rescisao", label: "Rescisões" },
+          ],
+        },
+        {
+          label: "Documentos e ferramentas",
+          children: [
+            { href: "/locacao?aba=recursos", label: "Central de recursos" },
+            { href: "/locacao/documentos", label: "Documentos" },
             ...(p.nivelComAcessoTotal ? [{ href: "/locacao/contratos", label: "Gerar contratos" }] : []),
             ...(p.podeConfigurar ? [
               { href: "/locacao/emails", label: "E-mails da Locação" },
@@ -117,6 +127,8 @@ export function hrefAtivoMenu(itens: ItemMenu[], pathname: string, query: URLSea
   const parametros = new URLSearchParams(query);
   // Rotas internas permanecem acessíveis, mas destacam o grupo enxuto correspondente.
   const aliases: Array<[RegExp, string]> = [
+    [/^\/locacao\/novo(?:\/|$)/, "/locacao?aba=entrada"],
+    [/^\/locacao\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?:\/|$)/i, "/locacao?aba=contratos"],
     [/^\/financeiro\/(?:contas-a-pagar|contas-a-receber)(?:\/|$)/, "/financeiro/lancamentos"],
     [/^\/financeiro\/(?:transferencias|cartao-corporativo|contas-bancarias|pessoas|documentos-pdf)(?:\/|$)/, "/financeiro/contas-e-cartoes"],
     [ROTAS_CONFIGURACAO, "/configuracoes"],
@@ -124,6 +136,12 @@ export function hrefAtivoMenu(itens: ItemMenu[], pathname: string, query: URLSea
   const urls = itens.flatMap(item => "href" in item ? [item.href] : item.children.flatMap(filho => "href" in filho ? [filho.href] : filho.children.map(neto => neto.href)));
   for (const [regex, destino] of aliases) {
     if (regex.test(pathname) && urls.includes(destino)) return destino;
+  }
+  if (pathname === "/locacao") {
+    const aba = parametros.get("aba");
+    if (aba === "multa" && urls.includes("/locacao?aba=recursos")) return "/locacao?aba=recursos";
+    if (aba === "inadimplencias" && urls.includes("/locacao/debitos")) return "/locacao/debitos";
+    if (aba === "inadimplencias" && urls.includes("/locacao?aba=contratos")) return "/locacao?aba=contratos";
   }
   if (["/vendas", "/financiamentos", "/locacao"].includes(pathname) && !parametros.has("aba")) {
     parametros.set("aba", "resumo");

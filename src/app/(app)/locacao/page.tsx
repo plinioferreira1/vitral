@@ -8,9 +8,7 @@ import { TIPO_CONTA_LABEL } from "@/lib/types";
 import { calcularUrgencia, URGENCIA_COR } from "@/lib/alertas";
 import { CabecalhoSecao } from "@/components/cabecalho-secao";
 import { House, Plus } from "lucide-react";
-import { NavegacaoContexto } from "@/components/navegacao-contexto";
 import { getPermissoesUsuario } from "@/lib/permissoes";
-import { montarMenu } from "@/lib/menu";
 import { AcessosLocacaoV08, AgendaContratualV08, carregarRescisoesV08, QuadroRescisoes } from "./fluxos-v08";
 import { CalculadoraMultaRescisoria } from "@/components/calculadora-multa-rescisoria";
 import { hojeISO } from "@/lib/data-br";
@@ -42,20 +40,6 @@ export default async function LocacaoPage({
   const hojeTarefas = hojeISO();
   const sessao = await getUsuarioAtual();
   const permissoes = sessao.user && sessao.usuario ? await getPermissoesUsuario(supabase, sessao.user.id, sessao.usuario.nivel_acesso) : null;
-  const menuLocacao = permissoes ? montarMenu(permissoes).find(i => i.label === "Locação") : null;
-  const temDebitos = !!menuLocacao && "children" in menuLocacao && menuLocacao.children.some(i => "href" in i && i.href === "/locacao/debitos");
-  const linksLocacao = [
-    { href: "/locacao?aba=resumo", label: "Visão geral" },
-    { href: "/locacao?aba=contratos", label: "Carteira de locação" },
-    { href: "/locacao?aba=entrada", label: "Novas locações" },
-    { href: "/locacao/anuncios", label: "Anúncios de locação" },
-    { href: "/locacao?aba=agenda", label: "Reajustes e renovações" },
-    ...(temDebitos ? [{ href: "/locacao/debitos", label: "Débitos e encargos" }] : []),
-    { href: "/locacao?aba=rescisao", label: "Rescisões e desocupações" },
-    { href: "/locacao/caucoes", label: "Garantias e cauções" },
-    { href: "/locacao?aba=recursos", label: "Documentos e ferramentas" },
-  ];
-
   const mesReferencia = mes && /^\d{4}-(0[1-9]|1[0-2])$/.test(mes) ? parseISO(`${mes}-01`) : new Date(`${hojeISO()}T00:00:00`);
   const inicioMes = format(mesReferencia, "yyyy-MM-01");
   const fimMes = format(addMonths(mesReferencia, 1), "yyyy-MM-01");
@@ -162,7 +146,7 @@ export default async function LocacaoPage({
           <div>
           <h1 className="text-[28px] font-bold leading-tight tracking-tight text-ink">{titulos[aba]}</h1>
           <p className="mt-1 text-sm text-ink-muted">
-            {aba === "resumo" ? "Acompanhe sua carteira, prazos e processos em um só lugar." : `${totalContratosAtivos} contratos ativos · ${contasPendentes.length} contas pendentes`}
+            {aba === "resumo" ? "Acompanhe sua carteira, prazos e processos em um só lugar." : `${totalContratosAtivos} contratos ativos · ${contasPendentes.length} ${contasPendentes.length === 1 ? "conta pendente" : "contas pendentes"}`}
           </p>
           </div>
         </div>
@@ -176,7 +160,6 @@ export default async function LocacaoPage({
         )}
       </div>
 
-      {permissoes?.temLocacao && !permissoes.ehCorretor && !permissoes.ehSocialMedia && <NavegacaoContexto links={linksLocacao} nome="Módulos da locação" hrefAtivo={"/locacao?aba="+aba} />}
       {aba === "contratos" ? (
         <div className="space-y-6">
           <CabecalhoSecao icon={House} titulo="Contratos ativos" descricao="Imóvel, partes do contrato e contas vencidas em um só lugar." />
