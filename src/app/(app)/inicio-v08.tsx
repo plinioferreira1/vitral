@@ -84,8 +84,8 @@ export function InicioV08(p:Props) {
       {p.temLocacao&&<>
         <Card><Cabecalho icon={House} titulo="Acompanhamento de locação" extra={<span className="text-xs capitalize text-brand">{format(data,"MMMM",{locale:ptBR})}</span>}/>
           {p.locacao.error?<Falha>Não foi possível consultar os contratos. <Link href="/locacao?aba=contratos" className="underline">Abrir contratos</Link></Falha>:<>
-            <ListaLocacaoV08 titulo="Reajustes de aluguel" descricao="Aniversários anuais de contratos neste mês" itens={p.locacao.reajustes}/>
-            <ListaLocacaoV08 titulo="Renovações contratuais" descricao="Contratos a vencer nos próximos 60 dias" itens={p.locacao.renovacoes} renovacao/>
+            <ListaLocacaoV08 editar={p.locacao.editar} titulo="Reajustes de aluguel" descricao="Aniversários anuais de contratos neste mês" itens={p.locacao.reajustes}/>
+            <ListaLocacaoV08 editar={p.locacao.editar} titulo="Renovações contratuais" descricao="Contratos a vencer nos próximos 60 dias" itens={p.locacao.renovacoes} renovacao/>
             <p className="border-t border-border bg-brand-soft/20 px-3 py-2 text-[11px] text-ink-muted">Revisão mensal preventiva · Conferir condições contratuais; não aplica reajuste automaticamente.</p>
             {(p.locacao.semInicio>0||p.locacao.semFim>0)&&<p className="px-3 py-2 text-[11px] text-amber-800">{p.locacao.semInicio} sem início e {p.locacao.semFim} sem fim de vigência informado. <Link href="/locacao?aba=contratos" className="underline">Conferir cadastros</Link>.</p>}
           </>}
