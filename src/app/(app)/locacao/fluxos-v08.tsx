@@ -4,7 +4,7 @@ import { CARD_CLASS } from "@/components/ui/styles";
 import { type EtapaRescisaoV08 } from "@/lib/locacao-fluxos-v08";
 import { lerTodasPaginas } from "@/lib/financeiro/resumo-lista";
 import { createClient } from "@/lib/supabase/server";
-import type { AcompanhamentoLocacao, RevisaoLocacao } from "@/lib/inicio-v08";
+import type { AcompanhamentoLocacao } from "@/lib/inicio-v08";
 import type { PermissoesUsuario } from "@/lib/permissoes";
 import { KanbanRescisoes } from "./quadro-rescisoes";
 
@@ -32,22 +32,34 @@ export async function QuadroRescisoes({ rescisoes, contratos }: { rescisoes: Res
   return <KanbanRescisoes rescisoes={rescisoes} contratos={contratos} podeMover={!!categoria && !!edita}/>;
 }
 
-export function AgendaContratualV08({ carteira, vencidos }: { carteira: AcompanhamentoLocacao | null; vencidos: RevisaoLocacao[] }) {
+export function AgendaContratualV08({ carteira }: { carteira: AcompanhamentoLocacao | null }) {
+  if (!carteira || carteira.error) return <p role="alert" className={CARD_CLASS+" p-4 text-sm text-ink-muted"}>Não foi possível carregar a agenda contratual. Atualize a página para tentar novamente.</p>;
   const secoes = [
-    { titulo: "Reajustes do mês", descricao: "Aniversários contratuais indicativos. Conferir índice, base e reajustes já efetuados.", dados: carteira?.reajustes, cor: "border-t-amber-600 text-amber-800" },
-    { titulo: "Renovações nos próximos 60 dias", descricao: "Vigências que se aproximam do fim; não pressupõe decisão de renovar.", dados: carteira?.renovacoes, cor: "border-t-emerald-600 text-emerald-800" },
-    { titulo: "Vigências encerradas no cadastro", descricao: "Contratos ainda ativos com data final anterior a hoje. Conferir a situação real.", dados: vencidos, cor: "border-t-rose-600 text-rose-800" },
+    { titulo: "Reajustes do mês", descricao: "Aniversários anuais a conferir. Nenhum reajuste é aplicado automaticamente.", dados: carteira.reajustes, cor: "border-t-amber-600 text-amber-800" },
+    { titulo: "Próximos reajustes", descricao: "Aniversários dos próximos 60 dias, depois do mês atual.", dados: carteira.proximosReajustes, cor: "border-t-sky-600 text-sky-800" },
+    { titulo: "Renovações nos próximos 60 dias", descricao: "Vigências que se aproximam do fim.", dados: carteira.renovacoes, cor: "border-t-emerald-600 text-emerald-800" },
+    { titulo: "Vigências encerradas no cadastro", descricao: "Contratos ainda ativos com data final anterior a hoje. Conferir se houve prorrogação.", dados: carteira.vencidos, cor: "border-t-rose-600 text-rose-800" },
   ];
-  return <div className="space-y-3">{secoes.map(s=><section key={s.titulo} className={CARD_CLASS+" overflow-hidden border-t-[3px] "+s.cor}>
-    <header className="flex items-start gap-3 border-b border-border bg-background/50 p-4"><CalendarClock size={19}/><div><h2 className="font-bold">{s.titulo} <span className="ml-1 text-xs">{s.dados?.length ?? "—"}</span></h2><p className="mt-1 text-xs text-ink-muted">{s.descricao}</p></div></header>
-    {s.dados?.length ? <ul className="divide-y divide-border">{s.dados.map(r=><li key={r.id}><Link href={"/locacao/"+r.id} className="flex min-h-14 items-center gap-3 px-4 py-3 text-sm hover:bg-background"><span className="min-w-0 flex-1 break-words font-semibold text-ink">{r.titulo}</span><span className="text-xs text-ink-muted">{dataBR(r.data)}</span><ArrowUpRight size={15}/></Link></li>)}</ul> : <p className="p-4 text-sm text-ink-muted">{s.dados ? "Nenhum contrato neste recorte." : "Dados temporariamente indisponíveis."}</p>}
-  </section>)}</div>;
+  return <div className="space-y-4">
+    {carteira.semDatas.length > 0 && <details id="vigencias-pendentes" className={CARD_CLASS+" overflow-hidden border-t-[3px] border-t-amber-600"} open={!carteira.reajustes.length && !carteira.renovacoes.length}>
+      <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-amber-800">Conferir vigências: {carteira.semDatas.length} de {carteira.total} contratos ativos com datas faltando</summary>
+      <p className="border-t border-border px-4 py-3 text-xs text-ink-muted">{carteira.semInicio} sem início · {carteira.semFim} sem término. A agenda não consegue calcular os prazos que dependem dessas datas. Consulte o contrato original antes de preencher.</p>
+      <ul className="max-h-[32rem] divide-y divide-border overflow-y-auto">{carteira.semDatas.map(r=><li key={r.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+        <div className="min-w-0 flex-1 basis-56"><p className="break-words text-sm font-semibold text-ink">{r.titulo}</p><p className="text-xs text-ink-muted">{r.partes?.map(p=>p.rotulo+": "+p.nome).join(" · ")}</p><p className="mt-1 text-xs font-medium text-amber-800">{[!r.inicio?"Início não informado":null,!r.fim?"Término não informado":null].filter(Boolean).join(" · ")}</p></div>
+        {r.documento && <a href={r.documento} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-ink-muted hover:text-brand"><FileText size={14}/> Contrato original</a>}
+        <Link href={"/locacao/"+r.id+"#dados-contrato"} className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-brand hover:underline">Preencher datas <ArrowUpRight size={14}/></Link>
+      </li>)}</ul>
+    </details>}
+    <div className="grid gap-3 xl:grid-cols-2">{secoes.map(s=><section key={s.titulo} className={CARD_CLASS+" min-w-0 overflow-hidden border-t-[3px] "+s.cor}>
+      <header className="flex items-start gap-3 border-b border-border bg-background/50 p-4"><CalendarClock size={19} className="shrink-0"/><div><h2 className="font-bold">{s.titulo} <span className="ml-1 text-xs">{s.dados.length}</span></h2><p className="mt-1 text-xs text-ink-muted">{s.descricao}</p></div></header>
+      {s.dados.length ? <ul className="divide-y divide-border">{s.dados.map(r=><li key={r.id}><Link href={"/locacao/"+r.id+"#dados-contrato"} className="flex min-h-14 items-center gap-3 px-4 py-3 text-sm hover:bg-background"><div className="min-w-0 flex-1"><span className="block break-words font-semibold text-ink">{r.titulo}</span>{r.partes?.length ? <span className="block break-words text-xs text-ink-muted">{r.partes.map(p=>p.rotulo+": "+p.nome).join(" · ")}</span>:null}</div><span className="shrink-0 text-xs font-medium text-ink-muted">{dataBR(r.data)}</span><ArrowUpRight size={15} className="shrink-0"/></Link></li>)}</ul> : <p className="p-4 text-sm text-ink-muted">Nenhum contrato com data cadastrada neste recorte.</p>}
+    </section>)}</div>
+  </div>;
 }
 
 export function AcessosLocacaoV08({ tipo, permissoes }: { tipo: "entrada" | "recursos"; permissoes: PermissoesUsuario | null }) {
   const itens = tipo === "entrada" ? [
     { href: "/locacao/ficha-cadastral", titulo: "Fichas e análise cadastral", desc: "Acompanhe as fichas recebidas e os documentos dos interessados.", icon: ClipboardList, cor: "border-t-sky-600" },
-    ...(permissoes?.nivelComAcessoTotal ? [{ href: "/locacao/contratos", titulo: "Gerar contratos", desc: "Prepare os contratos pelos modelos já utilizados no Vitral.", icon: FileText, cor:"border-t-brand" }] : []),
     { href: "/locacao/novo", titulo: "Cadastrar contrato", desc: "Registre o contrato e acompanhe a locação na carteira.", icon: House, cor:"border-t-emerald-600" },
   ] : [
     { href: "/locacao/documentos", titulo: "Documentos da locação", desc: "Consulte e gerencie os documentos cadastrados.", icon: FileText, cor:"border-t-sky-600" },

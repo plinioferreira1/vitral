@@ -168,8 +168,9 @@ export const LIMITE_DESTINATARIOS = 500;
 export function erroComunicado(c: { assunto: string; mensagem: string; quantidade: number }): string | null {
   if (!c.assunto.trim()) return "Escreva o assunto do e-mail.";
   if (c.assunto.length > LIMITE_ASSUNTO) return `O assunto pode ter até ${LIMITE_ASSUNTO} caracteres.`;
-  if (!c.mensagem.trim()) return "Escreva a mensagem.";
-  if (c.mensagem.length > LIMITE_MENSAGEM) return "A mensagem está longa demais.";
+  const corpo = corpoMensagem(c.mensagem);
+  if (!textoSimplesComunicado(c.mensagem).trim()) return "Escreva a mensagem.";
+  if (corpo.length > LIMITE_MENSAGEM) return "A mensagem está longa demais.";
   const errados = camposDesconhecidos(`${c.assunto} ${c.mensagem}`);
   if (errados.length) return `Campo não reconhecido: ${errados.join(", ")}. Use ${CAMPOS.map((x) => x.campo).join(", ")}.`;
   if (c.quantidade < 1) return "Marque pelo menos uma pessoa.";
@@ -238,8 +239,77 @@ function escapar(v: string): string {
   return v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
+/** O prefixo versiona só os novos comunicados; fila e histórico legados mantêm o texto original. */
+const FORMATO_V1 = "[vitral:mensagem-formatada:v1]\n";
+export function mensagemFormatada(texto: string): string {
+  return FORMATO_V1 + texto;
+}
+function corpoMensagem(texto: string): string {
+  return texto.startsWith(FORMATO_V1) ? texto.slice(FORMATO_V1.length) : texto;
+}
+
+const INLINE = /(\*\*([^*\n]+)\*\*|\*([^*\n]+)\*|__([^_\n]+)__)/g;
+function linksSeguros(texto: string): string {
+  // Só HTTP(S); nunca interpreta HTML, atributos, imagens ou esquemas de script.
+  const regex = /https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]]/g;
+  let cursor = 0, html = "";
+  for (const m of texto.matchAll(regex)) {
+    const ini = m.index!;
+    html += escapar(texto.slice(cursor, ini));
+    const url = escapar(m[0]);
+    html += '<a href="' + url + '" style="color:#731515;">' + url + '</a>';
+    cursor = ini + m[0].length;
+  }
+  return html + escapar(texto.slice(cursor));
+}
+function formatarLinha(linha: string): string {
+  let html = "", cursor = 0;
+  for (const m of linha.matchAll(INLINE)) {
+    const ini = m.index!;
+    html += linksSeguros(linha.slice(cursor, ini));
+    const tag = m[2] ? "strong" : m[3] ? "em" : "u";
+    html += "<"+tag+">"+linksSeguros(m[2] ?? m[3] ?? m[4] ?? "")+"</"+tag+">";
+    cursor = ini + m[0].length;
+  }
+  return html + linksSeguros(linha.slice(cursor));
+}
+type Bloco = { tipo: "p" | "h3" | "ul" | "ol"; linhas: string[] };
+function blocosFormatados(texto: string): Bloco[] {
+  const blocos: Bloco[] = [];
+  let atual: Bloco | null = null;
+  for (const linha of texto.replace(/\r\n?/g,"\n").split("\n")) {
+    if (!linha.trim()) { atual = null; continue; }
+    const titulo = /^#{1,3}\s+(.+)$/.exec(linha);
+    const lista = /^\s*[-•]\s+(.+)$/.exec(linha);
+    const numerada = /^\s*\d+\.\s+(.+)$/.exec(linha);
+    const tipo = titulo ? "h3" : lista ? "ul" : numerada ? "ol" : "p";
+    const conteudo = titulo?.[1] ?? lista?.[1] ?? numerada?.[1] ?? linha;
+    if (!atual || atual.tipo !== tipo || tipo === "h3") {
+      atual = { tipo, linhas: [] };
+      blocos.push(atual);
+    }
+    atual.linhas.push(conteudo);
+  }
+  return blocos;
+}
+export function textoSimplesComunicado(texto: string): string {
+  if (!texto.startsWith(FORMATO_V1)) return texto;
+  return blocosFormatados(corpoMensagem(texto)).map(b=>b.linhas.map((l,i)=>{
+    const limpo = l.replace(INLINE, (_t, _g, negrito, italico, sublinhado)=>negrito ?? italico ?? sublinhado);
+    return b.tipo==="ul" ? "• "+limpo : b.tipo==="ol" ? (i+1)+". "+limpo : limpo;
+  }).join("\n")).join("\n\n");
+}
+function htmlFormatado(texto: string): string {
+  return blocosFormatados(texto).map(({tipo,linhas})=>{
+    if (tipo === "ul" || tipo === "ol") return "<"+tipo+' style="margin:0 0 14px;padding-left:24px;list-style-type:'+(tipo === "ul" ? "disc" : "decimal")+';">'+linhas.map(l=>"<li style=\"margin:0 0 4px;\">"+formatarLinha(l)+"</li>").join("")+"</"+tipo+">";
+    if (tipo === "h3") return '<h3 style="margin:0 0 10px;color:#731515;font-size:17px;font-weight:bold;">'+formatarLinha(linhas[0])+"</h3>";
+    return '<p style="margin:0 0 14px;">'+linhas.map(formatarLinha).join("<br/>")+"</p>";
+  }).join("");
+}
+
 /** Mensagem em HTML: parágrafos separados por linha em branco, quebras simples mantidas e links clicáveis. */
 export function mensagemHtml(texto: string): string {
+  if (texto.startsWith(FORMATO_V1)) return htmlFormatado(corpoMensagem(texto));
   return texto
     .replace(/\r\n/g, "\n")
     .trim()

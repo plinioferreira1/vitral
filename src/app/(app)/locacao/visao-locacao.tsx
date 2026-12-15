@@ -79,7 +79,7 @@ export function VisaoLocacao({ visao, ativos, gestor, rescisoes, vencidos }: {
           </li>)}
         </ul>
         {!atencao.length && <p className="p-4 text-sm text-ink-muted">{visao ? "Nenhuma pendência neste recorte." : "Indicadores temporariamente indisponíveis."}</p>}
-        {(carteira?.semInicio || carteira?.semFim) ? <Link href="/locacao?aba=contratos" className="block border-t border-border px-4 py-3 text-xs font-semibold text-brand hover:underline">
+        {(carteira?.semInicio || carteira?.semFim) ? <Link href="/locacao?aba=agenda#vigencias-pendentes" className="block border-t border-border px-4 py-3 text-xs font-semibold text-brand hover:underline">
           Conferir vigências: {carteira.semInicio} sem início · {carteira.semFim} sem fim
         </Link> : null}
       </section>

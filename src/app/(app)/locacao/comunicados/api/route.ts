@@ -15,6 +15,7 @@ import {
   montarDestinatarios,
   normalizarEmails,
   separarEmails,
+  textoSimplesComunicado,
   type ContratoResumo,
 } from "@/lib/locacao/comunicados";
 import {
@@ -83,7 +84,7 @@ export async function POST(req: Request) {
           destinatarios: [ctx.email],
           assunto: `[Teste] ${aplicarCampos(assunto, exemplo)}`,
           html: htmlComunicado(aplicarCampos(assunto, exemplo), aplicarCampos(mensagem, exemplo)),
-          texto: aplicarCampos(mensagem, exemplo),
+          texto: textoSimplesComunicado(aplicarCampos(mensagem, exemplo)),
           nomeRemetente: REMETENTE_LOCACAO,
           responderPara: RESPONDER_PARA_LOCACAO,
           anexos: await baixarAnexos(anexos.anexos),
@@ -157,7 +158,7 @@ export async function POST(req: Request) {
           if (erroAnexo) throw new Error(erroAnexo);
           const assunto = aplicarCampos(com.assunto, pessoa);
           const texto = aplicarCampos(com.mensagem, pessoa);
-          await enviarEmail({ destinatarios: separarEmails(r.email), assunto, html: htmlComunicado(assunto, texto), texto, nomeRemetente: REMETENTE_LOCACAO, responderPara: RESPONDER_PARA_LOCACAO, anexos: arquivos });
+          await enviarEmail({ destinatarios: separarEmails(r.email), assunto, html: htmlComunicado(assunto, texto), texto: textoSimplesComunicado(texto), nomeRemetente: REMETENTE_LOCACAO, responderPara: RESPONDER_PARA_LOCACAO, anexos: arquivos });
           await admin.from("locacao_comunicado_envios").update({ situacao: "enviado", enviado_em: new Date().toISOString(), erro: null, tentativas: r.tentativas + 1 }).eq("id", r.id);
           enviados++;
         } catch (e) {

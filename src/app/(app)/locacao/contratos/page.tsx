@@ -34,7 +34,10 @@ const GARANTIA_DA_FICHA: Record<string, string> = {
   Fiador: "fiador",
 };
 
+const GERADOR_ATIVO = false;
+
 export default async function ContratosLocacaoPage() {
+  if (!GERADOR_ATIVO) redirect("/locacao?aba=entrada");
   const { user, usuario } = await getUsuarioAtual();
   if (!user || !usuario?.tenant_id) redirect("/login");
   if (!GESTORES.includes(usuario.nivel_acesso)) redirect("/locacao");
