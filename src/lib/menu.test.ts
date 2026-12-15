@@ -96,13 +96,16 @@ describe("navegação por acesso", () => {
     const locacao = menu.find(item => item.label === "Locação");
     expect(locacao && "children" in locacao).toBe(true);
     if (!locacao || !("children" in locacao)) return;
-    const mais = locacao.children.find(item => item.label === "Mais da Locação");
-    expect(mais && "children" in mais ? mais.children.map(item => item.href) : [])
-      .toEqual(["/locacao/documentos", "/locacao/ficha-cadastral", "/locacao/contratos", "/locacao/emails", "/locacao/comunicados"]);
-    expect(destinos([locacao])).toContain("/locacao/debitos");
-    expect(destinos([locacao])).toContain("/locacao?aba=rescisao");
-    expect(destinos([locacao])).toContain("/locacao?aba=agenda");
-    expect(destinos([locacao])).toContain("/locacao/anuncios");
+    expect(locacao.children.map(item => item.label)).toEqual([
+      "Visão geral", "Carteira", "Novas locações", "Gestão de contratos", "Documentos e ferramentas",
+    ]);
+    const grupo = (label: string) => {
+      const item = locacao.children.find(item => item.label === label);
+      return item && "children" in item ? item.children.map(item => item.href) : [];
+    };
+    expect(grupo("Novas locações")).toEqual(["/locacao?aba=entrada", "/locacao/anuncios", "/locacao/ficha-cadastral"]);
+    expect(grupo("Gestão de contratos")).toEqual(["/locacao?aba=agenda", "/locacao/debitos", "/locacao/caucoes", "/locacao?aba=rescisao"]);
+    expect(grupo("Documentos e ferramentas")).toEqual(["/locacao?aba=recursos", "/locacao/documentos", "/locacao/contratos", "/locacao/emails", "/locacao/comunicados"]);
     const semGestao = montarMenu({ ...gestor, podeConfigurar: false, nivelComAcessoTotal: false });
     const destinosRestritos = destinos(semGestao);
     expect(destinosRestritos).not.toContain("/locacao/emails");
@@ -140,6 +143,14 @@ describe("destino ativo", () => {
     ["/locacao", "aba=contratos", "/locacao?aba=contratos"],
     ["/locacao", "aba=rescisao", "/locacao?aba=rescisao"],
     ["/locacao", "aba=agenda", "/locacao?aba=agenda"],
+    ["/locacao", "aba=entrada", "/locacao?aba=entrada"],
+    ["/locacao", "aba=recursos", "/locacao?aba=recursos"],
+    ["/locacao", "aba=multa", "/locacao?aba=recursos"],
+    ["/locacao", "aba=inadimplencias", "/locacao/debitos"],
+    ["/locacao/novo", "", "/locacao?aba=entrada"],
+    ["/locacao/12345678-abcd-1234-abcd-123456789abc", "", "/locacao?aba=contratos"],
+    ["/locacao/caucoes/12345678-abcd-1234-abcd-123456789abc", "", "/locacao/caucoes"],
+    ["/locacao/anuncios", "", "/locacao/anuncios"],
     ["/financeiro/pessoas/123/editar", "", "/financeiro/contas-e-cartoes"],
     ["/financeiro/contas-a-receber", "", "/financeiro/lancamentos"],
     ["/financeiro/extratos", "", "/financeiro/extratos"],

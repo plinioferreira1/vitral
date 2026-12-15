@@ -162,43 +162,26 @@ export function AppShell({
   const searchParams = useSearchParams();
   const hrefAtivo = hrefAtivoMenu(navItems as import("@/lib/menu").ItemMenu[], pathname, searchParams);
 
-  const [gruposAbertos, setGruposAbertos] = useState<Set<string>>(() => {
-    const abertos = new Set<string>();
-    navItems.forEach((item) => {
-      if (algumDescendenteAtivo(item.children, hrefAtivo)) abertos.add(item.label);
-    });
-    return abertos;
-  });
-
-  // Subgrupos (2º nível, ex: "Movimentações" dentro de "Financeiro"),
-  // identificados por "Pai>Subgrupo" já que o mesmo label de subgrupo
-  // pode em tese existir sob pais diferentes.
-  const [subGruposAbertos, setSubGruposAbertos] = useState<Set<string>>(() => {
-    const abertos = new Set<string>();
-    navItems.forEach((item) => {
-      item.children?.forEach((filho) => {
-        if (filho.children && algumDescendenteAtivo(filho.children, hrefAtivo)) {
-          abertos.add(`${item.label}>${filho.label}`);
-        }
-      });
-    });
-    return abertos;
-  });
+  // Acordeão: apenas um grupo principal e um subgrupo de cada vez. O
+  // contexto acompanha a rota inclusive quando ela muda por um Link da página.
+  const grupoAtivo = navItems.find(item => algumDescendenteAtivo(item.children, hrefAtivo));
+  const subGrupoAtivo = grupoAtivo?.children?.find(filho => algumDescendenteAtivo(filho.children, hrefAtivo));
+  const chaveAtiva = subGrupoAtivo ? `${grupoAtivo!.label}>${subGrupoAtivo.label}` : null;
+  const contextoMenu = hrefAtivo ?? pathname;
+  const [preferenciaMenu, setPreferenciaMenu] = useState<{
+    contexto: string; grupo: string | null; subgrupo: string | null;
+  } | null>(null);
+  const expansao = preferenciaMenu?.contexto === contextoMenu
+    ? preferenciaMenu
+    : { contexto: contextoMenu, grupo: grupoAtivo?.label ?? null, subgrupo: chaveAtiva };
 
   const alternarGrupo = (label: string) => {
-    setGruposAbertos((prev) => {
-      const proximos = new Set(prev);
-      if (proximos.has(label)) proximos.delete(label); else proximos.add(label);
-      return proximos;
-    });
+    const grupo = expansao.grupo === label ? null : label;
+    setPreferenciaMenu({ contexto: contextoMenu, grupo, subgrupo: grupo === grupoAtivo?.label ? chaveAtiva : null });
   };
 
   const alternarSubGrupo = (chave: string) => {
-    setSubGruposAbertos((prev) => {
-      const proximos = new Set(prev);
-      if (proximos.has(chave)) proximos.delete(chave); else proximos.add(chave);
-      return proximos;
-    });
+    setPreferenciaMenu({ ...expansao, subgrupo: expansao.subgrupo === chave ? null : chave });
   };
 
   const iniciais = userName
@@ -225,7 +208,7 @@ export function AppShell({
       {navItems.map((item, indice) => {
         const area = areaMenu(item);
         const separador = indice === 0 || areaMenu(navItems[indice - 1]) !== area;
-        const cabecalho = separador && <p className="px-3 pb-1 pt-3 text-[10px] font-bold uppercase tracking-wider text-ink-muted">{area}</p>;
+        const cabecalho = separador && <p className="px-3 pb-1 pt-2.5 text-[10px] font-bold uppercase tracking-wider text-ink-muted">{area}</p>;
         if (!item.children) {
           const ativo = item.href === hrefAtivo;
           const Icone = iconePara(item.href!);
@@ -236,9 +219,9 @@ export function AppShell({
               href={item.href!}
               onClick={() => {
                 setMenuAberto(false);
-                setGruposAbertos(new Set());
+                setPreferenciaMenu(null);
               }}
-              className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition md:text-[13px] ${
+              className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition md:py-1.5 md:text-[13px] ${
                 ativo
                   ? "bg-brand-soft font-semibold text-brand"
                   : "text-ink-muted hover:bg-background hover:text-ink"
@@ -250,7 +233,7 @@ export function AppShell({
           );
         }
 
-        const aberto = gruposAbertos.has(item.label);
+        const aberto = expansao.grupo === item.label;
         const algumFilhoAtivo = algumDescendenteAtivo(item.children, hrefAtivo);
         const Icone = iconePara(item.label);
 
@@ -260,7 +243,7 @@ export function AppShell({
               type="button"
               aria-expanded={aberto}
               onClick={() => alternarGrupo(item.label)}
-              className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition md:text-[13px] ${
+              className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition md:py-1.5 md:text-[13px] ${
                 algumFilhoAtivo
                   ? "bg-brand-soft font-semibold text-brand"
                   : "text-ink-muted hover:bg-background hover:text-ink"
@@ -282,7 +265,7 @@ export function AppShell({
                   // de um href direto.
                   if (child.children) {
                     const chaveSubgrupo = `${item.label}>${child.label}`;
-                    const subAberto = subGruposAbertos.has(chaveSubgrupo);
+                    const subAberto = expansao.subgrupo === chaveSubgrupo;
                     const algumNetoAtivo = algumDescendenteAtivo(child.children, hrefAtivo);
                     return (
                       <div key={child.label}>
