@@ -141,6 +141,7 @@ describe("destino ativo", () => {
     ["/financeiro/relatorios", "", "/financeiro/relatorios"],
     ["/financeiro/configuracoes-email", "", "/configuracoes"],
     ["/locacao/ficha-cadastral/123", "", "/locacao/ficha-cadastral"],
+    ["/locacao/ficha-proprietario/123", "", "/locacao/ficha-cadastral"],
     ["/locacao", "aba=contratos", "/locacao?aba=contratos"],
     ["/locacao", "aba=rescisao", "/locacao?aba=rescisao"],
     ["/locacao", "aba=agenda", "/locacao?aba=agenda"],

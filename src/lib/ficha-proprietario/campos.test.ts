@@ -1,0 +1,28 @@
+import { describe, expect, it } from "vitest";
+import { camposVisiveis, validarContas, validarDadosProprietario, nomeObjetoConta, LIMITE_CONTA } from "./campos";
+
+describe("ficha de captação", () => {
+  it("exige os dados de repasse e aceita Pix opcional", () => {
+    const dados={ titular_conta:"Pessoa de teste", documento_titular:"529.982.247-25", banco:"Banco de exemplo", agencia:"0001", conta:"123-X", tipo_conta:"Corrente" };
+    expect(validarDadosProprietario(dados,2).erros).toEqual([]);
+    expect(validarDadosProprietario({...dados,conta:""},2).erros).toContain("Conta com dígito");
+    expect(validarDadosProprietario({...dados,tipo_conta:"outro"},2).erros).toContain("Tipo de conta");
+  });
+  it("não grava campo arbitrário ou dados do tipo de pessoa que não se aplica", () => {
+    const r=validarDadosProprietario({tipo_pessoa:"Pessoa jurídica",cpf:"529.982.247-25",nao_permitido:"segredo"},0);
+    expect(r.dados).not.toHaveProperty("cpf");
+    expect(r.dados).not.toHaveProperty("nao_permitido");
+    expect(camposVisiveis(0,r.dados).map(c=>c.chave)).toContain("cnpj");
+    expect(r.erros).toContain("CNPJ");
+  });
+  it("autoriza apenas as cinco categorias de contas e um arquivo por tipo", () => {
+    const docs=[{tipo:"neoenergia",nome:"conta.pdf",mime:"application/pdf",tamanho:200},{tipo:"caesb",nome:"agua.jpg",mime:"image/jpeg",tamanho:300},{tipo:"gas",nome:"gas.png",mime:"image/png",tamanho:400},{tipo:"condominio",nome:"condominio.pdf",mime:"application/pdf",tamanho:100},{tipo:"iptu",nome:"iptu.pdf",mime:"application/pdf",tamanho:100}];
+    expect(validarContas(docs)).toHaveLength(5);
+    expect(nomeObjetoConta(docs[1])).toBe("caesb.jpg");
+    expect(validarContas([])).toEqual([]);
+    expect(validarContas([docs[0],docs[0]])).toBeNull();
+    expect(validarContas([{...docs[0],tipo:"../../outra"}])).toBeNull();
+    expect(validarContas([{...docs[0],mime:"text/html"}])).toBeNull();
+    expect(validarContas([{...docs[0],tamanho:LIMITE_CONTA+1}])).toBeNull();
+  });
+});
