@@ -1,4 +1,4 @@
-import { FileText, FolderOpen } from "lucide-react";
+import { FileText, FolderOpen, Download, MoreHorizontal } from "lucide-react";
 import { BotaoComConfirmacao } from "@/components/botao-com-confirmacao";
 import { CabecalhoSecao } from "@/components/cabecalho-secao";
 import { EnvioDocumentoContrato } from "@/components/locacao/envio-documento-contrato";
@@ -54,23 +54,20 @@ export async function DocumentosContrato({ contratoId }: { contratoId: string })
                     {docs.filter((d) => d.tipo === t).map((d) => (
                       <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
                         <div className="min-w-0 flex-1 basis-64">
-                          <p className="flex items-start gap-1.5 break-words text-sm font-medium text-ink">
+                          <a href={`/locacao/${contratoId}/documentos/${d.id}`} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-2 break-words text-sm font-semibold text-brand hover:underline">
                             <FileText size={14} className="mt-0.5 shrink-0 text-ink-muted" aria-hidden="true" />
                             {d.nome}
-                          </p>
+                          </a>
                           <p className="break-words text-xs leading-5 text-ink-muted">
                             {[d.data_documento ? `Documento de ${dataBR(d.data_documento)}` : `Anexado em ${dataBR(d.criado_em)}`, tamanho(d.tamanho), d.observacao].filter(Boolean).join(" · ")}
                           </p>
                         </div>
-                        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
-                          <a href={`/locacao/${contratoId}/documentos/${d.id}`} target="_blank" rel="noopener noreferrer" className={BOTAO}>
-                            Abrir
-                          </a>
-                          <a href={`/locacao/${contratoId}/documentos/${d.id}?baixar=1`} className={BOTAO}>
-                            Baixar
-                          </a>
+                        <div className="flex w-full flex-wrap items-start gap-2 sm:w-auto">
+                          <a href={`/locacao/${contratoId}/documentos/${d.id}?baixar=1`} className={BOTAO + " gap-1.5"}><Download size={15} /> Baixar</a>
                           {podeEditar === true && (
-                            <form action={removerDocumento}>
+                            <details className="group rounded-lg border border-border">
+                              <summary aria-label={`Mais ações para ${d.nome}`} className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 px-3 text-xs font-semibold text-ink-muted hover:text-ink"><MoreHorizontal size={16} /> Mais</summary>
+                            <form action={removerDocumento} className="border-t border-border p-1.5">
                               <input type="hidden" name="contrato_id" value={contratoId} />
                               <input type="hidden" name="documento_id" value={d.id} />
                               <BotaoComConfirmacao
@@ -80,7 +77,7 @@ export async function DocumentosContrato({ contratoId }: { contratoId: string })
                               >
                                 Remover
                               </BotaoComConfirmacao>
-                            </form>
+                            </form></details>
                           )}
                         </div>
                       </li>
