@@ -8,6 +8,13 @@ describe("acompanhamento preventivo do início", () => {
     expect(r.renovacoes.map(x=>x.id)).toEqual(["a"]);
     expect([r.semInicio,r.semFim]).toEqual([1,1]);
   });
+  it("separa próximos reajustes, vigências vencidas e dados faltantes sem simular datas", () => {
+    const r = classificarContratos([c("a","2025-01-10","2029-01-10"),c("b",null,null),c("c","2024-01-10","2026-12-01"),c("d","2026-12-01","2029-06-01")],"2026-12-14");
+    expect(r.proximosReajustes.map(x=>x.id)).toEqual(["a","c"]);
+    expect(r.vencidos.map(x=>x.id)).toEqual(["c"]);
+    expect(r.semDatas.map(x=>x.id)).toEqual(["b"]);
+    expect(r.total).toBe(4);
+  });
   it("preserva os papéis reais de locador e locatário nas duas listas", () => {
     const contrato = { ...c("a","2025-12-05","2027-02-08"), locador: { nome: "Proprietária" }, locatario: { nome: "Inquilino" } };
     const r = classificarContratos([contrato], "2026-12-10");

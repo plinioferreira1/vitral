@@ -9,6 +9,8 @@ import {
   erroComunicado,
   filtrarDestinatarios,
   mensagemHtml,
+  mensagemFormatada,
+  textoSimplesComunicado,
   montarDestinatarios,
   normalizarEmail,
   normalizarEmails,
@@ -113,5 +115,28 @@ describe("corpo do e-mail", () => {
     expect(mensagemHtml("Oi <b>\nlinha 2\n\nVeja https://sacra.com.br/x.")).toBe(
       '<p style="margin:0 0 14px;">Oi &lt;b&gt;<br/>linha 2</p><p style="margin:0 0 14px;">Veja <a href="https://sacra.com.br/x" style="color:#731515;">https://sacra.com.br/x</a>.</p>'
     );
+  });
+});
+
+describe("mensagens formatadas versionadas", () => {
+  it("renderiza título, estilos e listas, com texto alternativo sem marcadores de formatação", () => {
+    const src = mensagemFormatada("## Aviso\n\n**Importante** e *atenção* __prazo__\n\n- Item 1\n- Item 2\n\n1. Primeiro\n2. Segundo");
+    const html = mensagemHtml(src);
+    expect(html).toContain("<strong>Importante</strong>");
+    expect(html).toContain("<em>atenção</em>");
+    expect(html).toContain("<u>prazo</u>");
+    expect(html).toContain("<h3 ");
+    expect(html).toContain("<ul ");
+    expect(html).toContain("<ol ");
+    expect(textoSimplesComunicado(src)).toBe("Aviso\n\nImportante e atenção prazo\n\n• Item 1\n• Item 2\n\n1. Primeiro\n2. Segundo");
+  });
+  it("desarma HTML e preserva mensagens legadas", () => {
+    const html = mensagemHtml(mensagemFormatada("**<img src=x onerror=alert(1)>** https://example.com/?x=1&y=2"));
+    expect(html).toContain("&lt;img");
+    expect(html).not.toContain("<img");
+    expect(html).toContain('href="https://example.com/?x=1&amp;y=2"');
+    expect(mensagemHtml("**aviso**")).toContain("**aviso**");
+    expect(textoSimplesComunicado("**aviso**")).toBe("**aviso**");
+    expect(erroComunicado({assunto:"A",mensagem:mensagemFormatada("  "),quantidade:1})).toBe("Escreva a mensagem.");
   });
 });

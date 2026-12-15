@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Loader2, Mail, Paperclip, Send, X } from "lucide-react";
+import { Bold, CheckCircle2, Heading2, Italic, List, ListOrdered, Loader2, Mail, Paperclip, Send, Underline, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { MODELO_IPTU_TLP_2027 } from "@/lib/locacao/modelos-comunicado";
 import { INPUT_CLASS, PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/ui/styles";
@@ -14,6 +14,9 @@ import {
   erroAnexos,
   erroComunicado,
   filtrarDestinatarios,
+  mensagemFormatada,
+  mensagemHtml,
+  LIMITE_MENSAGEM,
   PUBLICOS,
   ROTULO_PAPEL,
   type Destinatario,
@@ -122,6 +125,33 @@ export function Comunicados({ destinatarios, semEmail, condominios, historico, e
     });
   }
 
+  function aplicarEstilo(tipo: "negrito"|"italico"|"sublinhado"|"titulo"|"lista"|"numerada") {
+    const el = texto.current;
+    if (!el) return;
+    const ini = el.selectionStart, fim = el.selectionEnd;
+    const marcas = {negrito:"**",italico:"*",sublinhado:"__"};
+    const selecionado = mensagem.slice(ini,fim);
+    let inicio = ini, final = fim, insercao = "", cursorInicio = 0, cursorFim = 0;
+    if (tipo in marcas) {
+      const marca = marcas[tipo as keyof typeof marcas];
+      const trecho = selecionado || "texto";
+      insercao = marca + trecho + marca;
+      cursorInicio = ini+marca.length;
+      cursorFim = cursorInicio+trecho.length;
+    } else {
+      inicio = mensagem.lastIndexOf("\n",Math.max(0,ini-1))+1;
+      if (ini===0) inicio=0;
+      const resto = mensagem.indexOf("\n",fim);
+      final = resto===-1 ? mensagem.length : resto;
+      const trecho = mensagem.slice(inicio,final) || (tipo==="titulo"?"Título":"Item");
+      insercao = trecho.split("\n").map((linha,i)=> (tipo==="titulo"?"## ":tipo==="lista"?"- ":(i+1)+". ")+linha).join("\n");
+      cursorInicio = inicio;
+      cursorFim = inicio+insercao.length;
+    }
+    setMensagem(mensagem.slice(0,inicio)+insercao+mensagem.slice(final));
+    requestAnimationFrame(()=>{el.focus();el.setSelectionRange(cursorInicio,cursorFim);});
+  }
+
   async function anexar(arquivos: FileList | null) {
     if (!arquivos?.length) return;
     setErro(null);
@@ -141,10 +171,10 @@ export function Comunicados({ destinatarios, semEmail, condominios, historico, e
     setSubindo(false);
   }
 
-  const pedido = () => ({ lote, assunto, mensagem, publico, emails: marcados.map((d) => d.email), anexos: anexos.map((a) => ({ caminho: a.caminho, nome: a.nome })) });
+  const pedido = () => ({ lote, assunto, mensagem: mensagemFormatada(mensagem), publico, emails: marcados.map((d) => d.email), anexos: anexos.map((a) => ({ caminho: a.caminho, nome: a.nome })) });
 
   function conferir(): boolean {
-    const invalido = erroComunicado({ assunto, mensagem, quantidade: marcados.length });
+    const invalido = erroComunicado({ assunto, mensagem: mensagemFormatada(mensagem), quantidade: marcados.length });
     setErro(invalido);
     return !invalido;
   }
@@ -194,7 +224,7 @@ export function Comunicados({ destinatarios, semEmail, condominios, historico, e
   return (
     <div className="grid w-full min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       {/* destinatários */}
-      <section className="min-w-0 rounded-2xl border border-border/70 bg-surface p-4 shadow-sm sm:p-5" aria-labelledby="quem">
+      <section className="min-w-0 rounded-xl border border-border border-t-[3px] border-t-sky-600 bg-surface p-4 shadow-sm sm:p-5" aria-labelledby="quem">
         <h2 id="quem" className="text-sm font-semibold text-ink">1. Quem recebe</h2>
         <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Público">
           {PUBLICOS.map((p) => (
@@ -261,38 +291,35 @@ export function Comunicados({ destinatarios, semEmail, condominios, historico, e
       </section>
 
       {/* mensagem */}
-      <section className="min-w-0 space-y-4 rounded-2xl border border-border/70 bg-surface p-4 shadow-sm sm:p-5" aria-labelledby="mensagem">
+      <section className="min-w-0 space-y-4 rounded-xl border border-border border-t-[3px] border-t-brand bg-surface p-4 shadow-sm sm:p-5" aria-labelledby="mensagem">
         <h2 id="mensagem" className="text-sm font-semibold text-ink">2. Mensagem</h2>
-        <div className="rounded-xl border border-border/70 bg-background p-3">
-          <p className="text-xs font-semibold text-ink">Modelos prontos</p>
+        <details className="rounded-xl border border-border/70 bg-background p-3">
+          <summary className="cursor-pointer text-xs font-semibold text-ink">Modelos prontos</summary>
           <p className="mt-1 text-xs text-ink-muted">Recupere um comunicado salvo no sistema, sem enviar automaticamente.</p>
           <button type="button" onClick={carregarModeloIptu} disabled={enviando || confirmando}
             className={`${SECONDARY_BUTTON_CLASS} mt-3 min-h-11 disabled:opacity-50`}>
             <Mail size={15} /> {MODELO_IPTU_TLP_2027.nome}
           </button>
-        </div>
+        </details>
         <label className="block text-xs font-medium text-ink-muted">
           Assunto
           <input value={assunto} maxLength={150} onChange={(e) => setAssunto(e.target.value)} placeholder="Ex.: Reajuste anual do aluguel" className={`${INPUT_CLASS} mt-1 min-h-11`} />
         </label>
         <div>
           <label htmlFor="texto-comunicado" className="text-xs font-medium text-ink-muted">Texto</label>
-          <div className="mt-1 flex flex-wrap gap-1.5">
-            {CAMPOS.map((c) => (
-              <button key={c.campo} type="button" title={`Inserir ${c.descricao}`} onClick={() => inserirCampo(c.campo)} className="min-h-9 rounded-md border border-border bg-background px-2 text-xs text-ink hover:border-brand">
-                + {c.descricao}
-              </button>
-            ))}
+          <div className="mt-1 overflow-hidden rounded-xl border border-border bg-surface">
+            <div role="group" aria-label="Formatação da mensagem" className="flex flex-wrap items-center gap-0.5 border-b border-border bg-background p-1.5">
+              {([
+                ["negrito","Negrito",Bold],["italico","Itálico",Italic],["sublinhado","Sublinhado",Underline],["titulo","Título",Heading2],["lista","Lista de marcadores",List],["numerada","Lista numerada",ListOrdered],
+              ] as const).map(([tipo,rotulo,Icone])=><button key={tipo} type="button" title={rotulo} aria-label={rotulo} disabled={enviando||confirmando} onMouseDown={e=>e.preventDefault()} onClick={()=>aplicarEstilo(tipo)} className="grid min-h-11 min-w-11 place-items-center rounded-md text-ink-muted hover:bg-brand-soft hover:text-brand disabled:opacity-50"><Icone size={17}/></button>)}
+              <details className="ml-auto relative">
+                <summary className="cursor-pointer rounded-md px-2 py-3 text-xs font-semibold text-brand">Inserir campo</summary>
+                <div className="absolute right-0 z-10 min-w-40 rounded-lg border border-border bg-surface p-1 shadow-lg">{CAMPOS.map(c=><button key={c.campo} type="button" onClick={e=>{inserirCampo(c.campo);e.currentTarget.closest("details")?.removeAttribute("open");}} className="block w-full rounded px-2 py-2 text-left text-xs hover:bg-brand-soft">{c.descricao}</button>)}</div>
+              </details>
+            </div>
+            <textarea id="texto-comunicado" ref={texto} value={mensagem} onChange={e=>setMensagem(e.target.value)} disabled={enviando||confirmando} maxLength={LIMITE_MENSAGEM} rows={10} className="block min-h-56 w-full resize-y bg-surface p-3 text-sm leading-relaxed text-ink focus:outline-none" />
+            <div className="flex flex-wrap justify-between gap-1 border-t border-border bg-background px-3 py-2 text-[11px] text-ink-muted"><span>Selecione o texto e use a barra. Cole URLs para criar links.</span><span>{mensagem.length}/{LIMITE_MENSAGEM}</span></div>
           </div>
-          <textarea
-            id="texto-comunicado"
-            ref={texto}
-            value={mensagem}
-            onChange={(e) => setMensagem(e.target.value)}
-            rows={10}
-            className={`${INPUT_CLASS} mt-2 min-h-56 font-normal leading-relaxed`}
-          />
-          <p className="mt-1 text-[11px] text-ink-muted">Linha em branco separa parágrafos. Os campos entre chaves são trocados pelos dados de cada pessoa.</p>
         </div>
 
         <div>
@@ -313,13 +340,13 @@ export function Comunicados({ destinatarios, semEmail, condominios, historico, e
           </label>
         </div>
 
-        {exemplo && (
-          <div className="rounded-xl border border-border/60 bg-background p-3">
-            <p className="text-[11px] font-medium text-ink-muted">Prévia para {exemplo.nome}</p>
-            <p className="mt-1 break-words text-sm font-semibold text-ink">{aplicarCampos(assunto, exemplo) || "(sem assunto)"}</p>
-            <div className="mt-2 max-h-60 overflow-y-auto whitespace-pre-wrap break-words text-sm text-ink">{aplicarCampos(mensagem, exemplo)}</div>
+        <div className="overflow-hidden rounded-xl border border-border bg-background/50">
+          <div className="border-b border-border px-3 py-2"><p className="text-xs font-semibold text-ink">Prévia do e-mail</p><p className="text-[11px] text-ink-muted">{exemplo ? "Personalizada para "+exemplo.nome : "Selecione um destinatário para personalizar."}</p></div>
+          <div className="bg-surface px-4 pt-4 pb-2"><p className="mb-3 break-words border-b border-border pb-3 text-sm font-semibold text-ink">{(exemplo ? aplicarCampos(assunto,exemplo) : assunto) || "(sem assunto)"}</p>
+          {/* HTML produzido exclusivamente pelo renderizador com texto escapado, sem HTML livre. */}
+          <div className="max-h-80 overflow-y-auto break-words text-sm leading-relaxed text-ink [&_a]:pointer-events-none" dangerouslySetInnerHTML={{__html:mensagemHtml(mensagemFormatada(exemplo ? aplicarCampos(mensagem,exemplo) : mensagem))}} />
           </div>
-        )}
+        </div>
 
         {erro && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">{erro}</p>}
         {info && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{info}</p>}
@@ -361,7 +388,7 @@ export function Comunicados({ destinatarios, semEmail, condominios, historico, e
       </section>
 
       {/* histórico */}
-      <section className="min-w-0 rounded-2xl border border-border/70 bg-surface p-4 shadow-sm sm:p-5 xl:col-span-2" aria-labelledby="historico">
+      <section className="min-w-0 rounded-xl border border-border border-t-[3px] border-t-emerald-600 bg-surface p-4 shadow-sm sm:p-5 xl:col-span-2" aria-labelledby="historico">
         <h2 id="historico" className="text-sm font-semibold text-ink">Enviados</h2>
         {historico.length === 0 ? (
           <p className="mt-2 text-sm text-ink-muted">Nenhum comunicado enviado ainda.</p>

@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { carregarVisaoLocacao, VisaoLocacao } from "./visao-locacao";
 import { getUsuarioAtual } from "@/lib/usuario-atual";
 import { comPrazo } from "@/lib/com-prazo";
+import { obterAcompanhamentoLocacao } from "@/lib/inicio-v08";
 import { ListaContratosLocacao } from "@/components/lista-contratos-locacao";
 import { TIPO_CONTA_LABEL } from "@/lib/types";
 import { calcularUrgencia, URGENCIA_COR } from "@/lib/alertas";
@@ -51,6 +52,7 @@ export default async function LocacaoPage({
     { data: contasPendentesRaw },
     { data: contasPagasNoMesRaw },
     visao,
+    agenda,
     rescisoes,
   ] = await Promise.all([
     supabase
@@ -74,7 +76,8 @@ export default async function LocacaoPage({
       .gte("competencia", inicioMes)
       .lt("competencia", fimMes)
       .order("competencia", { ascending: false }),
-    (aba === "resumo" || aba === "agenda") && sessao.user && sessao.usuario?.tenant_id ? comPrazo(carregarVisaoLocacao(supabase, sessao.usuario.tenant_id, sessao.user.id, sessao.usuario.nivel_acesso, hojeTarefas), 8000, null) : null,
+    aba === "resumo" && sessao.user && sessao.usuario?.tenant_id ? comPrazo(carregarVisaoLocacao(supabase, sessao.usuario.tenant_id, sessao.user.id, sessao.usuario.nivel_acesso, hojeTarefas), 8000, null) : null,
+    aba === "agenda" && permissoes?.temLocacao && sessao.usuario?.tenant_id ? comPrazo(obterAcompanhamentoLocacao(supabase, sessao.usuario.tenant_id, hojeTarefas), 8000, null) : null,
     (aba === "resumo" || aba === "rescisao") && permissoes?.temLocacao && sessao.usuario?.tenant_id ? comPrazo(carregarRescisoesV08(supabase, sessao.usuario.tenant_id), 8000, null) : null,
   ]);
 
@@ -174,7 +177,7 @@ export default async function LocacaoPage({
       ) : aba === "rescisao" ? (
         <QuadroRescisoes rescisoes={rescisoes?.valor ?? null} contratos={listaContratos} />
       ) : aba === "agenda" ? (
-        <AgendaContratualV08 carteira={visao?.valor?.carteira ?? null} vencidos={vencidos} />
+        <AgendaContratualV08 carteira={agenda?.valor ?? null} />
       ) : aba === "entrada" || aba === "recursos" ? (
         <AcessosLocacaoV08 tipo={aba} permissoes={permissoes} />
       ) : aba === "inadimplencias" ? (

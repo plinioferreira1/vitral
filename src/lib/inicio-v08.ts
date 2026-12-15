@@ -10,36 +10,52 @@ export function somarDiasISO(data: string, dias: number) {
   return d.toISOString().slice(0, 10);
 }
 
-type Contrato = { id: string; numero: string; vigencia_inicio: string | null; vigencia_fim: string | null; imoveis: { endereco: string } | null; locador?: { nome: string } | null; locatario?: { nome: string } | null };
+type Contrato = { id: string; numero: string; vigencia_inicio: string | null; vigencia_fim: string | null; documento_origem_url?: string | null; imoveis: { endereco: string } | null; locador?: { nome: string } | null; locatario?: { nome: string } | null };
 export type RevisaoLocacao = { id: string; titulo: string; data: string; partes?: PartePanorama[] };
-export type AcompanhamentoLocacao = { reajustes: RevisaoLocacao[]; renovacoes: RevisaoLocacao[]; semInicio: number; semFim: number; error: boolean };
-export const LOCACAO_INDISPONIVEL: AcompanhamentoLocacao = { reajustes: [], renovacoes: [], semInicio: 0, semFim: 0, error: true };
+export type PendenciaVigencia = { id: string; titulo: string; partes: PartePanorama[]; inicio: string | null; fim: string | null; documento: string | null };
+export type AcompanhamentoLocacao = { reajustes: RevisaoLocacao[]; proximosReajustes: RevisaoLocacao[]; renovacoes: RevisaoLocacao[]; vencidos: RevisaoLocacao[]; semDatas: PendenciaVigencia[]; total: number; semInicio: number; semFim: number; error: boolean };
+export const LOCACAO_INDISPONIVEL: AcompanhamentoLocacao = { reajustes: [], proximosReajustes: [], renovacoes: [], vencidos: [], semDatas: [], total: 0, semInicio: 0, semFim: 0, error: true };
 
 /** Aniversário anual indicativo: sem presumir índice, valor ou se foi aplicado. */
 export function classificarContratos(contratos: Contrato[], hoje: string): AcompanhamentoLocacao {
   const ano = Number(hoje.slice(0, 4));
   const mes = hoje.slice(5, 7);
   const limite = somarDiasISO(hoje, 60);
-  const reajustes: RevisaoLocacao[] = [], renovacoes: RevisaoLocacao[] = [];
+  const reajustes: RevisaoLocacao[] = [], renovacoes: RevisaoLocacao[] = [], proximosReajustes: RevisaoLocacao[] = [], vencidos: RevisaoLocacao[] = [];
+  const semDatas: PendenciaVigencia[] = [];
   let semInicio = 0, semFim = 0;
   for (const c of contratos) {
     const titulo = c.imoveis?.endereco || c.numero;
     const partes = partesPanorama("locacao", { locador: c.locador?.nome, locatario: c.locatario?.nome });
+    if (!c.vigencia_inicio || !c.vigencia_fim) semDatas.push({ id:c.id, titulo, partes, inicio:c.vigencia_inicio, fim:c.vigencia_fim, documento:c.documento_origem_url?.startsWith("https://drive.google.com/") ? c.documento_origem_url : null });
     if (!c.vigencia_inicio) semInicio++;
     else if (c.vigencia_inicio.slice(5, 7) === mes && Number(c.vigencia_inicio.slice(0, 4)) < ano) {
       const ultimoDia = new Date(Date.UTC(ano, Number(mes), 0)).getUTCDate();
       const dia = Math.min(Number(c.vigencia_inicio.slice(8, 10)), ultimoDia);
       reajustes.push({ id: c.id, titulo, partes, data: ano + "-" + mes + "-" + String(dia).padStart(2, "0") });
     }
+    if (c.vigencia_inicio) {
+      const inicioAno = Number(c.vigencia_inicio.slice(0,4));
+      const inicioMes = Number(c.vigencia_inicio.slice(5,7));
+      const inicioDia = Number(c.vigencia_inicio.slice(8,10));
+      for (const y of [ano, ano+1]) {
+        if (y <= inicioAno) continue;
+        const ultimo = new Date(Date.UTC(y, inicioMes, 0)).getUTCDate();
+        const data = `${y}-${String(inicioMes).padStart(2,"0")}-${String(Math.min(inicioDia,ultimo)).padStart(2,"0")}`;
+        if (data >= hoje && data <= limite && data.slice(0,7) !== hoje.slice(0,7)) proximosReajustes.push({id:c.id,titulo,partes,data});
+      }
+    }
     if (!c.vigencia_fim) semFim++;
+    else if (c.vigencia_fim < hoje) vencidos.push({id:c.id,titulo,partes,data:c.vigencia_fim});
     else if (c.vigencia_fim >= hoje && c.vigencia_fim <= limite) renovacoes.push({ id: c.id, titulo, partes, data: c.vigencia_fim });
   }
-  return { reajustes: reajustes.sort((a,b) => a.data.localeCompare(b.data)), renovacoes: renovacoes.sort((a,b) => a.data.localeCompare(b.data)), semInicio, semFim, error: false };
+  const ordenar = (itens: RevisaoLocacao[]) => itens.sort((a,b) => a.data.localeCompare(b.data));
+  return { reajustes: ordenar(reajustes), proximosReajustes: ordenar(proximosReajustes), renovacoes: ordenar(renovacoes), vencidos: ordenar(vencidos), semDatas: semDatas.sort((a,b)=>a.titulo.localeCompare(b.titulo,"pt-BR")), total: contratos.length, semInicio, semFim, error: false };
 }
 
 export async function obterAcompanhamentoLocacao(supabase: SupabaseClient<Database>, tenantId: string, hoje: string) {
   const { data } = await lerTodasPaginas((inicio, fim) => supabase.from("contratos_locacao")
-    .select("id, numero, vigencia_inicio, vigencia_fim, imoveis ( endereco ), locador:clientes!contratos_locacao_locador_id_fkey ( nome ), locatario:clientes!contratos_locacao_locatario_id_fkey ( nome )")
+    .select("id, numero, vigencia_inicio, vigencia_fim, documento_origem_url, imoveis ( endereco ), locador:clientes!contratos_locacao_locador_id_fkey ( nome ), locatario:clientes!contratos_locacao_locatario_id_fkey ( nome )")
     .eq("tenant_id", tenantId).eq("ativo", true).order("id").range(inicio, fim));
   return classificarContratos(data, hoje);
 }
