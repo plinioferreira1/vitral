@@ -2,6 +2,8 @@ import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { notFound, redirect } from "next/navigation";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
+import { BotaoComConfirmacao } from "@/components/botao-com-confirmacao";
+import { CARD_CLASS, INPUT_CLASS, PRIMARY_BUTTON_CLASS } from "@/components/ui/styles";
 import { getPermissoesUsuario } from "@/lib/permissoes";
 import { createClient } from "@/lib/supabase/server";
 import { getUsuarioAtual } from "@/lib/usuario-atual";
@@ -21,7 +23,7 @@ const dataBR = (s:string) => s.slice(0,10).split("-").reverse().join("/");
 export default async function DetalheCaucao({params}:{params:Promise<{contratoId:string}>}) {
   const {contratoId} = await params;
   const {user, usuario} = await getUsuarioAtual();
-  if (!user || !usuario?.tenant_id) redirect("/login");
+  if (!user || !usuario?.tenant_id || !usuario.ativo) redirect("/login");
   const supabase = await createClient();
   const perms = await getPermissoesUsuario(supabase,user.id,usuario.nivel_acesso);
   if (!perms.temLocacao || perms.ehCorretor || perms.ehSocialMedia) redirect("/");
@@ -37,27 +39,27 @@ export default async function DetalheCaucao({params}:{params:Promise<{contratoId
 
   return (
     <div className="w-full min-w-0 space-y-4">
-      <Link href="/locacao/caucoes" className="text-sm font-medium text-brand hover:underline">← Todas as cauções</Link>
+      <Link href="/locacao/caucoes?aba=caucoes" className="text-sm font-medium text-brand hover:underline">← Todas as cauções</Link>
       <CabecalhoPagina destaque titulo={`Caução · ${contrato.numero}`}
         descricao="Livro de eventos declarados. Registro não comprova crédito bancário, não concilia OFX e não altera lançamentos financeiros." />
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-border bg-surface p-4">
+        <div className={CARD_CLASS + " border-t-[3px] border-t-brand p-4"}>
           <p className="text-xs text-ink-muted">Garantia prevista em contrato</p>
           <p className="mt-1 text-xl font-bold tabular-nums">{contrato.caucao_valor_centavos==null?"Não informada":moeda(contrato.caucao_valor_centavos)}</p>
         </div>
-        <div className="rounded-xl border border-border bg-surface p-4">
+        <div className={CARD_CLASS + " border-t-[3px] border-t-emerald-600 p-4"}>
           <p className="text-xs text-ink-muted">Entradas declaradas · não conciliadas</p>
-          <p className="mt-1 text-xl font-bold tabular-nums">{moeda(entrada)}</p>
+          <p className="mt-1 text-xl font-bold tabular-nums">{error ? "—" : moeda(entrada)}</p>
         </div>
-        <div className="rounded-xl border border-border bg-surface p-4">
+        <div className={CARD_CLASS + " border-t-[3px] border-t-rose-600 p-4"}>
           <p className="text-xs text-ink-muted">Saídas declaradas · não conciliadas</p>
-          <p className="mt-1 text-xl font-bold tabular-nums">{moeda(saida)}</p>
+          <p className="mt-1 text-xl font-bold tabular-nums">{error ? "—" : moeda(saida)}</p>
         </div>
       </div>
 
       <section className="rounded-xl border border-border bg-surface p-4 sm:p-5 space-y-3">
         <h2 className="font-semibold text-ink">Histórico de movimentações</h2>
-        <p className="text-xs text-ink-muted">Todos os registros são imutáveis e ficam pendentes de conciliação bancária. Saldo declarado (entradas − saídas): {moeda(entrada-saida)}. Este NÃO é o saldo comprovado.</p>
+        <p className="text-xs text-ink-muted">Todos os registros são imutáveis e ficam pendentes de conciliação bancária. Saldo declarado (entradas − saídas): {error ? "indisponível" : moeda(entrada-saida)}. Este NÃO é o saldo comprovado.</p>
         {error ? <p className="text-sm text-rose-700">Não foi possível consultar o histórico.</p> : lista.length===0 ?
           <p className="text-sm text-ink-muted">Nenhum depósito ou movimentação foi registrado. O valor contratual não foi convertido em recebimento.</p> :
           <div className="overflow-x-auto"><table className="w-full min-w-[650px] text-sm">
@@ -79,28 +81,28 @@ export default async function DetalheCaucao({params}:{params:Promise<{contratoId
           <input type="hidden" name="contrato_id" value={contrato.id}/>
           <input type="hidden" name="registro_id" value={randomUUID()}/>
           <label className="text-xs font-medium text-ink-muted">Tipo
-            <select required name="tipo" defaultValue="deposito" className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-ink">
+            <select required name="tipo" defaultValue="deposito" className={INPUT_CLASS + " mt-1"}>
               {Object.entries(tipos).map(([v,l])=><option value={v} key={v}>{l}</option>)}
             </select>
           </label>
           <label className="text-xs font-medium text-ink-muted">Data do movimento
-            <input required type="date" name="data_movimento" defaultValue={hojeISO()} className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-ink"/>
+            <input required type="date" name="data_movimento" defaultValue={hojeISO()} className={INPUT_CLASS + " mt-1"}/>
           </label>
           <label className="text-xs font-medium text-ink-muted">Valor (R$)
-            <input required type="text" inputMode="decimal" name="valor" placeholder="Ex.: 3.000,00" className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-ink"/>
+            <input required type="text" inputMode="decimal" name="valor" placeholder="Ex.: 3.000,00" className={INPUT_CLASS + " mt-1"}/>
           </label>
           <label className="text-xs font-medium text-ink-muted">Conta bancária / referência (opcional)
-            <input type="text" name="conta_referencia" maxLength={200} placeholder="Ex.: Inter · cauções" className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-ink"/>
+            <input type="text" name="conta_referencia" maxLength={200} placeholder="Ex.: Inter · cauções" className={INPUT_CLASS + " mt-1"}/>
           </label>
           <label className="text-xs font-medium text-ink-muted">URL HTTPS do comprovante (opcional)
-            <input type="url" name="comprovante_url" placeholder="https://..." className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-ink"/>
+            <input type="url" name="comprovante_url" placeholder="https://..." className={INPUT_CLASS + " mt-1"}/>
           </label>
           <label className="sm:col-span-2 text-xs font-medium text-ink-muted">Descrição / referência documental
-            <textarea required name="descricao" minLength={5} maxLength={1000} rows={3} placeholder="Informe origem, referência do extrato ou documento e contexto do movimento" className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-ink"/>
+            <textarea required name="descricao" minLength={5} maxLength={1000} rows={3} placeholder="Informe origem, referência do extrato ou documento e contexto do movimento" className={INPUT_CLASS + " mt-1"}/>
           </label>
           <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-ink-muted">Após salvar, o registro é permanente. Eventual correção exigirá lançamento de ajuste em etapa futura.</p>
-            <button type="submit" className="rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90">Registrar pendente de conferência</button>
+            <BotaoComConfirmacao mensagem="Confirma registrar este movimento documental? O registro é permanente, não é um saldo conciliado e não cria lançamento bancário." className={PRIMARY_BUTTON_CLASS} textoEnviando="Registrando…">Registrar pendente de conferência</BotaoComConfirmacao>
           </div>
         </form>
       </section>

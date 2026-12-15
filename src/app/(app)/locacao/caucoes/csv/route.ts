@@ -10,7 +10,9 @@ export async function GET() {
   const supabase = await createClient();
   const perms = await getPermissoesUsuario(supabase, user.id, usuario.nivel_acesso);
   if (!perms.temLocacao || perms.ehCorretor || perms.ehSocialMedia) return new Response("Sem permissão.", { status: 403 });
-  const csv = csvCaucoes(await carregarCaucoes(supabase, usuario.tenant_id));
+  const dados = await carregarCaucoes(supabase, usuario.tenant_id);
+  if (dados.indisponivel) return new Response("Não foi possível consultar as cauções. Tente novamente.", { status: 503 });
+  const csv = csvCaucoes(dados);
   const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
   return new Response(csv, {
     headers: {

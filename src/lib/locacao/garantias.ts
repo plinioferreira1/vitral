@@ -58,3 +58,13 @@ export function resumoCaucoes<T extends ContratoCaucao>(contratos: T[]) {
     encerrados: comCaucao.filter((c) => !c.ativo),
   };
 }
+
+/** Carteira ativa: separa garantia explicitamente inexistente de cadastro incompleto. */
+export function resumirGarantias<T extends ContratoCaucao>(contratos: T[]) {
+  const ativos = contratos.filter(c => c.ativo);
+  const grupos = GARANTIAS_LOCACAO.map(garantia => ({
+    garantia, contratos: ativos.filter(c => garantiaDaLista(c.garantia_locaticia) === garantia),
+  }));
+  const semCadastro = ativos.filter(c => garantiaDaLista(c.garantia_locaticia) === null);
+  return { ativos, grupos, semCadastro, semGarantia: grupos.find(g => g.garantia === "Sem garantia")?.contratos ?? [] };
+}

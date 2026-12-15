@@ -255,7 +255,7 @@ footer{color:var(--muted);font-size:.92rem;border-top:1px solid var(--line);padd
     <li><span class="pin">3</span><span>Ou envie para uma administradora só. Depois do primeiro envio o botão vira <b>Reenviar solicitação</b>.</span></li>
     <li><span class="pin">4</span><span>Confira destinatário, assunto e a lista de unidades antes de enviar.</span></li>
   </ol>
-  <p>Depois do envio, as unidades passam de <span class="selo amber">◷ Pendente</span> para <span class="selo sky">✉ Aguardando</span>. Na fila, o botão <b>Pedir posição</b> faz o mesmo para um imóvel só.</p>
+  <p>Depois do envio, as unidades passam de <span class="selo amber">◷ Pendente</span> para <span class="selo sky">✉ Aguardando</span>. Na fila, abra <b>Mais ações → Pedir posição</b> para solicitar a posição de um imóvel, com confirmação.</p>
 </section>
 
 <section id="p4">
@@ -313,7 +313,7 @@ footer{color:var(--muted);font-size:.92rem;border-top:1px solid var(--line);padd
   <div class="scr">
     <div class="scr-bar"><span>Fila do mês</span><span>Dados fictícios</span></div>
     <div class="scr-body">
-      <div class="m-row"><span class="m-chip on">Todos</span><span class="m-chip">A conferir</span><span class="m-chip">Aguardando</span><span class="m-chip">Com débito</span><span class="m-chip">Concluídos</span></div>
+      <div class="m-row"><span class="m-input">Buscar imóvel, inquilino ou administradora</span><span class="m-input">Todas as situações ▾</span><span class="m-btn">Aplicar</span></div>
       <div class="m-card">
         <div class="m-item">
           <div><div class="m-b">SQS 000 Bloco B, Apto 304</div><div class="m-muted">Marina Exemplo · Gestão Alfa Condomínios</div></div>
@@ -323,19 +323,19 @@ footer{color:var(--muted);font-size:.92rem;border-top:1px solid var(--line);padd
         <div class="m-item">
           <div><div class="m-b">Rua 00 Norte, Lote 5, Apto 1102</div><div class="m-muted">Carlos Modelo · Portal Gama Síndicos</div></div>
           <span class="selo amber">◷ Pendente</span><span class="selo amber">◷ Pendente</span>
-          <div><div style="color:var(--m-amber);font-size:12px;margin-bottom:6px">Conferir condomínio · conferir IPTU/TLP</div><div class="m-row"><span class="m-btn ok">✓ Tudo certo</span><span class="pin">1</span><span class="m-btn link">Registrar débito ⚠</span><span class="pin">2</span></div></div>
+          <div><div style="color:var(--m-amber);font-size:12px;margin-bottom:6px">Conferir condomínio · conferir IPTU/TLP</div><div class="m-row"><span class="m-btn">Mais ações ▾</span><span class="m-btn ok">Registrar sem débitos</span><span class="pin">1</span><span class="m-btn link">Abrir conferência ›</span><span class="pin">2</span></div></div>
         </div>
         <div class="m-item">
           <div><div class="m-b">Av. das Araucárias 000, Apto 601</div><div class="m-muted">Paula Fictícia · Beta Administradora</div></div>
           <span class="selo sky">✉ Aguardando</span><span class="selo green">✓ Sem débito</span>
-          <div><div style="color:var(--m-amber);font-size:12px;margin-bottom:6px">Aguardando administradora</div><div class="m-row"><span class="m-btn ok">✓ Tudo certo</span><span class="m-btn link">Registrar débito ⚠</span></div></div>
+          <div><div style="color:var(--m-amber);font-size:12px;margin-bottom:6px">Aguardando administradora</div><div class="m-row"><span class="m-btn">Mais ações ▾</span><span class="m-btn ok">Registrar sem débitos</span><span class="m-btn link">Abrir conferência ›</span></div></div>
         </div>
       </div>
     </div>
   </div>
   <ol class="legend">
-    <li><span class="pin">1</span><span><b>Tudo certo</b> marca de uma vez condomínio <u>e</u> IPTU/TLP como sem débito. Use só depois de conferir os dois.</span></li>
-    <li><span class="pin">2</span><span><b>Registrar débito</b> abre o detalhe do imóvel para lançar o valor em aberto.</span></li>
+    <li><span class="pin">1</span><span><b>Mais ações → Registrar sem débitos</b> registra de uma vez os encargos aplicáveis de condomínio <u>e</u> IPTU/TLP como sem débito, após confirmação. Use só depois de conferir os dois.</span></li>
+    <li><span class="pin">2</span><span><b>Abrir conferência</b> abre o detalhe do imóvel para lançar o valor em aberto.</span></li>
   </ol>
   <p>Conferiu só um dos dois? Abra o imóvel e registre cada bloco separadamente. A fila é ordenada sozinha: débitos primeiro, depois pendentes, aguardando e concluídos.</p>
 
@@ -401,7 +401,7 @@ footer{color:var(--muted);font-size:.92rem;border-top:1px solid var(--line);padd
     <div>
       <h3>Atalhos que economizam tempo</h3>
       <ul class="plain">
-        <li><b>Ações em lote</b>: marque vários imóveis na fila, abra “Ações em lote”, escolha a ação (Condomínio sem débito, IPTU/TLP sem débito, Tudo sem débito, Pedir posição ou Alterar administradora) e clique em Aplicar.</li>
+        <li><b>Ações em lote</b>: marque vários imóveis na fila, abra “Ações em lote”, escolha a ação (Condomínio sem débito, IPTU/TLP sem débito, Tudo sem débito, Pedir posição ou Alterar administradora) e clique em Aplicar; confirme os imóveis marcados e a operação.</li>
         <li><b>Marcar todas sem débito</b>, na aba Solicitações, quando a administradora responde que está tudo em dia.</li>
         <li><b>Busca</b> por imóvel, inquilino ou administradora, e <b>Mais filtros</b> por tipo, administradora e método.</li>
       </ul>
