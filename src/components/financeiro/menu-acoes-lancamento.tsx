@@ -126,7 +126,7 @@ export function MenuAcoesLancamento({
         ref={botaoRef}
         type="button"
         onClick={abrirMenu}
-        className="inline-flex min-h-11 items-center justify-center gap-1 rounded-md border border-border px-3 py-2 text-xs font-medium text-ink hover:bg-background focus-visible:outline-2 focus-visible:outline-brand"
+        className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap justify-center gap-1 rounded-md border border-border px-3 py-2 text-xs font-medium text-ink hover:bg-background focus-visible:outline-2 focus-visible:outline-brand"
         aria-expanded={aberto}
         aria-haspopup="dialog"
         aria-label={`Ações para ${descricao}`}

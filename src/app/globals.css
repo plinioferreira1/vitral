@@ -130,6 +130,11 @@ body {
   background: #faf8f8;
 }
 
+/* a coluna de ações fica presa à direita com fundo próprio: acompanha o destaque da linha */
+.financeiro-ui tbody tr:hover > td.sticky {
+  background: #faf8f8;
+}
+
 .financeiro-ui tbody td {
   border-bottom: 1px solid #eef0f3;
 }

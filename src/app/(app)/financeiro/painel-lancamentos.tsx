@@ -23,11 +23,11 @@ import { CartaoKpi } from "@/components/cartao-kpi";
 import { apagarLancamentos, prepararBaixaEmLote } from "./lancamentos-actions";
 import { lerTodasPaginas, resumoLista } from "@/lib/financeiro/resumo-lista";
 import { hojeISO } from "@/lib/data-br";
-import { somarDias } from "@/lib/recorrencia";
+import { estadoExibicao, normalizarReferencia, selecionarLancamentos } from "@/lib/financeiro/selecao-lancamentos";
 import { SelectAutoSubmit } from "@/components/select-auto-submit";
 import { PRIMARY_BUTTON_CLASS } from "@/components/ui/styles";
 import { BuscaOpcaoFinanceira } from "@/components/financeiro/busca-opcao";
-import { TabelaLancamentos, type LancamentoLinha, type EstadoExibicao, type CampoOrdenacao } from "@/components/financeiro/tabela-lancamentos";
+import { TabelaLancamentos, type LancamentoLinha, type CampoOrdenacao } from "@/components/financeiro/tabela-lancamentos";
 import { BotaoEnviar } from "@/components/botao-enviar";
 import { BotaoComConfirmacao } from "@/components/botao-com-confirmacao";
 import { ResumoSelecionadosLancamentos } from "@/components/financeiro/resumo-selecionados-lancamentos";
@@ -35,15 +35,6 @@ import { ResumoSelecionadosLancamentos } from "@/components/financeiro/resumo-se
 const campoClasse =
   INPUT_CLASS;
 
-function estadoExibicao(l: LancamentoLinha, hoje: string): EstadoExibicao {
-  if (l.status === "cancelado") return "cancelado";
-  if (l.status === "pago") return "pago";
-  const aberto = l.status === "pendente" || l.status === "pago_parcial";
-  if (aberto && l.vencimento < hoje) return "vencido";
-  if (aberto && l.recorrencia_id) return "recorrente";
-  if (l.status === "pago_parcial") return "pago_parcial";
-  return "pendente";
-}
 
 function brl(v: number): string {
   return Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -78,9 +69,6 @@ const REFERENCIAS: { value: ReferenciaFiltro; label: string }[] = [
   { value: "todos", label: "Todos os vencimentos" },
 ];
 
-function normalizarReferencia(valor?: string): ReferenciaFiltro {
-  return valor === "dia" || valor === "7dias" || valor === "mes" || valor === "todos" ? valor : "hoje";
-}
 
 function construirUrl(base: string, params: Filtros): string {
   const sp = new URLSearchParams();
@@ -131,7 +119,6 @@ export async function PainelLancamentos({ tipo, searchParams }: { tipo: "receita
   const inicioMesAnterior = `${anoAnterior}-${String(mesAnterior).padStart(2, "0")}-01`;
   const fimMesAnterior = new Date(Date.UTC(anoAnterior, mesAnterior, 0)).toISOString().slice(0, 10);
   const referencia = normalizarReferencia(f.referencia ?? (f.status === "vencido" ? "todos" : undefined));
-  const fim7Dias = somarDias(hoje, 7);
   const diaSelecionado = f.data && /^20\d{2}-(0[1-9]|1[0-2])-([0-2]\d|3[01])$/.test(f.data) ? f.data : hoje;
 
   // Consultas independentes em uma rodada, preservando a otimização da branch principal.
@@ -186,88 +173,11 @@ export async function PainelLancamentos({ tipo, searchParams }: { tipo: "receita
   const baixasMesAnterior = (baixasRaw ?? [])
     .filter((b) => b.data >= inicioMesAnterior && b.data <= fimMesAnterior && todos.some((l) => l.id === b.lancamento_id))
     .reduce((s, b) => s + Number(b.valor), 0);
-  // Filtros (via querystring, navegação simples sem JS).
-  const todosNaReferencia = todos.filter((l) => {
-    if (referencia === "todos") return true;
-    if (referencia === "hoje") return l.vencimento === hoje;
-    if (referencia === "dia") return l.vencimento === diaSelecionado;
-    if (referencia === "7dias") return l.vencimento > hoje && l.vencimento <= fim7Dias;
-    return l.vencimento >= inicioMes && l.vencimento <= fim;
-  });
-
-  const todosNosFiltros = todos.filter((l) => {
-    if (f.categoria && l.categoria_id !== f.categoria) return false;
-    if (f.pessoa && l.pessoa_id !== f.pessoa) return false;
-    if (f.conta_bancaria && l.conta_bancaria_id !== f.conta_bancaria) return false;
-    if (f.unidade && l.unidade_id !== f.unidade) return false;
-    if (f.competencia && (l.competencia ?? l.vencimento).slice(0, 7) !== f.competencia) return false;
-    if (f.q) {
-      const termo = f.q.toLowerCase();
-      const combinado = `${l.descricao} ${l.financeiro_pessoas?.nome ?? ""} ${l.financeiro_categorias?.nome ?? ""}`.toLowerCase();
-      if (!combinado.includes(termo)) return false;
-    }
-    return true;
-  });
-
-  const naReferencia = new Set(todosNaReferencia.map((l) => l.id));
-  const baseReferencia = todosNosFiltros.filter((l) => naReferencia.has(l.id));
-  let lancamentos = baseReferencia.filter((l) => {
-    if (f.status === "sem_categoria") {
-      if (l.categoria_id !== null || (l.status !== "pago" && l.status !== "pago_parcial")) return false;
-    } else if (f.status === "em_aberto") {
-      if (l.status !== "pendente" && l.status !== "pago_parcial") return false;
-    } else if (f.status === "recorrente") {
-      if (!l.recorrencia_id || (l.status !== "pendente" && l.status !== "pago_parcial")) return false;
-    } else if (f.status && (f.status === "vencido" ? estadoExibicao(l, hoje) !== "vencido" : l.status !== f.status)) {
-      return false;
-    } else if (!f.status && l.status === "cancelado") {
-      return false;
-    }
-    return true;
-  });
-
+  // Filtros (via querystring, navegação simples sem JS) — mesma seleção do PDF exportado.
+  const selecao = selecionarLancamentos(todos, f, hoje);
+  const { todosNosFiltros, baseReferencia, ordenar, direcao } = selecao;
+  const lancamentos = selecao.lancamentos;
   const resumo = resumoLista(lancamentos, baixasRaw);
-
-  // Ordenação.
-  const ordenar = ((["descricao", "pessoa", "categoria", "vencimento", "valor", "status"] as string[]).includes(
-    f.ordenar ?? ""
-  )
-    ? f.ordenar
-    : "vencimento") as CampoOrdenacao;
-  const direcao = f.direcao === "desc" ? "desc" : "asc";
-  const sinal = direcao === "asc" ? 1 : -1;
-  lancamentos = [...lancamentos].sort((a, b) => {
-    let va: string | number;
-    let vb: string | number;
-    switch (ordenar) {
-      case "descricao":
-        va = a.descricao.toLowerCase();
-        vb = b.descricao.toLowerCase();
-        break;
-      case "pessoa":
-        va = (a.financeiro_pessoas?.nome ?? "").toLowerCase();
-        vb = (b.financeiro_pessoas?.nome ?? "").toLowerCase();
-        break;
-      case "categoria":
-        va = (a.financeiro_categorias?.nome ?? "").toLowerCase();
-        vb = (b.financeiro_categorias?.nome ?? "").toLowerCase();
-        break;
-      case "valor":
-        va = Number(a.valor);
-        vb = Number(b.valor);
-        break;
-      case "status":
-        va = estadoExibicao(a, hoje);
-        vb = estadoExibicao(b, hoje);
-        break;
-      default:
-        va = a.vencimento;
-        vb = b.vencimento;
-    }
-    if (va < vb) return -1 * sinal;
-    if (va > vb) return 1 * sinal;
-    return 0;
-  });
 
   // Paginação.
   const porPagina = Math.max(1, Number(f.por_pagina) || 10);
