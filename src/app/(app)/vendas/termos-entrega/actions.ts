@@ -310,7 +310,7 @@ export async function gerarDocumento(formData: FormData) {
     tenant_id: ctx.tenantId,
     termo_id: id,
     versao: atual.termo.versao,
-    retrato: retrato as unknown as Json,
+    retrato: retrato as unknown as NonNullable<Json>,
     hash,
     gerado_por: ctx.autor.id,
     gerado_por_nome: ctx.autor.nome,

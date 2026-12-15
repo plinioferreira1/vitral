@@ -93,7 +93,7 @@ async function registrar(ctx: Contexto, tipo: string, descricao: string, dados: 
     tenant_id: ctx.sessao.tenantId,
     tipo,
     descricao,
-    dados: dados as Json,
+    dados: dados as NonNullable<Json>,
     autor_id: ctx.sessao.userId,
     autor_nome: ctx.sessao.usuario.nome,
   });
@@ -237,7 +237,7 @@ export async function criarAvaliacao(formData: FormData) {
       cidade: textoOuNull(formData, "cidade", 120) ?? "Brasília",
       data_base: hojeISO(),
       area_m2: area,
-      dados: dados as Json,
+      dados: dados as NonNullable<Json>,
       criado_por: sessao.userId,
     };
     const { data, error } = await supabase.from("avaliacoes").insert(nova).select("id").single();
@@ -432,7 +432,7 @@ export async function salvarEtapa(formData: FormData) {
     await avisar("sucesso", "Nada mudou nesta etapa.");
     return;
   }
-  patch.dados = dados as Json;
+  patch.dados = dados as NonNullable<Json>;
   const ok = await aposEdicao(
     ctx,
     { tipo: "edicao", descricao: `Etapa "${etapa}" editada.`, dados: { etapa, campos: alterados } },
@@ -557,7 +557,7 @@ export async function salvarPrecificacao(formData: FormData) {
     await avisar("sucesso", "Nada mudou na precificação.");
     return;
   }
-  patch.dados = dados as Json;
+  patch.dados = dados as NonNullable<Json>;
   const [primeiro, ...resto] = eventos;
   const ok = await aposEdicao(ctx, primeiro, patch);
   if (!ok) return;
@@ -853,7 +853,7 @@ export async function adicionarAjuste(formData: FormData) {
     em: hojeISO(),
   };
   const ajustes = [...comparavel.ajustes, ajuste];
-  if (!(await checar(ctx.supabase.from("avaliacao_comparaveis").update({ ajustes: ajustes as unknown as Json }).eq("id", comparavel.id), "lançar o ajuste"))) return;
+  if (!(await checar(ctx.supabase.from("avaliacao_comparaveis").update({ ajustes: ajustes as unknown as NonNullable<Json> }).eq("id", comparavel.id), "lançar o ajuste"))) return;
   await aposEdicao(ctx, {
     tipo: "ajuste_adicionado",
     descricao: `Ajuste "${fator}" de ${percentual > 0 ? "+" : ""}${percentual}% em "${comparavel.identificacao}".`,
@@ -870,7 +870,7 @@ export async function removerAjuste(formData: FormData) {
   if (!comparavel || !Number.isInteger(indice) || !comparavel.ajustes[indice]) return;
   const removido = comparavel.ajustes[indice];
   const ajustes = comparavel.ajustes.filter((_, i) => i !== indice);
-  if (!(await checar(ctx.supabase.from("avaliacao_comparaveis").update({ ajustes: ajustes as unknown as Json }).eq("id", comparavel.id), "remover o ajuste"))) return;
+  if (!(await checar(ctx.supabase.from("avaliacao_comparaveis").update({ ajustes: ajustes as unknown as NonNullable<Json> }).eq("id", comparavel.id), "remover o ajuste"))) return;
   await aposEdicao(ctx, {
     tipo: "ajuste_removido",
     descricao: `Ajuste "${removido.fator}" (${removido.percentual}%) removido de "${comparavel.identificacao}".`,
@@ -1149,7 +1149,7 @@ export async function emitirVersao(formData: FormData) {
     numero,
     modalidade: a.modalidade,
     finalidade: a.finalidade,
-    snapshot: { conteudo: ctx.conteudo, aprovacao, elaborado_por: criador?.nome ?? null, emitido_em: emitidoEm } as unknown as Json,
+    snapshot: { conteudo: ctx.conteudo, aprovacao, elaborado_por: criador?.nome ?? null, emitido_em: emitidoEm } as unknown as NonNullable<Json>,
     hash_conteudo: hash,
     pdf_caminho: caminho,
     valor_calculado: ctx.conteudo.precificacao.valor_calculado,
@@ -1225,7 +1225,7 @@ export async function duplicarAvaliacao(formData: FormData) {
       cidade: ctx.avaliacao.cidade,
       data_base: hojeISO(),
       area_m2: ctx.avaliacao.area_m2,
-      dados: { ...dados, vistoria_status: "nao_realizada", vistoria_data: undefined, vistoria_checklist: undefined } as Json,
+      dados: { ...dados, vistoria_status: "nao_realizada", vistoria_data: undefined, vistoria_checklist: undefined } as NonNullable<Json>,
       margem_negociacao_pct: ctx.avaliacao.margem_negociacao_pct,
       criado_por: ctx.sessao.userId,
     })
@@ -1301,8 +1301,8 @@ export async function salvarConfigAvaliacao(formData: FormData) {
       responsavel_curriculo: textoOuNull(formData, "responsavel_curriculo", 1500),
       contato_telefone: textoOuNull(formData, "contato_telefone", 40),
       contato_email: textoOuNull(formData, "contato_email", 160),
-      limiares: limiares as Json,
-      fontes_externas: fontes as unknown as Json,
+      limiares: limiares as NonNullable<Json>,
+      fontes_externas: fontes as unknown as NonNullable<Json>,
       atualizado_por: sessao.userId,
       atualizado_em: new Date().toISOString(),
     }),
@@ -1369,7 +1369,7 @@ export async function salvarLaudoComercial(formData: FormData) {
     const ok = await aposEdicao(ctx, {
       tipo: "laudo_editado", descricao: "Valor sugerido e textos do laudo comercial atualizados.",
       dados: { anterior: ctx.avaliacao.valor_sugerido, novo: valor },
-    }, { valor_sugerido: valor, dados: dados as Json });
+    }, { valor_sugerido: valor, dados: dados as NonNullable<Json> });
     if (!ok) return;
   }
   if (formData.get("acao") === "emitir") await emitirLaudoComercial(formData);
@@ -1421,6 +1421,6 @@ export async function salvarMetodoComercial(formData: FormData) {
   const ok = await aposEdicao(ctx, {
     tipo: "metodo_atualizado", descricao: "Método e premissas da avaliação comercial atualizados.",
     dados: { metodo: metodologia?.metodo ?? "manual", valor_referencia: resultado.valor, aplicado: aplicar },
-  }, { dados: dados as Json, ...(aplicar ? { valor_sugerido: resultado.valor } : {}) });
+  }, { dados: dados as NonNullable<Json>, ...(aplicar ? { valor_sugerido: resultado.valor } : {}) });
   if (ok) await avisar("sucesso", aplicar ? "Método salvo e valor calculado aplicado ao laudo." : "Método salvo. O valor final do laudo foi preservado.");
 }

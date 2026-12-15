@@ -106,7 +106,7 @@ export default async function ComissoesFinanciamentoPage({searchParams}:{searchP
           </div>
         </summary>
         <div className="space-y-4 border-t border-border p-4 sm:p-5">
-          <FormularioRateio processoId={p.id} inicial={{...c,modalidade_caixa:modalidadeFinanciamento(c.modalidade_caixa)??modalidadeFinanciamento(p.modalidade_financiamento)}} corretores={corretores??[]} bancoNome={banco} valorFinanciado={p.valor_financiado === null ? null : Number(p.valor_financiado)} />
+          <FormularioRateio processoId={p.id} inicial={{...c,modo_calculo:c.modo_calculo === "manual" ? "manual" : "automatico",modalidade_caixa:modalidadeFinanciamento(c.modalidade_caixa)??modalidadeFinanciamento(p.modalidade_financiamento)}} corretores={corretores??[]} bancoNome={banco} valorFinanciado={p.valor_financiado === null ? null : Number(p.valor_financiado)} />
           {c.comissao_banco!==null&&<form action={salvarPagamentosFinanciamento} className="space-y-3 rounded-xl border border-border bg-background p-4">
             <input type="hidden" name="processo_id" value={p.id}/>
             <h3 className="text-sm font-bold text-ink">2. Conciliação do banco e repasses</h3>

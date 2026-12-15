@@ -126,6 +126,7 @@ export function hrefAtivoMenu(itens: ItemMenu[], pathname: string, query: URLSea
   const parametros = new URLSearchParams(query);
   // Rotas internas permanecem acessíveis, mas destacam o grupo enxuto correspondente.
   const aliases: Array<[RegExp, string]> = [
+    [/^\/locacao\/ficha-proprietario(?:\/|$)/, "/locacao/ficha-cadastral"],
     [/^\/locacao\/novo(?:\/|$)/, "/locacao?aba=entrada"],
     [/^\/locacao\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?:\/|$)/i, "/locacao?aba=contratos"],
     [/^\/financeiro\/(?:contas-a-pagar|contas-a-receber)(?:\/|$)/, "/financeiro/lancamentos"],

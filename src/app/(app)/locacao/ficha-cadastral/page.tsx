@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { BotaoCopiarLink } from "@/components/botao-copiar-link";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
 import { createClient } from "@/lib/supabase/server";
@@ -20,6 +21,7 @@ export default async function FichasCadastraisLocacaoPage() {
   const podeExcluir = !!usuario?.ativo && GESTORES.includes(usuario.nivel_acesso);
   return <div className="mx-auto w-full min-w-0 space-y-4">
     <CabecalhoPagina destaque titulo="Fichas cadastrais" descricao="Acompanhe o preenchimento, confira os dados e baixe o PDF assinado das fichas recebidas." />
+    {podeExcluir && <nav aria-label="Tipo de ficha" className="flex flex-wrap gap-2 border-b border-border"><Link href="/locacao/ficha-cadastral" aria-current="page" className="rounded-t-lg border-b-2 border-brand bg-brand-soft px-4 py-3 text-sm font-semibold text-brand">Interessados</Link><Link href="/locacao/ficha-proprietario" className="rounded-t-lg px-4 py-3 text-sm font-semibold text-ink-muted hover:text-brand">Proprietários</Link></nav>}
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-4">
       <div><p className="font-semibold text-ink">Link público para todos os interessados</p><p className="mt-1 break-all text-sm"><a href={urlPublica} target="_blank" rel="noopener noreferrer" className="font-medium text-brand hover:underline">{urlPublica}</a></p><p className="mt-1 text-xs text-ink-muted">Locatário e fiadores acessam o mesmo link. Cada pessoa gera sua própria ficha.</p></div>
       <BotaoCopiarLink texto={urlPublica} rotulo="Copiar link público"/>
