@@ -82,7 +82,7 @@ export default async function AnunciosLocacaoPage({searchParams}:{searchParams:P
   const pendentes=recorte.filter(s=>!s.feedback_enviado_em).length;
   return <div className="w-full min-w-0 space-y-4">
     <Link href="/locacao?aba=resumo" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand">← Locação</Link>
-    <CabecalhoPagina destaque titulo="Anúncios de locação" descricao="Acompanhe a divulgação dos imóveis e prepare o feedback semanal aos proprietários."/>
+    <CabecalhoPagina destaque titulo="Anúncios de locação" descricao="Acompanhe a divulgação dos imóveis e prepare o feedback semanal aos proprietários." acao={<Link href="/locacao/operacao?aba=portal" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand">Métricas por portal →</Link>}/>
     <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
       {[
         {titulo:"Anúncios ativos",valor:anuncios===null?"—":ativos.length,Icone:House,cor:"border-t-sky-600 text-sky-700"},

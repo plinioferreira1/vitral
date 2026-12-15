@@ -260,6 +260,8 @@ export default async function ContratoLocacaoPage({
                   <LinhaAcompanhamento href="#contas-contrato" titulo={`Encargos de ${ano}`} detalhe={erroContas ? "Não foi possível carregar as contas." : contasComDados.length === 0 ? "Nenhuma conta cadastrada neste ano." : `${pagas} pagas · ${pendentes} pendentes sem atraso`} status={erroContas ? "Indisponível" : vencidas > 0 ? `${vencidas} vencida(s)` : undefined} perigo={vencidas > 0}/>
                   {vigenciaExpirada && <LinhaAcompanhamento href="#dados-contrato" titulo="Conferir vigência" detalhe={`Data final cadastrada: ${dataContratoBR(c.vigencia_fim)}`} status="Data vencida" perigo />}
                   {(rescisaoAtiva || erroRescisao) && <LinhaAcompanhamento href="#rescisao-contrato" titulo="Rescisão" detalhe={erroRescisao ? "Não foi possível conferir o processo." : etapaAtual?.nome ?? "Conferir etapas"} status={erroRescisao ? "Indisponível" : `${etapasConcluidas}/${rescisaoEtapas.length} etapas`} />}
+                  <LinhaAcompanhamento href={"/locacao/operacao?aba=manutencao&contrato="+id} titulo="Manutenções" detalhe="Solicitações, orçamentos e execução" />
+                  <LinhaAcompanhamento href={"/locacao/operacao?aba=ocorrencia&contrato="+id} titulo="Ocorrências" detalhe="Histórico e acompanhamento operacional" />
                   <LinhaAcompanhamento href="#documentos-contrato" titulo={veEmails === true ? "Documentos e e-mails" : "Documentos"} detalhe="Consultar arquivos e registros do contrato" />
                 </div>
               </section>
