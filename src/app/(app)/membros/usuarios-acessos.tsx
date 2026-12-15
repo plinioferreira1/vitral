@@ -41,6 +41,7 @@ import {
 } from "./actions";
 import { vincularUsuarioColaborador } from "../dp/actions";
 import { FormularioAcesso } from "./formularios";
+import { compararPorAcesso, DIAS_SEM_ACESSO_ALERTA, ultimoAcesso } from "@/lib/membros/ultimo-acesso";
 
 type CadastroCorretor = { id: string; nome: string; usuario_id: string | null };
 type Membro = {
@@ -51,6 +52,7 @@ type Membro = {
   nivel_acesso: NivelAcesso;
   ativo: boolean;
   categorias: CategoriaProcesso[];
+  ultimo_acesso: string | null;
 };
 type Colaborador = {
   id: string;
@@ -137,6 +139,19 @@ function Identidade({ m }: { m: Membro }) {
   );
 }
 
+function UltimoAcessoTexto({ iso, agora, disponivel, prefixo = false }: { iso: string | null; agora: string; disponivel: boolean; prefixo?: boolean }) {
+  if (!disponivel) return <span className="text-xs text-ink-muted">{prefixo ? "Último acesso indisponível" : "—"}</span>;
+  const u = ultimoAcesso(iso, agora);
+  return (
+    <span
+      title={u.completo}
+      className={`text-xs ${u.alerta ? "font-medium text-amber-700" : "text-ink-muted"}`}
+    >
+      {prefixo ? `Último acesso: ${u.rotulo}` : u.rotulo}
+    </span>
+  );
+}
+
 function Status({ ativo }: { ativo: boolean }) {
   return (
     <span
@@ -158,7 +173,9 @@ export function UsuariosAcessos({
   convites,
   meuId,
   agora,
+  acessosDisponiveis,
 }: {
+  acessosDisponiveis: boolean;
   membros: Membro[];
   colaboradores: Colaborador[];
   corretores: CadastroCorretor[];
@@ -171,6 +188,7 @@ export function UsuariosAcessos({
   const [nivel, setNivel] = useState("");
   const [area, setArea] = useState("");
   const [vinculo, setVinculo] = useState("");
+  const [ordemAcesso, setOrdemAcesso] = useState(false);
   const [selecionado, setSelecionado] = useState<string | null>(null);
   const [painel, setPainel] = useState<Painel>("acesso");
   const conviteRef = useRef<HTMLDialogElement>(null);
@@ -195,6 +213,7 @@ export function UsuariosAcessos({
       // Quem foi desativado só aparece na aba "Inativos" (pedido da direção, 15/12/2026).
       (aba === "todos" || aba === "ativos" ? p.ativo : aba === "inativos" ? !p.ativo : false),
   );
+  if (ordemAcesso) lista.sort((a, b) => compararPorAcesso(a.ultimo_acesso, b.ultimo_acesso));
   const convitesLista =
     (aba === "todos" || aba === "convites") && vinculo !== "com"
       ? convites.filter(
@@ -418,9 +437,26 @@ export function UsuariosAcessos({
           </select>
         </div>
         <div className="flex items-center justify-between px-4 pb-3">
-          <p role="status" className="text-xs text-ink-muted">
-            {lista.length + convitesLista.length} resultado(s)
-          </p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <p role="status" className="text-xs text-ink-muted">
+              {lista.length + convitesLista.length} resultado(s)
+            </p>
+            {acessosDisponiveis && lista.length > 0 && (
+              <>
+                <span className="text-xs text-amber-700">
+                  Em laranja: mais de {DIAS_SEM_ACESSO_ALERTA} dias sem entrar
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setOrdemAcesso((v) => !v)}
+                  aria-pressed={ordemAcesso}
+                  className="text-xs font-medium text-brand lg:hidden"
+                >
+                  {ordemAcesso ? "Ordem alfabética" : "Ver quem está há mais tempo sem entrar"}
+                </button>
+              </>
+            )}
+          </div>
           {(busca || nivel || area || vinculo || aba !== "todos") && (
             <button
               type="button"
@@ -439,10 +475,25 @@ export function UsuariosAcessos({
               </caption>
               <thead className="border-y border-border bg-background/60 text-xs text-ink-muted">
                 <tr>
-                  <th className="w-[30%] px-4 py-3 font-medium">Usuário</th>
-                  <th className="w-[22%] px-3 py-3 font-medium">Colaborador</th>
-                  <th className="w-[28%] px-3 py-3 font-medium">
+                  <th className="w-[28%] px-4 py-3 font-medium">Usuário</th>
+                  <th className="w-[18%] px-3 py-3 font-medium">Colaborador</th>
+                  <th className="w-[24%] px-3 py-3 font-medium">
                     Perfil e áreas
+                  </th>
+                  <th className="w-[14%] px-3 py-3 font-medium">
+                    {acessosDisponiveis ? (
+                      <button
+                        type="button"
+                        onClick={() => setOrdemAcesso((v) => !v)}
+                        aria-pressed={ordemAcesso}
+                        title="Ordenar por quem está há mais tempo sem entrar"
+                        className={`font-medium hover:text-ink ${ordemAcesso ? "text-brand" : ""}`}
+                      >
+                        Último acesso {ordemAcesso ? "↑" : "↕"}
+                      </button>
+                    ) : (
+                      "Último acesso"
+                    )}
                   </th>
                   <th className="px-3 py-3 font-medium">Status</th>
                   <th className="w-16">
@@ -488,6 +539,9 @@ export function UsuariosAcessos({
                       {resumoAreas(p)}
                     </td>
                     <td className="px-3 py-4">
+                      <UltimoAcessoTexto iso={p.ultimo_acesso} agora={agora} disponivel={acessosDisponiveis} />
+                    </td>
+                    <td className="px-3 py-4">
                       <Status ativo={p.ativo} />
                     </td>
                     <td className="py-4">{menu(p)}</td>
@@ -517,6 +571,9 @@ export function UsuariosAcessos({
                   <p className="ml-[52px] mt-1">{resumoAreas(p)}</p>
                   <p className="ml-[52px] mt-1 text-xs text-ink-muted">
                     {fichas.get(p.id)?.nome ?? "Sem colaborador vinculado"}
+                  </p>
+                  <p className="ml-[52px] mt-1">
+                    <UltimoAcessoTexto iso={p.ultimo_acesso} agora={agora} disponivel={acessosDisponiveis} prefixo />
                   </p>
                 </li>
               ))}
@@ -615,6 +672,11 @@ export function UsuariosAcessos({
               <Identidade m={m} />
               <Status ativo={m.ativo} />
             </div>
+            {acessosDisponiveis && (
+              <p className="text-xs text-ink-muted">
+                Último acesso: {ultimoAcesso(m.ultimo_acesso, agora).completo}
+              </p>
+            )}
             <div className="grid grid-cols-2 gap-1 rounded-lg bg-background p-1 sm:grid-cols-4">
               {(
                 [
