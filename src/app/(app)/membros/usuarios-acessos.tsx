@@ -192,8 +192,8 @@ export function UsuariosAcessos({
       bateArea(p.nivel_acesso, p.categorias) &&
       (!vinculo ||
         (vinculo === "com" ? fichas.has(p.id) : !fichas.has(p.id))) &&
-      (aba === "todos" ||
-        (aba === "ativos" ? p.ativo : aba === "inativos" ? !p.ativo : false)),
+      // Quem foi desativado só aparece na aba "Inativos" (pedido da direção, 15/12/2026).
+      (aba === "todos" || aba === "ativos" ? p.ativo : aba === "inativos" ? !p.ativo : false),
   );
   const convitesLista =
     (aba === "todos" || aba === "convites") && vinculo !== "com"
@@ -351,10 +351,9 @@ export function UsuariosAcessos({
         >
           {(
             [
-              ["todos", "Todos"],
-              ["ativos", "Ativos"],
+              ["todos", "Com acesso"],
               ["convites", "Convites"],
-              ["inativos", "Inativos"],
+              ["inativos", `Inativos (${membros.filter((p) => !p.ativo).length})`],
             ] as const
           ).map(([valor, label]) => (
             <button
