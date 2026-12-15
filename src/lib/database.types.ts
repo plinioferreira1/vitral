@@ -6379,6 +6379,180 @@ export type Database = {
           },
         ]
       }
+      locacao_manutencao_orcamentos: {
+        Row: {
+          criado_em: string
+          criado_por: string
+          id: string
+          observacoes: string
+          operacao_id: string
+          prestador: string
+          status: string
+          valor_centavos: number
+        }
+        ComputedFields: never
+        Insert: {
+          criado_em?: string
+          criado_por?: string
+          id?: string
+          observacoes?: string
+          operacao_id: string
+          prestador: string
+          status?: string
+          valor_centavos: number
+        }
+        Update: {
+          criado_em?: string
+          criado_por?: string
+          id?: string
+          observacoes?: string
+          operacao_id?: string
+          prestador?: string
+          status?: string
+          valor_centavos?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "locacao_manutencao_orcamentos_operacao_id_fkey"
+            columns: ["operacao_id"]
+            isOneToOne: false
+            referencedRelation: "locacao_operacoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      locacao_operacao_eventos: {
+        Row: {
+          acao: string
+          autor_id: string | null
+          criado_em: string
+          estado_anterior: string | null
+          estado_novo: string | null
+          id: string
+          operacao_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          acao: string
+          autor_id?: string | null
+          criado_em?: string
+          estado_anterior?: string | null
+          estado_novo?: string | null
+          id?: string
+          operacao_id: string
+        }
+        Update: {
+          acao?: string
+          autor_id?: string | null
+          criado_em?: string
+          estado_anterior?: string | null
+          estado_novo?: string | null
+          id?: string
+          operacao_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "locacao_operacao_eventos_operacao_id_fkey"
+            columns: ["operacao_id"]
+            isOneToOne: false
+            referencedRelation: "locacao_operacoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      locacao_operacoes: {
+        Row: {
+          anuncio_id: string | null
+          atualizado_em: string
+          contrato_id: string | null
+          criado_em: string
+          criado_por: string
+          dados: NonNullable<Json>
+          descricao: string
+          estado: string
+          ficha_proprietario_id: string | null
+          id: string
+          imovel_ref: string
+          prazo: string | null
+          prioridade: string
+          referencia: string | null
+          responsavel: string
+          tenant_id: string
+          tipo: string
+          titulo: string
+        }
+        ComputedFields: never
+        Insert: {
+          anuncio_id?: string | null
+          atualizado_em?: string
+          contrato_id?: string | null
+          criado_em?: string
+          criado_por?: string
+          dados?: NonNullable<Json>
+          descricao?: string
+          estado: string
+          ficha_proprietario_id?: string | null
+          id?: string
+          imovel_ref?: string
+          prazo?: string | null
+          prioridade?: string
+          referencia?: string | null
+          responsavel?: string
+          tenant_id: string
+          tipo: string
+          titulo: string
+        }
+        Update: {
+          anuncio_id?: string | null
+          atualizado_em?: string
+          contrato_id?: string | null
+          criado_em?: string
+          criado_por?: string
+          dados?: NonNullable<Json>
+          descricao?: string
+          estado?: string
+          ficha_proprietario_id?: string | null
+          id?: string
+          imovel_ref?: string
+          prazo?: string | null
+          prioridade?: string
+          referencia?: string | null
+          responsavel?: string
+          tenant_id?: string
+          tipo?: string
+          titulo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "locacao_operacoes_anuncio_id_fkey"
+            columns: ["anuncio_id"]
+            isOneToOne: false
+            referencedRelation: "locacao_anuncios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "locacao_operacoes_contrato_id_fkey"
+            columns: ["contrato_id"]
+            isOneToOne: false
+            referencedRelation: "contratos_locacao"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "locacao_operacoes_ficha_proprietario_id_fkey"
+            columns: ["ficha_proprietario_id"]
+            isOneToOne: false
+            referencedRelation: "fichas_cadastrais_proprietarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "locacao_operacoes_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       locacao_portal_senha_eventos: {
         Row: {
           acao: string

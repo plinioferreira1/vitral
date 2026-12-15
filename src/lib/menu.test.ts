@@ -104,7 +104,7 @@ describe("navegação por acesso", () => {
       return item && "children" in item ? item.children.map(item => item.href) : [];
     };
     expect(grupo("Novas locações")).toEqual(["/locacao?aba=entrada", "/locacao/anuncios", "/locacao/ficha-cadastral"]);
-    expect(grupo("Gestão de contratos")).toEqual(["/locacao?aba=agenda", "/locacao/debitos", "/locacao/caucoes", "/locacao?aba=rescisao"]);
+    expect(grupo("Gestão de contratos")).toEqual(["/locacao?aba=agenda", "/locacao/debitos", "/locacao/caucoes", "/locacao?aba=rescisao", "/locacao/operacao"]);
     expect(grupo("Documentos e ferramentas")).toEqual(["/locacao?aba=recursos", "/locacao/documentos", "/locacao/emails", "/locacao/comunicados"]);
     const semGestao = montarMenu({ ...gestor, podeConfigurar: false, nivelComAcessoTotal: false });
     const destinosRestritos = destinos(semGestao);
@@ -153,6 +153,7 @@ describe("destino ativo", () => {
     ["/locacao/12345678-abcd-1234-abcd-123456789abc", "", "/locacao?aba=contratos"],
     ["/locacao/caucoes/12345678-abcd-1234-abcd-123456789abc", "", "/locacao/caucoes"],
     ["/locacao/anuncios", "", "/locacao/anuncios"],
+    ["/locacao/operacao", "aba=seguro", "/locacao/operacao"],
     ["/financeiro/pessoas/123/editar", "", "/financeiro/contas-e-cartoes"],
     ["/financeiro/contas-a-receber", "", "/financeiro/lancamentos"],
     ["/financeiro/extratos", "", "/financeiro/extratos"],

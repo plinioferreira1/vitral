@@ -41,6 +41,7 @@ export function AgendaContratualV08({ carteira }: { carteira: AcompanhamentoLoca
     { titulo: "Vigências encerradas no cadastro", descricao: "Contratos ainda ativos com data final anterior a hoje. Conferir se houve prorrogação.", dados: carteira.vencidos, cor: "border-t-rose-600 text-rose-800" },
   ];
   return <div className="space-y-4">
+    <div className="flex flex-wrap gap-3"><Link href="/locacao/operacao?aba=reajuste" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand hover:underline">Acompanhar reajustes →</Link><Link href="/locacao/operacao?aba=renovacao" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand hover:underline">Acompanhar renovações →</Link></div>
     {carteira.semDatas.length > 0 && <details id="vigencias-pendentes" className={CARD_CLASS+" overflow-hidden border-t-[3px] border-t-amber-600"} open={!carteira.reajustes.length && !carteira.renovacoes.length}>
       <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-amber-800">Conferir vigências: {carteira.semDatas.length} de {carteira.total} contratos ativos com datas faltando</summary>
       <p className="border-t border-border px-4 py-3 text-xs text-ink-muted">{carteira.semInicio} sem início · {carteira.semFim} sem término. A agenda não consegue calcular os prazos que dependem dessas datas. Consulte o contrato original antes de preencher.</p>
@@ -59,6 +60,7 @@ export function AgendaContratualV08({ carteira }: { carteira: AcompanhamentoLoca
 
 export function AcessosLocacaoV08({ tipo, permissoes }: { tipo: "entrada" | "recursos"; permissoes: PermissoesUsuario | null }) {
   const itens = tipo === "entrada" ? [
+    { href: "/locacao/operacao?aba=nova_locacao", titulo: "Kanban de novas locações", desc: "Acompanhe interessados, visitas, análise, contrato e entrega de chaves.", icon: ClipboardList, cor: "border-t-brand" },
     { href: "/locacao/ficha-cadastral", titulo: "Fichas e análise cadastral", desc: "Acompanhe as fichas recebidas e os documentos dos interessados.", icon: ClipboardList, cor: "border-t-sky-600" },
     { href: "/locacao/novo", titulo: "Cadastrar contrato", desc: "Registre o contrato e acompanhe a locação na carteira.", icon: House, cor:"border-t-emerald-600" },
   ] : [

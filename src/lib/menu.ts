@@ -79,6 +79,7 @@ export function montarMenu(p: PermissoesUsuario): ItemMenu[] {
             ...(verDebitos ? [{ href: "/locacao/debitos", label: "Débitos e encargos" }] : []),
             { href: "/locacao/caucoes", label: "Garantias e cauções" },
             { href: "/locacao?aba=rescisao", label: "Rescisões" },
+            { href: "/locacao/operacao", label: "Operação de locação" },
           ],
         },
         {

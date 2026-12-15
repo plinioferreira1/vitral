@@ -16,7 +16,7 @@ export default async function FichasProprietariosPage() {
     .select("id, proprietario_nome, imovel_referencia, recebido_em, documentos")
     .eq("tenant_id", usuario.tenant_id).eq("status", "recebida").order("recebido_em", { ascending: false });
   return <div className="mx-auto w-full min-w-0 space-y-4">
-    <CabecalhoPagina destaque titulo="Fichas cadastrais" descricao="Captação e administração de locação" />
+    <CabecalhoPagina destaque titulo="Fichas cadastrais" descricao="Captação e administração de locação" acao={<Link href="/locacao/operacao?aba=captacao" className="inline-flex min-h-11 items-center font-semibold text-sm text-brand">Acompanhar captações →</Link>} />
     <nav aria-label="Tipo de ficha" className="flex flex-wrap gap-2 border-b border-border">
       <Link href="/locacao/ficha-cadastral" className="rounded-t-lg px-4 py-3 text-sm font-semibold text-ink-muted hover:text-brand">Interessados</Link>
       <Link href="/locacao/ficha-proprietario" aria-current="page" className="rounded-t-lg border-b-2 border-brand bg-brand-soft px-4 py-3 text-sm font-semibold text-brand">Proprietários</Link>
