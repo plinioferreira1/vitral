@@ -1,3 +1,4 @@
+import { campo, moeda } from "@/lib/locacao/operacao";
 import Link from "next/link";
 import { SenhaPortal } from "@/components/locacao/senha-portal";
 import { contextoSenhaPortal, situacaoSenhaPortal } from "@/lib/locacao/senha-portal-servidor";
@@ -145,6 +146,9 @@ export default async function ContratoLocacaoPage({
     locatario: { nome: string; telefone: string | null; email: string | null } | null;
   };
   const c = contrato as unknown as Contrato;
+  const historico = await supabase.from("locacao_operacoes")
+    .select("id,referencia,dados").eq("tenant_id",c.tenant_id).eq("contrato_id",id)
+    .eq("tipo","reajuste").eq("estado","concluido").order("referencia",{ascending:false});
   const dataContratoBR = (valor:string|null)=>valor?valor.split("-").reverse().join("/"):"—";
   const valorContratoBR=(valor:number|null)=>valor===null?"—":Number(valor).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
   const locatariosAdicionais = Array.isArray(c.locatarios_adicionais)
@@ -190,7 +194,7 @@ export default async function ContratoLocacaoPage({
   const pagas = contasComDados.filter(cc => cc.status === "pago").length;
   const etapaAtual = rescisaoEtapas.find(e => e.status !== "concluida");
   const etapasConcluidas = rescisaoEtapas.filter(e => e.status === "concluida").length;
-  const vigenciaExpirada = c.ativo && !!c.vigencia_fim && c.vigencia_fim < hojeISO();
+  const vigenciaExpirada = c.ativo && !c.prazo_indeterminado && !!c.vigencia_fim && c.vigencia_fim < hojeISO();
 
   return (
     <div className="w-full min-w-0 space-y-3">
@@ -208,7 +212,7 @@ export default async function ContratoLocacaoPage({
         resumo: <section id="resumo-contrato" className="scroll-mt-20 space-y-4">
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <ResumoContratoCampo titulo="Aluguel mensal" valor={valorContratoBR(c.aluguel_valor)} detalhe={c.desconto_pontualidade !== null ? `Desconto de pontualidade: ${valorContratoBR(c.desconto_pontualidade)}` : undefined} cor="border-t-emerald-600" icon={<CircleDollarSign size={19} className="text-emerald-700" />} />
-            <ResumoContratoCampo titulo="Vigência" valor={dataContratoBR(c.vigencia_fim)} detalhe={c.vigencia_inicio ? `Desde ${dataContratoBR(c.vigencia_inicio)}` : "Início não informado"} cor={vigenciaExpirada ? "border-t-rose-600" : "border-t-amber-600"} icon={<Calendar size={19} className={vigenciaExpirada ? "text-rose-700" : "text-amber-700"} />} />
+            <ResumoContratoCampo titulo="Vigência" valor={c.prazo_indeterminado?"Prazo indeterminado":dataContratoBR(c.vigencia_fim)} detalhe={c.vigencia_inicio ? `Desde ${dataContratoBR(c.vigencia_inicio)}` : "Início não informado"} cor={vigenciaExpirada ? "border-t-rose-600" : "border-t-amber-600"} icon={<Calendar size={19} className={vigenciaExpirada ? "text-rose-700" : "text-amber-700"} />} />
             <ResumoContratoCampo titulo="Garantia" valor={c.garantia_locaticia || "Não cadastrada"} detalhe={c.garantia_locaticia === "Caução" ? (c.caucao_valor_centavos !== null ? formatarCentavosBR(c.caucao_valor_centavos) : "Valor não informado") : undefined} cor="border-t-sky-600" icon={<ShieldCheck size={19} className="text-sky-700" />} />
             <ResumoContratoCampo titulo="Vencimento mensal" valor={c.aluguel_dia_vencimento ? `Dia ${c.aluguel_dia_vencimento}` : "Não informado"} detalhe={c.primeiro_aluguel_vencimento ? `Primeiro: ${dataContratoBR(c.primeiro_aluguel_vencimento)}` : undefined} cor="border-t-brand" icon={<CalendarClock size={19} className="text-brand" />} />
           </div>
@@ -472,6 +476,14 @@ export default async function ContratoLocacaoPage({
 
         </div>,
         dados: <div className="space-y-4">
+      <details className="rounded-xl border border-border bg-surface p-4">
+        <summary className="cursor-pointer text-sm font-semibold">Histórico de reajustes {historico.data && "("+historico.data.length+")"}</summary>
+        {historico.error?<p role="alert">Não foi possível consultar os reajustes.</p>:!historico.data.length?<p className="mt-2 text-sm text-ink-muted">Nenhum reajuste registrado.</p>:historico.data.map(r=>
+          <Link key={r.id} href={"/locacao/operacao?aba=reajuste&id="+r.id} className="mt-2 flex flex-wrap justify-between gap-2 border-t border-border pt-2 text-sm hover:text-brand">
+            <strong>{dataContratoBR(r.referencia)}</strong>
+            {campo(r.dados,"aplicado")==="sim"?<span>{moeda(Number(campo(r.dados,"base_centavos")))} → {moeda(Number(campo(r.dados,"novo_centavos")))}</span>:<span>Reajustado sem valores informados</span>}
+          </Link>)}
+      </details>
       {/* Dados do contrato */}
       <section id="dados-contrato" className="scroll-mt-20">
         <CabecalhoSecao icon={FileText} titulo="Dados do contrato" />
@@ -538,11 +550,15 @@ export default async function ContratoLocacaoPage({
 
           <div className="rounded-xl border border-border/70 bg-background p-4">
             <h3 className="mb-3 text-sm font-semibold text-ink">Condições contratuais</h3>
+            <label className="mb-3 flex min-h-11 items-center gap-2 text-sm">
+              <input type="checkbox" name="prazo_indeterminado" defaultChecked={c.prazo_indeterminado} className="size-5 accent-brand"/>
+              <span>Prazo indeterminado<small className="block text-ink-muted">Mantém o aniversário anual e a data anterior para consulta. Desmarque para voltar a acompanhar o vencimento.</small></span>
+            </label>
             <div className="grid gap-3 sm:grid-cols-3">
               <label className="text-xs font-medium text-ink-muted">Início da vigência
                 <input type="date" name="vigencia_inicio" defaultValue={c.vigencia_inicio??""} className={`${INPUT_CLASS} mt-1`}/>
               </label>
-              <label className="text-xs font-medium text-ink-muted">Fim da vigência
+              <label className="text-xs font-medium text-ink-muted">Fim da vigência original ou renovada
                 <input type="date" name="vigencia_fim" defaultValue={c.vigencia_fim??""} className={`${INPUT_CLASS} mt-1`}/>
               </label>
               <label className="text-xs font-medium text-ink-muted">Primeiro vencimento

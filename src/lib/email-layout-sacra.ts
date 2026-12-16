@@ -1,15 +1,15 @@
 /** Identidade de e-mails da Sacra Netimóveis — uso exclusivo do servidor. */
 export const EMAIL_SACRA = {
   vinho: "#731515",
-  dourado: "#D28C2C",
-  fundo: "#F5F3F0",
-  texto: "#24201F",
-  secundario: "#746D68",
-  borda: "#E8E2DB",
+  dourado: "#B9822C",
+  fundo: "#F7F5F2",
+  texto: "#1C1917",
+  secundario: "#736C67",
+  borda: "#E7E5E4",
 } as const;
 
 const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://vitral.sacraimoveis.com.br").replace(/\/$/, "");
-const LOGO = `${SITE}/brand/sacra-logo-horizontal-bordo.png`;
+const LOGO = `${SITE}/brand/sacra-v08-bordo.png`;
 
 export function escaparHtmlEmail(valor: unknown): string {
   return String(valor ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
@@ -18,21 +18,21 @@ export function escaparHtmlEmail(valor: unknown): string {
 
 /** Cabeçalho com a marca oficial hospedada no próprio VITRAL; também funciona sem carregar imagens. */
 export function cabecalhoEmailSacra(area: string, titulo: string, subtitulo = "", marcaSistema = true): string {
-  return `<tr><td style="background:#ffffff;padding:20px 26px;border-bottom:3px solid ${EMAIL_SACRA.dourado};">
+  return `<tr><td style="background:#ffffff;padding:20px 26px;border-top:4px solid ${EMAIL_SACRA.vinho};border-bottom:1px solid ${EMAIL_SACRA.borda};">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
     <td align="left" style="vertical-align:middle;"><img src="${LOGO}" width="154" alt="Sacra Netimóveis" style="width:154px;max-width:100%;height:auto;display:block;border:0;color:${EMAIL_SACRA.vinho};font-size:14px;font-weight:700;" /></td>
     ${marcaSistema ? `<td align="right" style="vertical-align:middle;font-family:Arial,Helvetica,sans-serif;font-size:13px;letter-spacing:1px;font-weight:700;color:${EMAIL_SACRA.vinho};">VITRAL</td>` : ""}
     </tr></table></td></tr>
-    <tr><td style="background:${EMAIL_SACRA.vinho};padding:24px 26px;">
-    <div style="font-size:11px;line-height:16px;letter-spacing:1.2px;color:#F2D5A4;font-weight:700;text-transform:uppercase;">${escaparHtmlEmail(area)}</div>
-    <h1 style="font-family:Arial,Helvetica,sans-serif;font-size:25px;line-height:32px;font-weight:700;margin:9px 0 5px;color:#ffffff;">${escaparHtmlEmail(titulo)}</h1>
-    ${subtitulo ? `<p style="font-size:13px;line-height:20px;margin:0;color:#F8E9E9;">${escaparHtmlEmail(subtitulo)}</p>` : ""}
+    <tr><td style="background:#ffffff;padding:22px 26px 18px;border-bottom:1px solid ${EMAIL_SACRA.borda};overflow-wrap:anywhere;">
+    <div style="font-size:11px;line-height:16px;letter-spacing:1.2px;color:${EMAIL_SACRA.vinho};font-weight:700;text-transform:uppercase;">${escaparHtmlEmail(area)}</div>
+    <h1 style="font-family:Arial,Helvetica,sans-serif;font-size:25px;line-height:32px;font-weight:700;margin:9px 0 5px;color:${EMAIL_SACRA.texto};">${escaparHtmlEmail(titulo)}</h1>
+    ${subtitulo ? `<p style="font-size:13px;line-height:20px;margin:0;color:${EMAIL_SACRA.secundario};">${escaparHtmlEmail(subtitulo)}</p>` : ""}
     </td></tr>`;
 }
 
 export function rodapeEmailSacra(texto?: string): string {
   return `<tr><td style="padding:19px 26px;background:#ffffff;border-top:1px solid ${EMAIL_SACRA.borda};text-align:center;font-family:Arial,Helvetica,sans-serif;color:${EMAIL_SACRA.secundario};font-size:11px;line-height:18px;">
-    ${texto ?? "VITRAL · Gestão de Processos Inteligente<br/>Sacra Netimóveis · Mensagem automática"}
+    ${texto ?? "Vitral · Sacra Netimóveis<br/>Mensagem automática"}
   </td></tr>`;
 }
 

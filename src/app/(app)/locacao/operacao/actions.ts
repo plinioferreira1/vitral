@@ -67,12 +67,18 @@ export async function salvarOperacao(f:FormData) {
  if(tipo==="manutencao"&&estado==="concluida"&&!dados.conclusao){await avisar("erro","Informe a data de conclusão.");return;}
  if(["reajuste","renovacao"].includes(tipo)&&["comunicado","concluido"].includes(estado)&&!descricao){await avisar("erro","Registre a conferência e o que foi efetivamente comunicado ou concluído.");return;}
  if((tipo==="reajuste"||tipo==="renovacao")&&estado==="concluido"){
-  const {data:contrato}=await c.db.from("contratos_locacao").select("vigencia_inicio,vigencia_fim")
+  const {data:contrato}=await c.db.from("contratos_locacao").select("vigencia_inicio,vigencia_fim,aluguel_valor")
     .eq("tenant_id",c.tenant).eq("id",vinculo).eq("ativo",true).maybeSingle();
   if(!contrato||!referenciaValida(tipo,referencia,contrato.vigencia_inicio,contrato.vigencia_fim,String(dados.novo_fim??""))){
     await avisar("erro",tipo==="renovacao"?"Confira o vencimento atual e informe uma nova data posterior.":"Use a data de aniversário do contrato ativo.");return;
   }
   if(tipo==="renovacao")dados.renovado="sim";
+  else {
+    if(!valoresConferem(contrato.aluguel_valor,Number(dados.base_centavos),Number(dados.novo_centavos))){
+      await avisar("erro","Confira o aluguel base do cadastro e o percentual do reajuste.");return;
+    }
+    dados.aplicado="sim";
+  }
  }
  const atual={estado,titulo,descricao,responsavel,prioridade,referencia:referencia||null,prazo:prazo||null,dados,anuncio_id:anuncio_id||null};
  const op=id?c.db.from("locacao_operacoes").update(atual).eq("id",id).eq("tenant_id",c.tenant).eq("tipo",tipo).eq("atualizado_em",texto(f,"versao")).select("id").single():c.db.from("locacao_operacoes").insert({...atual,tenant_id:c.tenant,tipo,contrato_id:contrato_id||null,ficha_proprietario_id:ficha_proprietario_id||null,imovel_ref,criado_por:c.usuario}).select("id").single();
@@ -82,7 +88,7 @@ export async function salvarOperacao(f:FormData) {
 }
 export async function moverOperacao(id:string,tipo:string,origem:string,destino:string) {
  const c=await contexto();if(!c||!uuidValido(id)||!tipoValido(tipo)||!etapaValida(tipo,origem)||!etapaValida(tipo,destino)||origem===destino||(tipo==="captacao"&&!c.gestor))return {ok:false,erro:"Movimentação inválida ou sem permissão."};
- if(tipo==="renovacao"&&origem==="concluido")return {ok:false,erro:"Renovação já aplicada ao contrato."};
+ if((tipo==="renovacao"||tipo==="reajuste")&&origem==="concluido")return {ok:false,erro:"Ciclo já registrado no contrato."};
  // Estados que exigem comprovação são registrados no formulário de detalhe.
  if((tipo==="manutencao"&&["execucao","concluida"].includes(destino))||(tipo==="seguro"&&destino==="vigente")||(["reajuste","renovacao"].includes(tipo)&&["comunicado","concluido"].includes(destino)))return {ok:false,erro:"Abra o registro e preencha as informações de comprovação para avançar."};
  const r=await c.db.from("locacao_operacoes").update({estado:destino}).eq("tenant_id",c.tenant).eq("id",id).eq("tipo",tipo).eq("estado",origem).select("id").maybeSingle();
@@ -102,6 +108,11 @@ export async function situacaoOrcamento(f:FormData){
  if(!uuidValido(id)||!["recebido","aprovado","recusado"].includes(status))return;
  const r=await c.db.from("locacao_manutencao_orcamentos").update({status}).eq("id",id).select("id").single();
  if(await checar(Promise.resolve(r),"atualizar orçamento")){await avisar("sucesso","Situação registrada. Nenhum pagamento foi realizado.");revalidatePath(BASE);}
+}
+
+function valoresConferem(atual:number|null, base:number, novo:number) {
+  return Number.isSafeInteger(base) && base>0 && Number.isSafeInteger(novo) && novo>0 &&
+    (atual===null || Math.round(atual*100)===base);
 }
 
 function atualizarAgenda() {
@@ -125,7 +136,7 @@ export async function concluirCiclo(f: FormData) {
     return;
   }
   const [contrato, anterior] = await Promise.all([
-    c.db.from("contratos_locacao").select("numero,vigencia_inicio,vigencia_fim,imoveis(endereco)")
+    c.db.from("contratos_locacao").select("numero,vigencia_inicio,vigencia_fim,aluguel_valor,imoveis(endereco)")
       .eq("tenant_id", c.tenant).eq("id", id).eq("ativo", true).maybeSingle(),
     c.db.from("locacao_operacoes").select("id,estado,dados,atualizado_em")
       .eq("tenant_id", c.tenant).eq("contrato_id", id).eq("tipo", tipo).eq("referencia", referencia).maybeSingle(),
@@ -139,10 +150,18 @@ export async function concluirCiclo(f: FormData) {
   }
   const renovacao = tipo === "renovacao";
   const dados = registro?.dados;
+  const base=lerValorCentavos(f.get("anterior")), novo=lerValorCentavos(f.get("novo"));
+  const somenteRegistro = texto(f,"somente_registro")==="sim";
+  if(!renovacao && !somenteRegistro && (!base || !novo || !valoresConferem(dadosContrato.aluguel_valor,base,novo))){
+    await avisar("erro","Confira o aluguel anterior no cadastro e informe o novo valor.");return;
+  }
   const campos = {
     estado: "concluido",
     ...(renovacao ? { dados: { ...(dados && typeof dados === "object" && !Array.isArray(dados) ? dados : {}),
-      novo_fim: novoFim, renovado: "sim" } } : {}),
+      novo_fim: novoFim, renovado: "sim" } } : somenteRegistro ? {} : {dados:{
+        ...(dados && typeof dados === "object" && !Array.isArray(dados) ? dados : {}),
+        base_centavos:base!, novo_centavos:novo!, aplicado:"sim",
+      }}),
   };
   const op = registro
     ? c.db.from("locacao_operacoes").update(campos).eq("id", registro.id).eq("tenant_id", c.tenant)

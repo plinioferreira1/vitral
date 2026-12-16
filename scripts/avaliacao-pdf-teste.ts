@@ -21,8 +21,8 @@ const pastaFotos = process.argv[3];
 mkdirSync(saida, { recursive: true });
 
 const imagens: Record<string, Imagem> = {
-  [CHAVE_LOGO_BORDO]: { bytes: readFileSync("public/brand/sacra-logo-bordo.png"), mime: "image/png" },
-  [CHAVE_LOGO_DOURADO]: { bytes: readFileSync("public/brand/sacra-logo-dourado.png"), mime: "image/png" },
+  [CHAVE_LOGO_BORDO]: { bytes: readFileSync("public/brand/sacra-v08-bordo.png"), mime: "image/png" },
+  [CHAVE_LOGO_DOURADO]: { bytes: readFileSync("public/brand/sacra-v08-dourado.png"), mime: "image/png" },
 };
 const fonte = (arquivo: string) => new Uint8Array(readFileSync(path.join("public/fonts/avaliacao", arquivo)));
 const fontes = {

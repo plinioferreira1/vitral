@@ -34,8 +34,8 @@ export async function carregarComplementoResumoEntrada(): Promise<ComplementoRes
   return {
     agenda: eventos ? { total: eventos.length, itens: eventos.slice(0, 3) } : null,
     locacao: contratos ? {
-      reajustes: lista(contratos.valor.reajustes),
-      renovacoes: lista(contratos.valor.renovacoes),
+      reajustes: lista([...contratos.valor.reajustes,...contratos.valor.proximosReajustes]),
+      renovacoes: lista([...contratos.valor.vencidos,...contratos.valor.renovacoes]),
       erro: contratos.valor.error,
     } : null,
   };

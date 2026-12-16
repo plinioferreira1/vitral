@@ -1,3 +1,4 @@
+import { AlertasCarteira } from "@/components/locacao/alertas-carteira";
 import { ConfirmarCiclo } from "@/components/locacao/confirmar-ciclo";
 import Link from "next/link";
 import { ArrowUpRight, CalendarClock, ClipboardList, FileText, House, KeyRound, ShieldCheck } from "lucide-react";
@@ -43,6 +44,12 @@ export function AgendaContratualV08({ carteira }: { carteira: AcompanhamentoLoca
   ];
   return <div className="space-y-4">
     <div className="flex flex-wrap gap-3"><Link href="/locacao/operacao?aba=reajuste" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand hover:underline">Acompanhar reajustes →</Link><Link href="/locacao/operacao?aba=renovacao" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand hover:underline">Acompanhar renovações →</Link></div>
+    <section className={CARD_CLASS+" overflow-hidden"}><h2 className="px-3 py-3 font-semibold">Seguros e encargos</h2><AlertasCarteira dados={carteira.alertas}/></section>
+    {!!carteira.indeterminados?.length&&<details className={CARD_CLASS+" p-4"}>
+      <summary className="cursor-pointer font-semibold">Prazo indeterminado ({carteira.indeterminados.length})</summary>
+      <p className="my-2 text-xs text-ink-muted">O reajuste anual continua ativo. Para definir um novo vencimento, abra as condições do contrato.</p>
+      {carteira.indeterminados.map(c=><Link key={c.id} href={"/locacao/"+c.id+"#dados-contrato"} className="block border-t border-border py-3 text-sm hover:text-brand">{c.titulo}</Link>)}
+    </details>}
     {!!carteira.realizados?.length && <details className={CARD_CLASS+" p-4"}>
       <summary className="cursor-pointer text-sm font-semibold text-emerald-800">Reajustes confirmados nesta agenda ({carteira.realizados.length})</summary>
       {carteira.realizados.map(r=><Link key={r.id} href={"/locacao/"+r.id} className="mt-2 flex flex-wrap justify-between gap-2 border-t border-border pt-2 text-sm">

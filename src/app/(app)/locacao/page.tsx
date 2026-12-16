@@ -58,7 +58,7 @@ export default async function LocacaoPage({
     supabase
       .from("contratos_locacao")
       .select(
-        `id, numero, ativo, criado_em, vigencia_fim,
+        `id, numero, ativo, criado_em, prazo_indeterminado, vigencia_fim,
          imoveis ( endereco ),
          locador:clientes!contratos_locacao_locador_id_fkey ( nome ),
          locatario:clientes!contratos_locacao_locatario_id_fkey ( nome )`
@@ -105,6 +105,7 @@ export default async function LocacaoPage({
     id: string;
     numero: string;
     ativo: boolean;
+    prazo_indeterminado: boolean;
     vigencia_fim: string | null;
     imoveis: { endereco: string } | null;
     locador: { nome: string } | null;
@@ -125,7 +126,7 @@ export default async function LocacaoPage({
     }
   });
   const totalContratosAtivos = listaContratos.filter((c) => c.ativo).length;
-  const vencidos = listaContratos.flatMap(c => c.ativo && c.vigencia_fim && c.vigencia_fim < hojeTarefas
+  const vencidos = listaContratos.flatMap(c => c.ativo && !c.prazo_indeterminado && c.vigencia_fim && c.vigencia_fim < hojeTarefas
     ? [{ id:c.id, titulo:c.imoveis?.endereco || c.numero, data:c.vigencia_fim }] : []).sort((a,b)=>a.data.localeCompare(b.data));
   const titulos: Record<Aba,string> = { resumo:"Locação", contratos:"Carteira de locação", entrada:"Novas locações", agenda:"Reajustes e renovações", rescisao:"Rescisões e desocupações", recursos:"Documentos e ferramentas", inadimplencias:"Contas da locação", multa:"Multa rescisória" };
 

@@ -150,8 +150,8 @@ export function AvisosDeEntrada({usuarioId,usuarioNome="",dataFormatada,notifica
    </div>
    {locacao&&<Painel tom="wine" icone={House} titulo="Acompanhamento de locação" acao={<span className="text-xs font-semibold capitalize">{new Date(dia+"T12:00:00Z").toLocaleDateString("pt-BR",{month:"long",timeZone:"America/Sao_Paulo"})}</span>}>
     {locacao.erro?<Vazio>Não foi possível consultar os contratos. <Link href="/locacao?aba=contratos" onClick={fechar} className="font-semibold text-brand underline">Abrir contratos</Link>.</Vazio>:<><div className="grid min-w-0 sm:grid-cols-2 sm:divide-x sm:divide-border">
-     <Contratos titulo="Reajustes de aluguel" descricao="Aniversários neste mês" tom="wine" icone={TrendingUp} lista={locacao.reajustes} fechar={fechar}/>
-     <Contratos titulo="Renovações contratuais" descricao="Próximos 60 dias" tom="gold" icone={Calendar} lista={locacao.renovacoes} fechar={fechar}/>
+     <Contratos titulo="Reajustes de aluguel" descricao="Neste mês e nos próximos 60 dias" tom="wine" icone={TrendingUp} lista={locacao.reajustes} fechar={fechar}/>
+     <Contratos titulo="Renovações contratuais" descricao="Vencidas e próximos 60 dias" tom="gold" icone={Calendar} lista={locacao.renovacoes} fechar={fechar}/>
     </div><p className="border-t border-border px-3 py-2 text-[11px] text-ink-muted">Acompanhamento indicativo · Não aplica reajustes automaticamente.</p></>}
    </Painel>}
    {!!demandas.length&&<details className="overflow-hidden rounded-xl border border-border border-t-[3px] border-t-brand bg-surface shadow-sm">

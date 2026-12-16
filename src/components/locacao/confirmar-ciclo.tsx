@@ -14,10 +14,23 @@ export function ConfirmarCiclo({ item, renovacao }: { item: RevisaoLocacao; reno
       {renovacao ? <label className="min-w-0 flex-1 basis-44 font-medium">Novo fim da vigência
         <input required type="date" name="novo_fim" min={somarDiasISO(item.data, 1)}
           className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-white px-2 text-base"/>
-      </label> : <p className="flex-1 basis-44">Confirmar o reajuste deste ano? O valor do aluguel e a vigência serão mantidos.</p>}
+      </label> : <fieldset className="grid w-full min-w-0 gap-2 sm:grid-cols-2">
+        <label>Aluguel anterior (R$)
+          <input required type="number" min="0.01" step="0.01" name="anterior" defaultValue={item.aluguel??""}
+            className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-white px-2 text-base"/>
+        </label>
+        <label>Novo aluguel (R$)
+          <input required type="number" min="0.01" step="0.01" name="novo"
+            className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-white px-2 text-base"/>
+        </label>
+        <p className="sm:col-span-2">Ao confirmar, o Vitral atualiza o aluguel agora e guarda os dois valores no histórico.</p>
+      </fieldset>}
       <BotaoEnviar className="min-h-11 rounded-lg bg-brand px-3 font-semibold text-white">
         {renovacao ? "Confirmar renovação" : "Confirmar reajuste"}
       </BotaoEnviar>
+      {!renovacao&&<BotaoEnviar name="somente_registro" value="sim" formNoValidate className="min-h-11 px-2 text-xs font-semibold text-brand underline">
+        Só marcar como reajustado, sem alterar o aluguel
+      </BotaoEnviar>}
     </form>
   </details>;
 }

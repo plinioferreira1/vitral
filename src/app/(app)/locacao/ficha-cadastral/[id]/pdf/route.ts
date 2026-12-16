@@ -8,7 +8,7 @@ let logoEmCache: Uint8Array | null = null;
 async function carregarLogo(origem: string): Promise<Uint8Array | null> {
   if (logoEmCache) return logoEmCache;
   try {
-    const r = await fetch(new URL("/brand/sacra-logo-horizontal-bordo.png", origem), { signal: AbortSignal.timeout(5000) });
+    const r = await fetch(new URL("/brand/sacra-v08-bordo.png", origem), { signal: AbortSignal.timeout(5000) });
     if (!r.ok) throw new Error(String(r.status));
     logoEmCache = new Uint8Array(await r.arrayBuffer());
     return logoEmCache;

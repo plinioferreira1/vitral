@@ -1547,6 +1547,7 @@ export type Database = {
           portal_administradora_senha: string | null
           portal_administradora_url: string | null
           possui_condominio: boolean | null
+          prazo_indeterminado: boolean
           primeiro_aluguel_vencimento: string | null
           responsavel_agua:
             | Database["public"]["Enums"]["responsavel_pagamento_locacao"]
@@ -1605,6 +1606,7 @@ export type Database = {
           portal_administradora_senha?: string | null
           portal_administradora_url?: string | null
           possui_condominio?: boolean | null
+          prazo_indeterminado?: boolean
           primeiro_aluguel_vencimento?: string | null
           responsavel_agua?:
             | Database["public"]["Enums"]["responsavel_pagamento_locacao"]
@@ -1662,6 +1664,7 @@ export type Database = {
           portal_administradora_senha?: string | null
           portal_administradora_url?: string | null
           possui_condominio?: boolean | null
+          prazo_indeterminado?: boolean
           primeiro_aluguel_vencimento?: string | null
           responsavel_agua?:
             | Database["public"]["Enums"]["responsavel_pagamento_locacao"]
