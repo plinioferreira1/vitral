@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, CheckCircle2, FileUp, Trash2 } from "lucide-reac
 import { BotaoEnviar } from "@/components/botao-enviar";
 import { CanvasAssinatura } from "@/components/canvas-assinatura";
 import { createClient } from "@/lib/supabase/client";
-import { BUCKET_PROPRIETARIOS, DECLARACAO_PROPRIETARIO, ETAPAS_PROPRIETARIO, LIMITE_CONTA, MIMES_CONTAS, TIPOS_ANEXO_PROPRIETARIO, TIPOS_CONTA_IMOVEL, TIPOS_DOCUMENTO_PROPRIETARIO, camposVisiveis, rotuloAnexo, validarDadosProprietario, type DadosProprietario } from "@/lib/ficha-proprietario/campos";
+import { APRESENTACAO_LOCACAO, MODALIDADES_LOCACAO, BUCKET_PROPRIETARIOS, DECLARACAO_PROPRIETARIO, ETAPAS_PROPRIETARIO, LIMITE_CONTA, MIMES_CONTAS, TIPOS_ANEXO_PROPRIETARIO, TIPOS_CONTA_IMOVEL, TIPOS_DOCUMENTO_PROPRIETARIO, camposVisiveis, rotuloAnexo, validarDadosProprietario, type DadosProprietario } from "@/lib/ficha-proprietario/campos";
 import { concluirFichaProprietario, prepararFichaProprietario } from "./actions";
 
 const PASSOS = ["Proprietário", "Imóvel", "Repasse", "Documentos", "Conferência e assinatura"];
@@ -109,7 +109,23 @@ export function FormularioProprietario() {
       {etapa < 3 && <>
         <div><h2 className="text-xl font-bold text-stone-900">{ETAPAS_PROPRIETARIO[etapa].titulo}</h2><p className="mt-1 text-sm text-stone-600">{ETAPAS_PROPRIETARIO[etapa].descricao}</p></div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {camposVisiveis(etapa, dados).map(c => <label key={c.chave} className={"block text-sm font-semibold text-stone-800 " + (c.largo ? "sm:col-span-2" : "")}>
+          {camposVisiveis(etapa, dados).map(c => c.chave === "modalidade_locacao" ? <fieldset key={c.chave} className="space-y-4 border-t border-stone-100 pt-5 sm:col-span-2">
+            <legend className="sr-only">{c.rotulo}</legend>
+            <div className="space-y-3 rounded-xl bg-[#f7f5f2] p-4 text-sm leading-6 text-stone-700 sm:p-5">
+              <h3 className="text-base font-bold text-stone-900">Como funciona a administração da SACRA</h3>
+              {APRESENTACAO_LOCACAO.processo.map(t => <p key={t}>{t}</p>)}
+              <h4 className="pt-1 font-semibold text-stone-900">Nossos custos</h4>
+              <div><p className="font-semibold text-stone-800">1. Taxa de locação</p><p>{APRESENTACAO_LOCACAO.taxaLocacao}</p></div>
+              <div><p className="font-semibold text-stone-800">2. Taxa de administração</p><p>{APRESENTACAO_LOCACAO.taxaAdministracao}</p></div>
+            </div>
+            <p className="text-sm font-semibold text-stone-800">Qual modalidade de locação você prefere?<span className="ml-0.5 text-[#731515]">*</span></p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {MODALIDADES_LOCACAO.map(m => { const marcado = dados[c.chave] === m.valor; return <label key={m.valor} className={"flex cursor-pointer gap-3 rounded-xl border-2 p-4 transition-colors focus-within:ring-2 focus-within:ring-[#731515]/30 " + (marcado ? "border-[#731515] bg-[#731515]/[.04]" : "border-stone-200 hover:border-stone-300")}>
+                <input type="radio" name="modalidade_locacao" value={m.valor} checked={marcado} disabled={enviando} onChange={() => setDados(d => ({ ...d, [c.chave]: m.valor }))} className="mt-1 h-5 w-5 shrink-0 accent-[#731515]" />
+                <span className="min-w-0"><span className="block font-bold text-stone-900">Locação {m.valor.toLowerCase()}</span><span className="mt-1 block text-sm leading-6 text-stone-600">{m.descricao}</span></span>
+              </label>; })}
+            </div>
+          </fieldset> : <label key={c.chave} className={"block text-sm font-semibold text-stone-800 " + (c.largo ? "sm:col-span-2" : "")}>
             {c.rotulo}{c.opcional ? <span className="ml-1 text-xs font-normal text-stone-500">(opcional)</span> : <span className="ml-0.5 text-[#731515]">*</span>}
             {c.opcoes ? <select value={dados[c.chave] ?? ""} disabled={enviando} onChange={ev => setDados(d => ({ ...d, [c.chave]: ev.target.value }))} className={INPUT}><option value="">Selecione</option>{c.opcoes.map(o => <option key={o}>{o}</option>)}</select> :
               <input type={c.tipo ?? "text"} value={dados[c.chave] ?? ""} disabled={enviando} maxLength={500} autoComplete="off" onChange={ev => setDados(d => ({ ...d, [c.chave]: ev.target.value }))} className={INPUT} />}

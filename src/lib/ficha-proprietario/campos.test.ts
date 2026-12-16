@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { camposVisiveis, validarContas, validarDadosProprietario, nomeObjetoConta, LIMITE_CONTA, rotuloAnexo } from "./campos";
+import { MODALIDADES_LOCACAO, camposVisiveis, validarContas, validarDadosProprietario, nomeObjetoConta, LIMITE_CONTA, rotuloAnexo } from "./campos";
 
 describe("ficha de captação", () => {
   it("exige os dados de repasse e aceita Pix opcional", () => {
@@ -31,5 +31,12 @@ describe("ficha de captação", () => {
     expect(nomeObjetoConta(docs[0])).toBe("documento_frente.jpg");
     expect(rotuloAnexo("documento_verso")).toBe("Documento com foto — verso");
     expect(validarContas([...docs,docs[0]])).toBeNull();
+  });
+  it("exige a modalidade de locação e só aceita Tradicional ou Garantida", () => {
+    const base={imovel:"SQS 100 Bloco A apto 101",tipo_imovel:"Apartamento",finalidade:"Residencial",situacao:"Desocupado"};
+    expect(validarDadosProprietario(base,1).erros).toContain("Modalidade de locação");
+    expect(validarDadosProprietario({...base,modalidade_locacao:"Outra"},1).erros).toContain("Modalidade de locação");
+    expect(validarDadosProprietario({...base,modalidade_locacao:"Garantida"},1).erros).toEqual([]);
+    expect(MODALIDADES_LOCACAO.map(m=>m.valor)).toEqual(["Tradicional","Garantida"]);
   });
 });

@@ -1,5 +1,5 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont } from "pdf-lib";
-import { ETAPAS_PROPRIETARIO, TIPOS_CONTA_IMOVEL, TIPOS_DOCUMENTO_PROPRIETARIO, camposVisiveis, type ContaAnexa, type DadosProprietario } from "./campos";
+import { APRESENTACAO_LOCACAO, MODALIDADES_LOCACAO, ETAPAS_PROPRIETARIO, TIPOS_CONTA_IMOVEL, TIPOS_DOCUMENTO_PROPRIETARIO, camposVisiveis, type ContaAnexa, type DadosProprietario } from "./campos";
 
 type Entrada = { dados: DadosProprietario; documentos: ContaAnexa[]; assinatura: string; declaracao: string; recebidoEm: string };
 const VINHO = rgb(0.45,0.08,0.08), CINZA = rgb(0.38,0.36,0.34), TEXTO = rgb(0.12,0.11,0.1), BORDA = rgb(0.88,0.86,0.83);
@@ -72,6 +72,12 @@ export async function gerarPdfProprietario(entrada: Entrada) {
   for(const t of TIPOS_CONTA_IMOVEL) {
     const doc=entrada.documentos.find(d=>d.tipo===t.chave);
     texto(t.rotulo+": "+(doc?.nome??"Não anexada"),9);
+  }
+  const modalidade=MODALIDADES_LOCACAO.find(m=>m.valor===entrada.dados.modalidade_locacao);
+  if(modalidade) {
+    titulo("Condições apresentadas na ficha");
+    texto("Taxa de locação: "+APRESENTACAO_LOCACAO.taxaLocacao,9);
+    texto("Modalidade escolhida — locação "+modalidade.valor.toLowerCase()+": "+modalidade.descricao,9);
   }
   titulo("Declaração e assinatura");
   texto(entrada.declaracao);
