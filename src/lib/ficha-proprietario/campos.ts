@@ -2,6 +2,22 @@ import { cpfValido } from "@/lib/ficha-locacao/campos";
 
 export const DECLARACAO_PROPRIETARIO = "Declaro que as informações e documentos apresentados são verdadeiros e que os dados bancários indicados são destinados aos repasses da administração deste imóvel. Autorizo a SACRA Netimóveis a utilizar os dados e documentos para cadastro, conferência e preparação do contrato de administração de locação. Esta ficha não substitui o contrato de administração nem autoriza, por si só, movimentações financeiras.";
 
+/** Apresentação do serviço de administração mostrada ao proprietário antes de
+ * escolher a modalidade (texto da direção, dez/2026). */
+export const APRESENTACAO_LOCACAO = {
+  processo: [
+    "Nosso processo é simples: fazemos a avaliação gratuita do imóvel e cuidamos da divulgação, da seleção dos interessados e da análise necessária para buscar uma locação segura e rentável.",
+    "Também acompanhamos a gestão do contrato para que você tenha mais tranquilidade durante todo o processo. E, se houver alguma intercorrência, contamos com o apoio de um corpo jurídico.",
+  ],
+  taxaLocacao: "Equivale a 100% do primeiro aluguel. Esse valor cobre a vistoria, a divulgação do imóvel, as fotos profissionais, a consulta dos interessados aos órgãos de proteção ao crédito, a análise jurídica e a elaboração dos documentos.",
+  taxaAdministracao: "O valor varia conforme a modalidade de locação escolhida:",
+} as const;
+
+export const MODALIDADES_LOCACAO = [
+  { valor: "Tradicional", descricao: "O aluguel é repassado ao proprietário em até 5 dias úteis após o pagamento pelo inquilino. Em caso de inadimplência, o repasse depende do pagamento pelo inquilino." },
+  { valor: "Garantida", descricao: "O aluguel é repassado em até 1 dia após o vencimento, mesmo que o inquilino esteja inadimplente. Assim, você recebe o valor na data prevista." },
+] as const;
+
 export const TIPOS_CONTA_IMOVEL = [
   { chave: "neoenergia", rotulo: "Neoenergia — energia elétrica" },
   { chave: "caesb", rotulo: "Caesb — água e esgoto" },
@@ -66,6 +82,7 @@ export const ETAPAS_PROPRIETARIO: { titulo: string; descricao: string; campos: C
     { chave: "valor_aluguel", rotulo: "Valor de aluguel pretendido (R$)", opcional: true },
     { chave: "situacao", rotulo: "Situação do imóvel", opcoes: ["Desocupado", "Ocupado", "Em preparação"] },
     { chave: "observacoes", rotulo: "Observações sobre o imóvel", opcional: true, largo: true },
+    { chave: "modalidade_locacao", rotulo: "Modalidade de locação", opcoes: MODALIDADES_LOCACAO.map(m => m.valor), largo: true },
   ]},
   { titulo: "Repasse", descricao: "Informe a conta que deverá receber os repasses após a conferência da equipe.", campos: [
     { chave: "titular_conta", rotulo: "Titular da conta", largo: true },
