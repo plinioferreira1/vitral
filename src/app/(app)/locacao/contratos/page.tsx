@@ -3,7 +3,8 @@ import { CabecalhoPagina } from "@/components/cabecalho-pagina";
 import type { Conjuge, Pessoa } from "@/lib/contratos-locacao/montar";
 import { createClient } from "@/lib/supabase/server";
 import { GESTORES, getUsuarioAtual } from "@/lib/usuario-atual";
-import { GeradorContratos, type ContratoOpcao, type FichaOpcao } from "./gerador";
+import { cpsDaFichaProprietario } from "@/lib/contratos-locacao/ficha-proprietario";
+import { GeradorContratos, type ContratoOpcao, type FichaOpcao, type FichaProprietarioOpcao } from "./gerador";
 
 type Dados = Record<string, unknown>;
 const s = (v: unknown) => String(v ?? "").trim();
@@ -34,16 +35,14 @@ const GARANTIA_DA_FICHA: Record<string, string> = {
   Fiador: "fiador",
 };
 
-const GERADOR_ATIVO = false;
-
-export default async function ContratosLocacaoPage() {
-  if (!GERADOR_ATIVO) redirect("/locacao?aba=entrada");
+export default async function ContratosLocacaoPage({ searchParams }: { searchParams: Promise<{ ficha_proprietario?: string }> }) {
+  const { ficha_proprietario: fichaProprietarioInicial } = await searchParams;
   const { user, usuario } = await getUsuarioAtual();
   if (!user || !usuario?.tenant_id) redirect("/login");
   if (!GESTORES.includes(usuario.nivel_acesso)) redirect("/locacao");
   const supabase = await createClient();
 
-  const [{ data: fichas }, { data: contratos }] = await Promise.all([
+  const [{ data: fichas }, { data: contratos }, { data: fichasProprietario }] = await Promise.all([
     supabase
       .from("fichas_cadastrais_locacao")
       .select("id, tipo_locatario, ficha_principal_id, numero_fiador, proponente_nome, dados, status, concluido_em")
@@ -57,7 +56,21 @@ export default async function ContratosLocacaoPage() {
       )
       .eq("ativo", true)
       .order("numero"),
+    // Fichas de proprietário recebidas (RLS: só gestão do mesmo tenant).
+    supabase
+      .from("fichas_cadastrais_proprietarios")
+      .select("id, proprietario_nome, imovel_referencia, dados, recebido_em")
+      .eq("tenant_id", usuario.tenant_id)
+      .eq("status", "recebida")
+      .order("recebido_em", { ascending: false })
+      .limit(200),
   ]);
+
+  const opcoesProprietario: FichaProprietarioOpcao[] = (fichasProprietario ?? []).map((f) => ({
+    id: f.id,
+    rotulo: `${f.proprietario_nome ?? "Sem nome"}${f.imovel_referencia ? ` — ${f.imovel_referencia}` : ""}`,
+    cps: cpsDaFichaProprietario((f.dados ?? {}) as Dados),
+  }));
 
   const todas = fichas ?? [];
   const opcoesFicha: FichaOpcao[] = todas
@@ -102,9 +115,10 @@ export default async function ContratosLocacaoPage() {
     <div className="w-full min-w-0 space-y-4">
       <CabecalhoPagina destaque
         titulo="Gerar contratos de locação"
-        descricao="Contrato de locação residencial (fiador, Seguro Fiança, Garantia Investe ou Título de Capitalização) e contrato de prestação de serviços com o proprietário, nas minutas da Sacra. Os dados vêm da ficha cadastral e do contrato cadastrado; confira tudo antes de gerar. O PDF sai pronto para subir no CredSign. Nada digitado aqui é gravado — inclusive os dados bancários dos beneficiários."
+        descricao="Contrato de locação residencial (fiador, Seguro Fiança, Garantia Investe ou Título de Capitalização) e contrato de prestação de serviços com o proprietário, nas minutas da Sacra. Os dados vêm das fichas cadastrais (interessado e proprietário) e do contrato cadastrado; confira tudo antes de gerar. O PDF sai pronto para subir no CredSign. Nada digitado aqui é gravado — inclusive os dados bancários dos beneficiários."
       />
-      <GeradorContratos fichas={opcoesFicha} contratos={opcoesContrato} />
+      <GeradorContratos fichas={opcoesFicha} contratos={opcoesContrato} fichasProprietario={opcoesProprietario}
+        fichaProprietarioInicial={opcoesProprietario.some((f) => f.id === fichaProprietarioInicial) ? fichaProprietarioInicial : undefined} />
     </div>
   );
 }

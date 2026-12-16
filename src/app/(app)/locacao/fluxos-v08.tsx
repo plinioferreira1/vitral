@@ -76,6 +76,7 @@ export function AcessosLocacaoV08({ tipo, permissoes }: { tipo: "entrada" | "rec
   const itens = tipo === "entrada" ? [
     { href: "/locacao/operacao?aba=nova_locacao", titulo: "Kanban de novas locações", desc: "Acompanhe interessados, visitas, análise, contrato e entrega de chaves.", icon: ClipboardList, cor: "border-t-brand" },
     { href: "/locacao/ficha-cadastral", titulo: "Fichas e análise cadastral", desc: "Acompanhe as fichas recebidas e os documentos dos interessados.", icon: ClipboardList, cor: "border-t-sky-600" },
+    ...(permissoes?.nivelComAcessoTotal ? [{ href: "/locacao/contratos", titulo: "Gerar contratos", desc: "Contrato de locação e de prestação de serviços (CPS), preenchidos pelas fichas cadastrais.", icon: FileText, cor:"border-t-brand" }] : []),
     { href: "/locacao/novo", titulo: "Cadastrar contrato", desc: "Registre o contrato e acompanhe a locação na carteira.", icon: House, cor:"border-t-emerald-600" },
   ] : [
     { href: "/locacao/documentos", titulo: "Documentos da locação", desc: "Consulte e gerencie os documentos cadastrados.", icon: FileText, cor:"border-t-sky-600" },

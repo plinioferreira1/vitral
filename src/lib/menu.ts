@@ -87,6 +87,7 @@ export function montarMenu(p: PermissoesUsuario): ItemMenu[] {
           children: [
             { href: "/locacao?aba=recursos", label: "Central de recursos" },
             { href: "/locacao/documentos", label: "Documentos" },
+            ...(p.nivelComAcessoTotal ? [{ href: "/locacao/contratos", label: "Gerar contratos" }] : []),
             ...(p.podeConfigurar ? [
               { href: "/locacao/emails", label: "E-mails da Locação" },
               { href: "/locacao/comunicados", label: "Comunicados" },
