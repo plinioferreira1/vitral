@@ -46,9 +46,8 @@ export function AcessoV08({
   return (
     <main className="min-h-dvh bg-background text-ink">
       <div className="mx-auto flex min-h-dvh w-full max-w-[1440px] flex-col px-4 py-4 sm:px-6 sm:py-6">
-        <header className="flex min-w-0 items-center justify-between gap-4 border-b border-border pb-4 sm:pb-5">
-          <p className="flex min-h-11 items-center text-[25px] font-bold leading-none tracking-tight text-brand">Vitral</p>
-          <SacraLogo className="w-28 sm:w-48" />
+        <header className="flex min-w-0 items-center justify-center border-b border-border pb-4 sm:pb-5">
+          <SacraLogo className="w-44 sm:w-60" />
         </header>
 
         <div className="mx-auto grid w-full max-w-[1120px] flex-1 content-center gap-5 py-6 sm:py-10 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] lg:gap-6 xl:gap-8">
