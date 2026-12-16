@@ -9,6 +9,7 @@ import { cookies } from "next/headers";
 import { COOKIE_AVISO, lerAviso } from "@/lib/aviso";
 import { AvisoTela } from "@/components/aviso-tela";
 import { VigiaAcoes } from "@/components/vigia-acoes";
+import { RegistrarAppInstalado } from "@/components/registrar-app-instalado";
 import { TopBar, type NotificacaoTopBar } from "@/components/topbar";
 import { hojeISO } from "@/lib/data-br";
 import { addDays, differenceInCalendarDays, format, parseISO } from "date-fns";
@@ -249,6 +250,7 @@ export default async function AppLayout({
 
       <AvisoTela aviso={aviso} />
       <VigiaAcoes />
+      <RegistrarAppInstalado />
 
       <main className="min-w-0 flex-1">
         <div className="app-content mx-auto w-full min-w-0 px-4 py-4 sm:px-6 sm:py-5">

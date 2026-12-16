@@ -3,6 +3,10 @@ import { NextResponse, type NextRequest } from "next/server";
 
 // "/api/cron": chamado pelo agendamento da Vercel, sem usuário logado — a
 // própria rota exige o CRON_SECRET. "/cadastro" recebe as fichas públicas.
+// Arquivos do app instalável (sem nenhum dado): o navegador busca o manifesto
+// sem cookies e o service worker não aceita desvio; para corretor, o desvio a
+// /cartorio também quebrava as notificações.
+const ARQUIVOS_APP = ["/manifest.webmanifest", "/sw-demandas.js", "/offline.html"];
 const PUBLIC_PATHS = [
   "/login",
   "/auth",
@@ -31,6 +35,8 @@ const ROTAS_CORRETOR = [
 ];
 
 export async function proxy(request: NextRequest) {
+  if (ARQUIVOS_APP.includes(request.nextUrl.pathname)) return NextResponse.next();
+
   let supabaseResponse = NextResponse.next({ request });
 
   // Redirecionamentos também precisam devolver os cookies renovados pelo Auth.

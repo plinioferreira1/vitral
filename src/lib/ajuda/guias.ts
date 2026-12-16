@@ -268,6 +268,23 @@ const INTRO_SAN = "Copie, cole no campo de informações internas do SAN e preen
 
 export const GUIAS_FIXOS: Topico[] = [
   {
+    slug: "instalar-o-vitral-no-celular",
+    assunto: "Primeiros passos",
+    tipo: "passo-a-passo",
+    titulo: "Instalar o VITRAL no celular",
+    descricao: "Coloque o VITRAL na tela inicial do iPhone ou Android e use como aplicativo, sem baixar nada da loja.",
+    corpo: {
+      tipo: "definicoes",
+      itens: [
+        { termo: "iPhone", texto: "Abra vitral.sacraimoveis.com.br no Safari (precisa ser o Safari). Toque no botão Compartilhar (quadrado com a seta para cima), role e toque em \"Adicionar à Tela de Início\". Confirme o nome VITRAL e toque em \"Adicionar\"." },
+        { termo: "Android", texto: "Abra vitral.sacraimoveis.com.br no Chrome. Toque nos três pontinhos no canto de cima e em \"Instalar app\" (em alguns aparelhos aparece \"Adicionar à tela inicial\"). Confirme em \"Instalar\"." },
+        { termo: "Depois de instalar", texto: "Abra sempre pelo ícone do VITRAL na tela inicial: ele abre em tela cheia, já no Início. Faça login uma vez e ele lembra. As atualizações chegam sozinhas, sem precisar reinstalar." },
+        { termo: "Notificações", texto: "Com o app instalado, abra Demandas e toque em \"Ativar notificações\" para receber aviso de nova tarefa ou atualização. No iPhone, as notificações só funcionam pelo app instalado na tela inicial." },
+        { termo: "Sem internet", texto: "O VITRAL precisa de internet para mostrar os dados. Sem conexão, o app mostra um aviso com o botão \"Tentar de novo\"." },
+      ],
+    },
+  },
+  {
     slug: "passo-a-passo-de-captacao",
     assunto: "Captação",
     tipo: "passo-a-passo",
