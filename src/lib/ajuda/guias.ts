@@ -2,6 +2,24 @@ import type { Topico } from "./topicos";
 
 /** Guias, modelos e documentos fixos da Central de ajuda (antes em materiais-corretor.tsx). */
 
+const INFORMACOES_INTERNAS_LOCACAO = `INFORMAÇÕES INTERNAS DO IMÓVEL — LOCAÇÃO
+
+DISPONÍVEL A PARTIR DE: ____________________
+
+* Aluguel é negociável? ( ) S ( ) N – Piso aceito: R$ __________
+
+CONTAS DE CONSUMO
+
+* Água: ( ) Individualizada ( ) No condomínio
+* Luz: ( ) Individualizada ( ) No condomínio
+* Gás: ( ) Canalizado individualizado ( ) Canalizado incluso no condomínio ( ) Botijão
+
+REGRAS DO IMÓVEL
+
+* Aceita pet? ( ) Sim ( ) Não – Restrições (porte, quantidade): __________
+* Pode instalar ar-condicionado? ( ) Sim ( ) Não – Já tem ponto/dreno? ( ) Sim ( ) Não
+* Vagas: ___ ( ) Coberta ( ) Descoberta`;
+
 const MENSAGEM_PORTEIRO = `Olá! Sou [seu nome], corretor(a) na Sacra Netimóveis (CRECI [seu CRECI]), e gostaria de propor uma parceria que pode trazer benefícios pra todos.
 
 Atuamos na compra, venda e locação de imóveis, e tenho clientes interessados em apartamentos nesse condomínio e região.
@@ -425,6 +443,14 @@ export const GUIAS_FIXOS: Topico[] = [
         "Na mesma tela aparecem os contratos ativos com endereço, condomínio ou unidade faltando — vale completar o cadastro.",
       ],
     },
+  },
+  {
+    slug: "informacoes-internas-do-imovel-locacao",
+    assunto: "Locação",
+    tipo: "mensagem",
+    titulo: "Informações internas do imóvel para locação",
+    descricao: "Roteiro para levantar com o proprietário: disponibilidade, piso do aluguel, contas de consumo, pet, ar-condicionado e vagas. Copie, marque com X e guarde com a captação.",
+    corpo: { tipo: "mensagem", texto: INFORMACOES_INTERNAS_LOCACAO },
   },
   {
     slug: "selecao-de-imoveis-para-cliente",
