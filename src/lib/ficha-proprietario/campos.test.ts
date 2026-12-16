@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MODALIDADES_LOCACAO, camposVisiveis, validarContas, validarDadosProprietario, nomeObjetoConta, LIMITE_CONTA, rotuloAnexo } from "./campos";
+import { MODALIDADES_LOCACAO, validarDadosProprietarioServidor, camposVisiveis, validarContas, validarDadosProprietario, nomeObjetoConta, LIMITE_CONTA, rotuloAnexo } from "./campos";
 
 describe("ficha de captação", () => {
   it("exige os dados de repasse e aceita Pix opcional", () => {
@@ -38,5 +38,13 @@ describe("ficha de captação", () => {
     expect(validarDadosProprietario({...base,modalidade_locacao:"Outra"},1).erros).toContain("Modalidade de locação");
     expect(validarDadosProprietario({...base,modalidade_locacao:"Garantida"},1).erros).toEqual([]);
     expect(MODALIDADES_LOCACAO.map(m=>m.valor)).toEqual(["Tradicional","Garantida"]);
+  });
+  it("servidor aceita ficha da tela antiga sem modalidade, mas não valor inválido", () => {
+    const base={imovel:"SQS 100 Bloco A apto 101",tipo_imovel:"Apartamento",finalidade:"Residencial",situacao:"Desocupado"};
+    const r=validarDadosProprietarioServidor(base);
+    expect(r.erros).not.toContain("Modalidade de locação");
+    expect(r.dados).not.toHaveProperty("modalidade_locacao");
+    expect(validarDadosProprietarioServidor({...base,modalidade_locacao:"Outra"}).erros).toContain("Modalidade de locação");
+    expect(validarDadosProprietarioServidor({...base,modalidade_locacao:"Garantida"}).dados.modalidade_locacao).toBe("Garantida");
   });
 });

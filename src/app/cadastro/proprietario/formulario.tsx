@@ -67,7 +67,11 @@ export function FormularioProprietario() {
     if (etapa < 4) { avancar(); return; }
     if (enviando || !aceite || !assinatura) { setErro("Confirme a declaração e faça sua assinatura."); return; }
     const { dados: validados, erros } = validarDadosProprietario(dados);
-    if (erros.length) { setErro("Confira: " + erros.join(", ") + "."); return; }
+    if (erros.length) {
+      const alvo = ETAPAS_PROPRIETARIO.findIndex((_, i) => validarDadosProprietario(dados, i).erros.length > 0);
+      if (alvo >= 0) { mudarEtapa(alvo); setErro("Confira os campos: " + validarDadosProprietario(dados, alvo).erros.join(", ") + "."); return; }
+      setErro("Confira: " + erros.join(", ") + "."); return;
+    }
     setEnviando(true); setErro(""); setProgresso("Preparando envio seguro…");
     try {
       const anexos = Object.entries(arquivos).map(([tipo, f]) => ({ tipo, nome: f.name, mime: f.type, tamanho: f.size }));

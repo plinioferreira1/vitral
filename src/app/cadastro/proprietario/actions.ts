@@ -6,7 +6,7 @@ import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checar } from "@/lib/aviso";
-import { BUCKET_PROPRIETARIOS, DECLARACAO_PROPRIETARIO, nomeObjetoConta, validarContas, validarDadosProprietario, type ContaAnexa } from "@/lib/ficha-proprietario/campos";
+import { BUCKET_PROPRIETARIOS, DECLARACAO_PROPRIETARIO, nomeObjetoConta, validarContas, validarDadosProprietarioServidor, type ContaAnexa } from "@/lib/ficha-proprietario/campos";
 import type { Json } from "@/lib/database.types";
 
 const TENANT = "fc91a390-af99-4357-95e1-e173a8213abf";
@@ -26,7 +26,7 @@ function assinaturaValida(assinatura: string) {
 }
 
 async function verificarEntrada(dados: unknown, assinatura: string, aceite: boolean) {
-  const validado = validarDadosProprietario(dados);
+  const validado = validarDadosProprietarioServidor(dados);
   if (validado.erros.length) return { ok: false, erro: "Confira: " + validado.erros.join(", ") + "." } as const;
   if (aceite !== true || !assinaturaValida(assinatura)) return { ok: false, erro: "Confirme a declaração e assine a ficha." } as const;
   try { await (await PDFDocument.create()).embedPng(assinatura); } catch { return { ok: false, erro: "A assinatura não foi reconhecida. Limpe e assine novamente." } as const; }
