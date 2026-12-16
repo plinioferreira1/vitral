@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
-import { Download, FileText } from "lucide-react";
+import Link from "next/link";
+import { Download, FileSignature, FileText } from "lucide-react";
 import { CabecalhoPagina } from "@/components/cabecalho-pagina";
 import { VoltarLink } from "@/components/voltar-link";
-import { CARD_CLASS, PRIMARY_BUTTON_CLASS } from "@/components/ui/styles";
+import { CARD_CLASS, PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/ui/styles";
 import { obterFichaProprietario } from "@/lib/ficha-proprietario/acesso";
 import { camposVisiveis, ETAPAS_PROPRIETARIO, TIPOS_CONTA_IMOVEL, TIPOS_DOCUMENTO_PROPRIETARIO, validarContas, type DadosProprietario } from "@/lib/ficha-proprietario/campos";
 
@@ -14,7 +15,7 @@ export default async function DetalheProprietarioPage({ params }: { params: Prom
   const documentos = validarContas(ficha.documentos) ?? [];
   return <div className="mx-auto w-full min-w-0 space-y-4">
     <VoltarLink href="/locacao/ficha-proprietario" label="Fichas de proprietários" />
-    <CabecalhoPagina destaque titulo={ficha.proprietario_nome ?? "Ficha do proprietário"} descricao={ficha.imovel_referencia ?? ""} acao={<a href={"/locacao/ficha-proprietario/" + id + "/pdf"} className={PRIMARY_BUTTON_CLASS}><Download size={16}/> PDF assinado</a>} />
+    <CabecalhoPagina destaque titulo={ficha.proprietario_nome ?? "Ficha do proprietário"} descricao={ficha.imovel_referencia ?? ""} acao={<div className="flex flex-wrap gap-2"><Link href={"/locacao/contratos?ficha_proprietario=" + id} className={SECONDARY_BUTTON_CLASS}><FileSignature size={16}/> Gerar contrato (CPS)</Link><a href={"/locacao/ficha-proprietario/" + id + "/pdf"} className={PRIMARY_BUTTON_CLASS}><Download size={16}/> PDF assinado</a></div>} />
     {!dados.modalidade_locacao && <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">Modalidade de locação não informada nesta ficha (enviada pela tela anterior à escolha). Confirme com o proprietário se prefere locação tradicional ou garantida.</p>}
     <div className="grid gap-4 lg:grid-cols-2">
       {ETAPAS_PROPRIETARIO.map((s,i) => <section key={s.titulo} className={CARD_CLASS + " p-4"}>

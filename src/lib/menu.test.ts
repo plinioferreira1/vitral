@@ -105,12 +105,11 @@ describe("navegação por acesso", () => {
     };
     expect(grupo("Novas locações")).toEqual(["/locacao?aba=entrada", "/locacao/anuncios", "/locacao/ficha-cadastral"]);
     expect(grupo("Gestão de contratos")).toEqual(["/locacao?aba=agenda", "/locacao/debitos", "/locacao/caucoes", "/locacao?aba=rescisao", "/locacao/operacao"]);
-    expect(grupo("Documentos e ferramentas")).toEqual(["/locacao?aba=recursos", "/locacao/documentos", "/locacao/emails", "/locacao/comunicados"]);
+    expect(grupo("Documentos e ferramentas")).toEqual(["/locacao?aba=recursos", "/locacao/documentos", "/locacao/contratos", "/locacao/emails", "/locacao/comunicados"]);
     const semGestao = montarMenu({ ...gestor, podeConfigurar: false, nivelComAcessoTotal: false });
     const destinosRestritos = destinos(semGestao);
     expect(destinosRestritos).not.toContain("/locacao/emails");
     expect(destinosRestritos).not.toContain("/locacao/contratos");
-    expect(destinos(menu)).not.toContain("/locacao/contratos");
     expect(destinosRestritos).toContain("/locacao/ficha-cadastral");
   });
   it("Configurações é um único link, sem submenu, só para quem configura", () => {

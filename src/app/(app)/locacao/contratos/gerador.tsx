@@ -17,6 +17,7 @@ import {
 } from "@/lib/contratos-locacao/montar";
 import { formatarCentavos, textoParaCentavos } from "@/lib/termo-entrega/extenso";
 import { formatarCpfCnpj } from "@/lib/mascaras";
+import type { CpsDaFicha } from "@/lib/contratos-locacao/ficha-proprietario";
 
 export type FichaOpcao = {
   id: string;
@@ -26,6 +27,7 @@ export type FichaOpcao = {
   garantia: string;
   imovelInteresse: string;
 };
+export type FichaProprietarioOpcao = { id: string; rotulo: string; cps: CpsDaFicha };
 export type ContratoOpcao = {
   id: string;
   rotulo: string;
@@ -127,8 +129,10 @@ async function baixar(corpo: unknown, aoErro: (m: string) => void) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-export function GeradorContratos({ fichas, contratos }: { fichas: FichaOpcao[]; contratos: ContratoOpcao[] }) {
-  const [aba, setAba] = useState<"locacao" | "cps">("locacao");
+export function GeradorContratos({ fichas, contratos, fichasProprietario, fichaProprietarioInicial }: { fichas: FichaOpcao[]; contratos: ContratoOpcao[]; fichasProprietario: FichaProprietarioOpcao[]; fichaProprietarioInicial?: string }) {
+  const inicial = fichasProprietario.find((f) => f.id === fichaProprietarioInicial);
+  const [aba, setAba] = useState<"locacao" | "cps">(inicial ? "cps" : "locacao");
+  const [fichaProprietario, setFichaProprietario] = useState(inicial?.id ?? "");
   const [erro, setErro] = useState("");
   const [gerando, setGerando] = useState("");
 
@@ -151,11 +155,12 @@ export function GeradorContratos({ fichas, contratos }: { fichas: FichaOpcao[]; 
   const [dataLoc, setDataLoc] = useState(hoje());
 
   // ---- prestação de serviços ----
-  const [contratante, setContratante] = useState<Pessoa>(PESSOA_VAZIA);
-  const [imovelCps, setImovelCps] = useState<Imovel>(IMOVEL_VAZIO);
-  const [aluguelCps, setAluguelCps] = useState("");
-  const [modalidade, setModalidade] = useState<ModalidadeCps>("tradicional");
-  const [beneficiarios, setBeneficiarios] = useState<Beneficiario[]>([BENEFICIARIO_VAZIO]);
+  const [contratante, setContratante] = useState<Pessoa>(inicial?.cps.contratante ?? PESSOA_VAZIA);
+  const [imovelCps, setImovelCps] = useState<Imovel>(inicial ? { ...IMOVEL_VAZIO, ...inicial.cps.imovel } : IMOVEL_VAZIO);
+  const [aluguelCps, setAluguelCps] = useState(inicial?.cps.aluguel ?? "");
+  const [modalidade, setModalidade] = useState<ModalidadeCps>(inicial?.cps.modalidade ?? "tradicional");
+  const [beneficiarios, setBeneficiarios] = useState<Beneficiario[]>(inicial ? [inicial.cps.beneficiario] : [BENEFICIARIO_VAZIO]);
+  const avisosProprietario = fichasProprietario.find((f) => f.id === fichaProprietario)?.cps.avisos ?? [];
   const [dataCps, setDataCps] = useState(hoje());
 
   const termino = useMemo(() => dataTermino(inicio, Number(prazo)), [inicio, prazo]);
@@ -177,6 +182,19 @@ export function GeradorContratos({ fichas, contratos }: { fichas: FichaOpcao[]; 
     setContratante((p) => ({ ...p, nome: c.locador.nome, cpf: c.locador.cpf, rg: c.locador.rg, email: c.locador.email, endereco: c.locador.endereco }));
     setImovelCps((i) => ({ ...i, ...c.imovel }));
     setBeneficiarios((b) => (b.length === 1 && !b[0].nome ? [{ ...b[0], nome: c.locador.nome, cpf: c.locador.cpf }] : b));
+  }
+
+  function usarFichaProprietario(id: string) {
+    setFichaProprietario(id);
+    const f = fichasProprietario.find((x) => x.id === id);
+    if (!f) return;
+    setContratante(f.cps.contratante);
+    setImovelCps({ ...IMOVEL_VAZIO, ...f.cps.imovel });
+    if (f.cps.aluguel) setAluguelCps(f.cps.aluguel);
+    if (f.cps.modalidade) setModalidade(f.cps.modalidade);
+    setBeneficiarios([f.cps.beneficiario]);
+    setAba("cps");
+    setErro("");
   }
 
   function aoMudarPrimeiroVenc(v: string) {
@@ -226,7 +244,7 @@ export function GeradorContratos({ fichas, contratos }: { fichas: FichaOpcao[]; 
 
   return (
     <div className="space-y-4">
-      <div className={`${CARD_CLASS} grid gap-3 p-5 sm:grid-cols-2`}>
+      <div className={`${CARD_CLASS} grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-3`}>
         <label className="block min-w-0">
           <span className="mb-1 block text-xs font-medium text-ink-muted">Ficha cadastral do locatário (concluída)</span>
           <select defaultValue="" onChange={(e) => usarFicha(e.target.value)} className={INPUT_CLASS}>
@@ -242,6 +260,15 @@ export function GeradorContratos({ fichas, contratos }: { fichas: FichaOpcao[]; 
             <option value="">Escolha para preencher locador e imóvel</option>
             {contratos.map((c) => (
               <option key={c.id} value={c.id}>{c.rotulo}</option>
+            ))}
+          </select>
+        </label>
+        <label className="block min-w-0">
+          <span className="mb-1 block text-xs font-medium text-ink-muted">Ficha do proprietário (recebida)</span>
+          <select value={fichaProprietario} onChange={(e) => usarFichaProprietario(e.target.value)} className={INPUT_CLASS}>
+            <option value="">Escolha para preencher o contrato de prestação de serviços</option>
+            {fichasProprietario.map((f) => (
+              <option key={f.id} value={f.id}>{f.rotulo}</option>
             ))}
           </select>
         </label>
@@ -333,6 +360,12 @@ export function GeradorContratos({ fichas, contratos }: { fichas: FichaOpcao[]; 
         </>
       ) : (
         <>
+          {avisosProprietario.length > 0 && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              <p className="font-semibold">Preenchido pela ficha do proprietário — confira antes de gerar:</p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-5">{avisosProprietario.map((a) => <li key={a}>{a}</li>)}</ul>
+            </div>
+          )}
           <Secao titulo="Contratante (proprietário)">
             <CamposPessoa p={contratante} set={setContratante} />
           </Secao>
