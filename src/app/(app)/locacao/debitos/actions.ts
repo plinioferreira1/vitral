@@ -772,3 +772,48 @@ export async function verificarRespostasZoho() {
     await avisar("erro", detalheSeguro);
   }
 }
+
+import { cabecalhoParaResposta } from "@/lib/debitos/zoho-respostas";
+import { doPedido } from "@/lib/debitos/retornos";
+import { enviarEmail } from "@/lib/email";
+import { textoParaHtml } from "@/lib/debitos/regras";
+import { layoutEmailSacra } from "@/lib/email-layout-sacra";
+
+export async function responderAdministradora(form: FormData) {
+  const ctx=await contexto();
+  if (!ctx) return;
+  const corpo=String(form.get("corpo")??"").trim();
+  if(!corpo || corpo.length>5000) return avisar("erro","Escreva uma resposta de até 5.000 caracteres.");
+  const {data:r}=await ctx.supabase.from("debitos_respostas_email")
+    .select("*,pedido:debitos_solicitacoes!inner(*)").eq("tenant_id",ctx.tenantId)
+    .eq("id",String(form.get("resposta_id")??"")).maybeSingle();
+  if(!r?.pedido || r.pedido.tenant_id!==ctx.tenantId || !doPedido(r.pedido,r) ||
+    r.pedido.destinatario.trim().toLowerCase()!==r.remetente.trim().toLowerCase() ||
+    !emailValido(r.remetente) || /[\r\n,;<>]/.test(r.remetente+r.pedido.codigo_resposta)) {
+    return avisar("erro","Não foi possível confirmar o destinatário deste pedido.");
+  }
+  const {data:ultima}=await ctx.supabase.from("debitos_respostas_email").select("id")
+    .eq("tenant_id",ctx.tenantId).eq("solicitacao_id",r.pedido.id)
+    .order("recebido_em",{ascending:false}).limit(1).maybeSingle();
+  if(ultima?.id!==r.id) return avisar("erro","Confira a mensagem mais recente antes de responder.");
+  const emRespostaA=await cabecalhoParaResposta(r.mensagem_id).catch(()=>null);
+  if(!emRespostaA) return avisar("erro","Não foi possível localizar a conversa no Zoho. Nenhum e-mail foi enviado.");
+  const db=createAdminClient();
+  const {error}=await db.from("debitos_replicas").insert({
+    resposta_id:r.id,tenant_id:ctx.tenantId,autor_id:ctx.autor.id,autor_nome:ctx.autor.nome,corpo
+  });
+  if(error) return avisar("erro",error.code==="23505"?"Esta resposta já foi registrada. Confira o histórico.":"Não foi possível registrar a resposta. Nenhum e-mail foi enviado.");
+  const caixa="locacao@sacraimoveis.com.br";
+  try {
+    await enviarEmail({destinatarios:[r.remetente],remetenteEmail:caixa,responderPara:caixa,
+      emRespostaA,assunto:"Re: "+r.assunto.replace(/^(?:(?:re|res):\s*)+/i,"").replace(/[\r\n]/g," "),
+      texto:corpo,html:layoutEmailSacra("Locação","Conferência de débitos",textoParaHtml(corpo),"",640,true)});
+  } catch {
+    atualizarTelas();
+    return avisar("erro","Envio sem confirmação. Confira a pasta Enviados do Zoho antes de reenviar.");
+  }
+  const {error:falha}=await db.from("debitos_replicas").update({enviada_em:new Date().toISOString()})
+    .eq("tenant_id",ctx.tenantId).eq("resposta_id",r.id);
+  atualizarTelas();
+  await avisar(falha?"erro":"sucesso",falha?"E-mail enviado, mas o histórico não foi atualizado. Não reenvie.":"Resposta enviada para "+r.remetente+".");
+}

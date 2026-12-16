@@ -22,3 +22,10 @@ it("separa conversas mesmo com remetente igual",()=>{
   expect(doPedido(pedido,{...retorno,assunto:"Boleto"})).toBe(false);
   expect(doPedido(pedido,{...retorno,solicitacao_id:"2"})).toBe(false);
 });
+
+import { idInternet } from "./retornos";
+it("usa o identificador da mensagem recebida e rejeita identificadores ambíguos",()=>{
+  expect(idInternet("From: a@b.com\r\nMessage-ID: <123@b.com>\r\nSubject: teste")).toBe("<123@b.com>");
+  expect(idInternet("Message-ID: <1@b>\nMessage-ID: <2@b>")).toBeNull();
+  expect(idInternet("In-Reply-To: <1@b>")).toBeNull();
+});

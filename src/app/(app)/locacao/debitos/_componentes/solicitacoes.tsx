@@ -1,4 +1,4 @@
-import { BotaoCopiarLink } from "@/components/botao-copiar-link";
+import { responderAdministradora } from "../actions";
 import { pedidoEmail } from "@/lib/debitos/pedido-email";
 import { assuntoDaResposta } from "@/lib/debitos/retornos";
 import Link from "next/link";
@@ -98,7 +98,8 @@ export function Solicitacoes({
   const retorno = (id?: string|null) => id ? dados.respostasZoho.find(r=>r.solicitacao_id===id) : undefined;
   const etapa = (l: DadosPainel["linhas"][number]) => {
     if(!l.contrato.ativo || !emAberto(l.condominio!.status)) return 3;
-    if(retorno(l.verificacaoCondominio?.solicitacao_id)) return 0;
+    const ultima=retorno(l.verificacaoCondominio?.solicitacao_id);
+    if(ultima) return ultima.replica?.enviada_em ? 2 : 0;
     return l.condominio!.status==="pendente" ? 1 : 2;
   };
   const filas = ["Revisar respostas","Consultar","Aguardando retorno","Histórico e conferências concluídas"].map((nome,i)=>({
@@ -164,7 +165,7 @@ export function Solicitacoes({
         <details key={fila.nome} open={indice===filas.findIndex(f=>f.grupos.length>0)} className="space-y-2">
         <summary className="cursor-pointer py-2 text-sm font-semibold">{fila.nome} · {fila.grupos.length} {fila.grupos.length===1?"administradora":"administradoras"}</summary>
         {fila.grupos.map(({ adm, linhas }) => {
-          const abertas = linhas.filter(l=>[1,2].includes(etapa(l)));
+          const abertas = linhas.filter(l=>[1,2].includes(etapa(l)) && !retorno(l.verificacaoCondominio?.solicitacao_id));
           const enviosDaAdm = dados.solicitacoes.filter(s=>s.administradora_id===adm.id);
           const revisar = linhas.filter(l=>etapa(l)===0);
           const { grupos: previa } = agruparPorAdministradora(abertas.map(paraUnidade), { somenteMetodoEmail: false });
@@ -248,7 +249,7 @@ export function Solicitacoes({
                   {enviosDaAdm.map(s=>{
                     const mensagens=dados.respostasZoho.filter(r=>r.solicitacao_id===s.id);
                     const atuais=linhas.filter(l=>l.verificacaoCondominio?.solicitacao_id===s.id && etapa(l)!==3);
-                    const pendente=atuais.length>0 && mensagens.length>0;
+                    const pendente=atuais.length>0 && mensagens.length>0 && !mensagens[0].replica?.enviada_em;
                     const titulo=pendente ? assuntoDaResposta(mensagens[0].resumo,mensagens[0].tem_anexo) : null;
                     return <details open={pendente} id={"pedido-"+s.id} key={s.id} className="space-y-2 rounded-lg bg-background px-3 py-2.5">
                       <summary className="cursor-pointer text-xs font-semibold">
@@ -257,8 +258,21 @@ export function Solicitacoes({
                       {mensagens.map(r=><div key={r.id} className="space-y-1 border-l-2 border-brand/40 pl-3 text-sm">
                         <p className="text-xs text-ink-muted">{r.remetente} · {formatarDataHoraBR(r.recebido_em)} {r.tem_anexo && "· Anexo no Zoho"}</p>
                         <p>{r.resumo || "Leia a mensagem completa no Zoho."}</p>
+                        {r.replica && <details className="mt-2 text-xs">
+                          <summary className="cursor-pointer font-medium">{r.replica.enviada_em ? "Resposta enviada por "+r.replica.autor_nome+" · "+formatarDataHoraBR(r.replica.enviada_em) : "Envio sem confirmação. Confira o Zoho antes de tentar novamente."}</summary>
+                          <p className="mt-1 whitespace-pre-wrap">{r.replica.corpo}</p>
+                        </details>}
+                        {perms.operar && !r.replica && r.id===mensagens[0].id && <details className="mt-2">
+                          <summary className="cursor-pointer font-semibold text-brand">Responder</summary>
+                          <form action={responderAdministradora} className="mt-2 space-y-2">
+                            <input type="hidden" name="resposta_id" value={r.id}/>
+                            <p className="break-all text-xs">Para {r.remetente}</p>
+                            <textarea aria-label="Sua resposta" className={INPUT_CLASS+" min-h-36"} name="corpo" maxLength={5000} required placeholder="Escreva sua resposta"
+                              defaultValue={titulo==="Completar identificação" ? "Olá! Seguem os dados para a consulta.\n\n"+atuais.map(l=>descreverUnidade(paraUnidade(l))).join("\n\n")+"\n\nPoderiam confirmar se há débitos em aberto? Obrigado!" : ""}/>
+                            <BotaoComConfirmacao className={PRIMARY_BUTTON_CLASS} mensagem={"Enviar a resposta para "+r.remetente+"?"} textoEnviando="Enviando…">Enviar resposta</BotaoComConfirmacao>
+                          </form>
+                        </details>}
                       </div>)}
-                      {titulo==="Completar identificação" && <BotaoCopiarLink rotulo="Copiar identificação para responder no Zoho" texto={atuais.map(l=>descreverUnidade(paraUnidade(l))).join("\n\n")} />}
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                         <p className="min-w-0 text-ink-muted">
                           {formatarDataHoraBR(s.enviado_em)} · {s.enviado_por_nome ?? "—"} · {s.itens.length} unidade(s) · para {s.destinatario}

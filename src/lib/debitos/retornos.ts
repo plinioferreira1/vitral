@@ -19,3 +19,8 @@ export function assuntoDaResposta(resumo:string|null,anexo:boolean) {
   if(anexo)return "Conferir anexo";
   return "Resposta recebida · conferir";
 }
+
+export function idInternet(cabecalho:string) {
+  const ids=[...cabecalho.replace(/\r?\n[ \t]+/g," ").matchAll(/^message-id:[ \t]*(<[^\s<>@]{1,200}@[^\s<>@]{1,200}>)[ \t]*\r?$/gim)];
+  return ids.length===1 ? ids[0][1] : null;
+}

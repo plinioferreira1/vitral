@@ -1,4 +1,4 @@
-import { codigoDoAssunto } from "./retornos";
+import { codigoDoAssunto, idInternet } from "./retornos";
 /**
  * Consulta read-only ao Zoho Mail da locação.
  * Requer OAuth explícito da conta locacao@sacraimoveis.com.br.
@@ -47,7 +47,7 @@ async function jsonZoho<T>(url:string,token:string):Promise<T> {
   if(!obj.data)throw new Error("Zoho Mail não retornou dados válidos.");
   return obj.data;
 }
-async function buscarMensagens() {
+async function acessoZoho() {
   const dc=DATACENTERS[process.env.ZOHO_LOCACAO_DC||"com"]??DATACENTERS.com;
   const cred=new URLSearchParams({
     refresh_token:process.env.ZOHO_LOCACAO_REFRESH_TOKEN!,
@@ -82,8 +82,21 @@ async function buscarMensagens() {
     pastaId=pastas.find(p=>p.folderType?.toLowerCase()==="inbox"||p.folderName?.toLowerCase()==="inbox")?.folderId;
   }
   if(!pastaId)throw new Error("A caixa de entrada do Zoho Mail não foi encontrada.");
+  return {base,token:tokenObj.access_token,pastaId};
+}
+
+export async function cabecalhoParaResposta(id:string) {
+  if(!/^\d{1,30}$/.test(id)) return null;
+  const {base,token,pastaId}=await acessoZoho();
+  const url=base+"/folders/"+encodeURIComponent(pastaId)+"/messages/"+id+"/header?raw=true";
+  const dados=await jsonZoho<{headerContent:string}>(url,token);
+  return idInternet(dados.headerContent);
+}
+
+async function buscarMensagens() {
+  const {base,token,pastaId}=await acessoZoho();
   const url=base+"/messages/view?folderId="+encodeURIComponent(pastaId)+"&limit=100&start=1&status=all";
-  const token = tokenObj.access_token;
+
   return { mensagens: await jsonZoho<EmailZoho[]>(url, token), base, token, pastaId };
 }
 export async function sincronizarRespostasZoho(db:SupabaseClient):Promise<{status:string;novas:number;analisadas:number;conferidas:number}> {
