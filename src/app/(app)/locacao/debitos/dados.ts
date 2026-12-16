@@ -24,7 +24,7 @@ export async function carregarPermissoes(supabase: Supabase, userId: string, niv
 export type Administradora = Tables<"condominio_administradoras">;
 export type Verificacao = Tables<"debitos_verificacoes">;
 export type Solicitacao = Tables<"debitos_solicitacoes"> & { itens: Tables<"debitos_solicitacao_itens">[] };
-export type RespostaZoho = { id:string; tenant_id:string; mensagem_id:string; solicitacao_id:string|null; administradora_id:string|null; remetente:string; assunto:string; resumo:string|null; recebido_em:string; tem_anexo:boolean };
+export type RespostaZoho = { replica: Pick<Tables<"debitos_replicas">,"autor_nome"|"corpo"|"enviada_em"> | null; id:string; tenant_id:string; mensagem_id:string; solicitacao_id:string|null; administradora_id:string|null; remetente:string; assunto:string; resumo:string|null; recebido_em:string; tem_anexo:boolean };
 
 export type ContratoPainel = {
   id: string;
@@ -72,7 +72,7 @@ export async function carregarPainel(supabase: Supabase, tenantId: string, compe
     supabase.from("contratos_locacao").select(SELECT_CONTRATO).eq("tenant_id", tenantId).order("numero"),
     supabase.from("debitos_verificacoes").select("*").eq("tenant_id", tenantId).eq("competencia", competencia),
     supabase.from("debitos_solicitacoes").select("*, itens:debitos_solicitacao_itens ( * )").eq("competencia", competencia).order("enviado_em", { ascending: false }),
-    (supabase as unknown as SupabaseClient).from("debitos_respostas_email").select("id,tenant_id,mensagem_id,solicitacao_id,administradora_id,remetente,assunto,resumo,recebido_em,tem_anexo,debitos_solicitacoes!inner(competencia)").eq("tenant_id",tenantId).eq("debitos_solicitacoes.competencia", competencia).order("recebido_em", { ascending: false }),
+    (supabase as unknown as SupabaseClient).from("debitos_respostas_email").select("id,tenant_id,mensagem_id,solicitacao_id,administradora_id,remetente,assunto,resumo,recebido_em,tem_anexo,replica:debitos_replicas(autor_nome,corpo,enviada_em),debitos_solicitacoes!inner(competencia)").eq("tenant_id",tenantId).eq("debitos_solicitacoes.competencia", competencia).order("recebido_em", { ascending: false }),
   ]);
   const todosContratos = (contratosRaw ?? []) as unknown as ContratoPainel[];
   const lista = verificacoes ?? [];

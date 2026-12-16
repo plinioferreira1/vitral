@@ -24,6 +24,7 @@ import {
 } from "./actions";
 import {
   iniciarRescisao,
+  cancelarRescisao,
   alternarChecklistItemRescisao,
   concluirEtapaRescisao,
   reabrirEtapaRescisao,
@@ -112,7 +113,7 @@ export default async function ContratoLocacaoPage({
 
   // Contrato, rescisão em andamento e contas do ano dependem só do id —
   // vão juntos ao banco, em vez de um esperar o outro.
-  const [{ data: contrato }, { data: rescisaoAtiva, error: erroRescisao }, { data: contasRaw, error: erroContas }, { data: veEmails }] = await Promise.all([
+  const [{ data: contrato }, { data: rescisaoAtiva, error: erroRescisao }, { data: contasRaw, error: erroContas }, { data: veEmails }, {data: canceladas}, {data: categoriaLocacao}, {data: editaLocacao}] = await Promise.all([
     supabase
       .from("contratos_locacao")
       .select(
@@ -135,6 +136,9 @@ export default async function ContratoLocacaoPage({
       .gte("competencia", inicioAno)
       .lte("competencia", fimAno),
     supabase.rpc("debitos_pode_ver"),
+    supabase.from("rescisoes_locacao").select("id,data_aviso,cancelada_em,motivo_cancelamento").eq("contrato_id",id).eq("status","cancelada").order("cancelada_em",{ascending:false}),
+    supabase.rpc("usuario_tem_categoria",{p_categoria:"locacao"}),
+    supabase.rpc("usuario_pode_editar"),
   ]);
 
   if (!contrato) notFound();
@@ -779,6 +783,16 @@ export default async function ContratoLocacaoPage({
               {new Date(rescisaoAtiva.data_aviso + "T00:00:00").toLocaleDateString("pt-BR")}
             </p>
 
+            {c.ativo && categoriaLocacao && editaLocacao && <details className="mb-4">
+              <summary className="cursor-pointer text-sm font-semibold text-brand">Cancelar solicitação de rescisão</summary>
+              <form action={cancelarRescisao} className="mt-2 space-y-3 rounded-lg border border-border p-3">
+                <input type="hidden" name="contrato_id" value={id}/>
+                <input type="hidden" name="rescisao_id" value={rescisaoAtiva.id}/>
+                <p className="text-sm">O contrato permanece ativo. O pedido sai do quadro e as etapas ficam preservadas. Confira eventuais vistorias e cobranças já agendadas.</p>
+                <label className="block text-sm">Motivo<input className={INPUT_CLASS} name="motivo" required maxLength={500} defaultValue="O inquilino desistiu da rescisão."/></label>
+                <BotaoComConfirmacao mensagem="Cancelar este pedido de rescisão e manter o contrato ativo?" className={PRIMARY_BUTTON_CLASS}>Confirmar cancelamento</BotaoComConfirmacao>
+              </form>
+            </details>}
             <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
               Mantenha contato pelo menos uma vez por semana com o inquilino e com o
               proprietário durante todo o processo, atualizando os dois sobre o andamento.
@@ -924,6 +938,10 @@ export default async function ContratoLocacaoPage({
             </form>
           </div>
         )}
+        {!!canceladas?.length && <details className="mt-3 rounded-lg border border-border p-3 text-sm">
+          <summary className="cursor-pointer">Pedidos cancelados ({canceladas.length})</summary>
+          {canceladas.map(r=><p className="mt-2" key={r.id}>Aviso de {dataContratoBR(r.data_aviso)} · Cancelado em {new Date(r.cancelada_em!).toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"})} · {r.motivo_cancelamento}</p>)}
+        </details>}
       </section>
 
         </div>,

@@ -15,6 +15,7 @@ export async function enviarEmail({
   copia,
   nomeRemetente,
   remetenteEmail,
+  emRespostaA,
   anexos,
 }: {
   destinatarios: string[];
@@ -30,6 +31,7 @@ export async function enviarEmail({
   /** endereço exibido no campo From; mantém o usuário SMTP como fallback */
   remetenteEmail?: string;
   /** arquivos anexados (já conferidos por quem chama) */
+  emRespostaA?: string;
   anexos?: { nome: string; conteudo: Buffer; mime: string }[];
 }) {
   const usuario = process.env.ZOHO_EMAIL_USER;
@@ -62,6 +64,8 @@ export async function enviarEmail({
     cc: copia && copia.length > 0 ? copia.join(", ") : undefined,
     replyTo: responderPara || undefined,
     subject: assunto,
+    inReplyTo: emRespostaA,
+    references: emRespostaA,
     html,
     text: texto,
     attachments: anexos?.map((a) => ({ filename: a.nome, content: a.conteudo, contentType: a.mime })),

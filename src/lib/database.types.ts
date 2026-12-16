@@ -2129,6 +2129,52 @@ export type Database = {
           },
         ]
       }
+      debitos_replicas: {
+        Row: {
+          autor_id: string
+          autor_nome: string
+          corpo: string
+          criado_em: string
+          enviada_em: string | null
+          resposta_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          autor_id: string
+          autor_nome: string
+          corpo: string
+          criado_em?: string
+          enviada_em?: string | null
+          resposta_id: string
+          tenant_id: string
+        }
+        Update: {
+          autor_id?: string
+          autor_nome?: string
+          corpo?: string
+          criado_em?: string
+          enviada_em?: string | null
+          resposta_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "debitos_replicas_resposta_id_fkey"
+            columns: ["resposta_id"]
+            isOneToOne: true
+            referencedRelation: "debitos_respostas_email"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "debitos_replicas_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       debitos_respostas_email: {
         Row: {
           administradora_id: string | null
@@ -7432,30 +7478,39 @@ export type Database = {
       }
       rescisoes_locacao: {
         Row: {
+          cancelada_em: string | null
+          cancelada_por: string | null
           concluida_em: string | null
           contrato_id: string
           criado_em: string
           data_aviso: string
           id: string
+          motivo_cancelamento: string | null
           status: string
           tenant_id: string
         }
         ComputedFields: never
         Insert: {
+          cancelada_em?: string | null
+          cancelada_por?: string | null
           concluida_em?: string | null
           contrato_id: string
           criado_em?: string
           data_aviso?: string
           id?: string
+          motivo_cancelamento?: string | null
           status?: string
           tenant_id: string
         }
         Update: {
+          cancelada_em?: string | null
+          cancelada_por?: string | null
           concluida_em?: string | null
           contrato_id?: string
           criado_em?: string
           data_aviso?: string
           id?: string
+          motivo_cancelamento?: string | null
           status?: string
           tenant_id?: string
         }

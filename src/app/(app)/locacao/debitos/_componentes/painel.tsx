@@ -459,7 +459,7 @@ export function Painel({
                     </td>
                     <td className="min-w-0 lg:table-cell lg:px-3 lg:py-3 lg:align-top">
                       <p className="mb-1 text-xs font-medium text-ink-muted lg:hidden">Condomínio</p>
-                      {linha.condominio?.status==="aguardando_administradora" && dados.respostasZoho.some(r=>r.solicitacao_id===linha.verificacaoCondominio?.solicitacao_id)
+                      {linha.condominio?.status==="aguardando_administradora" && dados.respostasZoho.find(r=>r.solicitacao_id===linha.verificacaoCondominio?.solicitacao_id)?.replica===null
                         ? <Link className="text-xs font-semibold text-brand underline" href={hrefPainel(base,{aba:"solicitacoes"})+"#adm-"+linha.administradoraId}>Revisar resposta</Link>
                         : <SituacaoEncargo linha={linha} tipo="condominio" />}
                     </td>

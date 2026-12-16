@@ -178,11 +178,12 @@ export async function concluirEtapaRescisao(formData: FormData) {
     .eq("rescisao_id", rescisaoId)
     .eq("status", "pendente");
 
-  if (!pendentes || pendentes.length === 0) {
-    await checar(supabase
+  if (pendentes?.length === 0) {
+    const {data: fechada} = await supabase
       .from("rescisoes_locacao")
       .update({ status: "concluida", concluida_em: new Date().toISOString() })
-      .eq("id", rescisaoId), "atualizar");
+      .eq("id", rescisaoId).eq("contrato_id",contratoId).eq("status","em_andamento").select("id").maybeSingle();
+    if (!fechada) { await avisar("erro","Confira o estado atual da rescisão."); return; }
 
     await checar(supabase
       .from("contratos_locacao")
@@ -259,4 +260,28 @@ export async function moverRescisao(form: FormData): Promise<{ ok: boolean; mens
   if (op.data?.length !== plano.alterar.length) return falha("As etapas mudaram durante a gravação. Atualize a página para conferir.");
   await avisar("sucesso","Rescisão movimentada. Os checklists foram preservados.");
   return {ok:true,mensagem:"Rescisão movimentada."};
+}
+
+export async function cancelarRescisao(form: FormData) {
+  const sessao = await exigirUsuario();
+  if (!sessao) return;
+  const db = await createClient();
+  const contrato = String(form.get("contrato_id") ?? "");
+  const motivo = String(form.get("motivo") ?? "").trim();
+  const [{data: categoria}, {data: edita}] = await Promise.all([
+    db.rpc("usuario_tem_categoria",{p_categoria:"locacao"}), db.rpc("usuario_pode_editar")
+  ]);
+  if (!categoria || !edita || !motivo || motivo.length>500) {
+    await avisar("erro","Confira sua permissão e o motivo do cancelamento.");
+    return;
+  }
+  const {data,error} = await db.from("rescisoes_locacao")
+    .update({status:"cancelada",motivo_cancelamento:motivo})
+    .eq("tenant_id",sessao.tenantId).eq("contrato_id",contrato)
+    .eq("id",String(form.get("rescisao_id") ?? "")).eq("status","em_andamento")
+    .select("id").maybeSingle();
+  revalidatePath("/locacao");
+  revalidatePath("/locacao/"+contrato);
+  if(error || !data) await avisar("erro","Não foi possível cancelar. Confira se o contrato está ativo e o pedido continua aberto.");
+  else await avisar("sucesso","Solicitação de rescisão cancelada. O contrato continua ativo.");
 }
