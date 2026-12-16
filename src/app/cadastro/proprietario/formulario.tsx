@@ -5,10 +5,10 @@ import { ArrowLeft, ArrowRight, CheckCircle2, FileUp, Trash2 } from "lucide-reac
 import { BotaoEnviar } from "@/components/botao-enviar";
 import { CanvasAssinatura } from "@/components/canvas-assinatura";
 import { createClient } from "@/lib/supabase/client";
-import { BUCKET_PROPRIETARIOS, DECLARACAO_PROPRIETARIO, ETAPAS_PROPRIETARIO, LIMITE_CONTA, MIMES_CONTAS, TIPOS_CONTA_IMOVEL, camposVisiveis, validarDadosProprietario, type DadosProprietario } from "@/lib/ficha-proprietario/campos";
+import { BUCKET_PROPRIETARIOS, DECLARACAO_PROPRIETARIO, ETAPAS_PROPRIETARIO, LIMITE_CONTA, MIMES_CONTAS, TIPOS_ANEXO_PROPRIETARIO, TIPOS_CONTA_IMOVEL, TIPOS_DOCUMENTO_PROPRIETARIO, camposVisiveis, rotuloAnexo, validarDadosProprietario, type DadosProprietario } from "@/lib/ficha-proprietario/campos";
 import { concluirFichaProprietario, prepararFichaProprietario } from "./actions";
 
-const PASSOS = ["Proprietário", "Imóvel", "Repasse", "Contas", "Conferência e assinatura"];
+const PASSOS = ["Proprietário", "Imóvel", "Repasse", "Documentos", "Conferência e assinatura"];
 const INPUT = "mt-2 min-h-12 w-full rounded-lg border border-stone-300 bg-white px-3 text-base text-stone-900 focus:border-[#731515] focus:outline-none focus:ring-2 focus:ring-[#731515]/20";
 const PRIMARIO = "inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[#731515] px-5 font-semibold text-white hover:bg-[#5c1111] disabled:opacity-60";
 const SECUNDARIO = "inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-stone-300 px-4 font-semibold text-stone-700 hover:border-[#731515] disabled:opacity-60";
@@ -52,6 +52,17 @@ export function FormularioProprietario() {
   function remover(tipo: string) {
     setArquivos(a => { const novo = { ...a }; delete novo[tipo]; return novo; });
   }
+  function campoAnexo(t: { chave: string; rotulo: string }, vazio: string) {
+    return <div key={t.chave} className="rounded-xl border border-stone-200 p-3 sm:p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 flex-1"><p className="font-semibold text-stone-900">{t.rotulo}</p><p className="mt-1 break-all text-xs text-stone-500">{arquivos[t.chave]?.name || vazio}</p></div>
+        {arquivos[t.chave] ? <button type="button" disabled={reservaCriada || enviando} onClick={() => remover(t.chave)} className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-stone-200 px-3 text-sm text-stone-600 disabled:opacity-50"><Trash2 size={15}/> Remover</button> :
+          <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-stone-300 px-3 py-2 text-sm font-semibold text-[#731515] focus-within:ring-2 focus-within:ring-[#731515]/30">
+            <FileUp size={16} /> Anexar<input type="file" aria-label={"Anexar " + t.rotulo} className="sr-only" accept=".pdf,.jpg,.jpeg,.png,.webp" disabled={reservaCriada || enviando} onChange={ev => { selecionarArquivo(t.chave, ev.currentTarget.files?.[0]); ev.currentTarget.value = ""; }} />
+          </label>}
+      </div>
+    </div>;
+  }
   async function enviar() {
     if (etapa < 4) { avancar(); return; }
     if (enviando || !aceite || !assinatura) { setErro("Confirme a declaração e faça sua assinatura."); return; }
@@ -67,9 +78,9 @@ export function FormularioProprietario() {
       for (let i = 0; i < preparado.uploads.length; i++) {
         const u = preparado.uploads[i]; const f = arquivos[u.tipo];
         if (!f) { setErro("Um anexo não está disponível. Tente novamente."); return; }
-        setProgresso("Enviando conta " + (i + 1) + " de " + preparado.uploads.length + "…");
+        setProgresso("Enviando anexo " + (i + 1) + " de " + preparado.uploads.length + "…");
         const { error } = await storage.uploadToSignedUrl(u.caminho, u.token, f, { contentType: f.type, upsert: false });
-        if (error) { setErro("Não foi possível enviar " + (TIPOS_CONTA_IMOVEL.find(t => t.chave === u.tipo)?.rotulo ?? "um anexo") + ". Tente novamente; os arquivos já recebidos serão aproveitados."); return; }
+        if (error) { setErro("Não foi possível enviar " + rotuloAnexo(u.tipo) + ". Tente novamente; os arquivos já recebidos serão aproveitados."); return; }
       }
       setProgresso("Conferindo e concluindo a ficha…");
       const final = await concluirFichaProprietario(preparado.sessao, validados, assinatura, aceite);
@@ -106,17 +117,16 @@ export function FormularioProprietario() {
         </div>
       </>}
       {etapa === 3 && <>
-        <div><h2 className="text-xl font-bold">Contas e encargos do imóvel</h2><p className="mt-1 text-sm text-stone-600">Anexe a conta mais recente de cada serviço, se disponível. PDF, JPG, PNG ou WebP · até 10 MB por arquivo.</p></div>
-        <div className="space-y-3">{TIPOS_CONTA_IMOVEL.map(t => <div key={t.chave} className="rounded-xl border border-stone-200 p-3 sm:p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0 flex-1"><p className="font-semibold text-stone-900">{t.rotulo}</p><p className="mt-1 break-all text-xs text-stone-500">{arquivos[t.chave]?.name || "Nenhum arquivo anexado · opcional"}</p></div>
-            {arquivos[t.chave] ? <button type="button" disabled={reservaCriada || enviando} onClick={() => remover(t.chave)} className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-stone-200 px-3 text-sm text-stone-600 disabled:opacity-50"><Trash2 size={15}/> Remover</button> :
-              <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-stone-300 px-3 py-2 text-sm font-semibold text-[#731515] focus-within:ring-2 focus-within:ring-[#731515]/30">
-                <FileUp size={16} /> Anexar<input type="file" aria-label={"Anexar conta de " + t.rotulo} className="sr-only" accept=".pdf,.jpg,.jpeg,.png,.webp" disabled={reservaCriada || enviando} onChange={ev => { selecionarArquivo(t.chave, ev.currentTarget.files?.[0]); ev.currentTarget.value = ""; }} />
-              </label>}
-          </div>
-        </div>)}</div>
-        <p className="text-xs text-stone-500">Se algum serviço não se aplicar ao imóvel, deixe em branco.</p>
+        <div><h2 className="text-xl font-bold">Documentos</h2><p className="mt-1 text-sm text-stone-600">PDF, JPG, PNG ou WebP · até 10 MB por arquivo. Pode ser foto tirada pelo celular, desde que legível.</p></div>
+        <section className="space-y-3">
+          <div><h3 className="font-semibold text-stone-900">Documento com foto</h3><p className="mt-1 text-sm text-stone-600">RG, CNH ou outro documento oficial com foto {dados.tipo_pessoa === "Pessoa jurídica" ? "do representante legal" : "do proprietário"}. CNH digital em PDF pode ir inteira na frente.</p></div>
+          {TIPOS_DOCUMENTO_PROPRIETARIO.map(t => campoAnexo(t, t.chave === "documento_verso" ? "Nenhum arquivo anexado · se houver" : "Nenhum arquivo anexado"))}
+        </section>
+        <section className="space-y-3 border-t border-stone-100 pt-5">
+          <div><h3 className="font-semibold text-stone-900">Contas e encargos do imóvel</h3><p className="mt-1 text-sm text-stone-600">Anexe a conta mais recente de cada serviço, se disponível.</p></div>
+          {TIPOS_CONTA_IMOVEL.map(t => campoAnexo(t, "Nenhum arquivo anexado · opcional"))}
+          <p className="text-xs text-stone-500">Se algum serviço não se aplicar ao imóvel, deixe em branco.</p>
+        </section>
       </>}
       {etapa === 4 && <>
         <div><h2 className="text-xl font-bold">Conferência e assinatura</h2><p className="mt-1 text-sm text-stone-600">Confira os dados fornecidos antes de enviar. Atenção especial aos dados de repasse.</p></div>
@@ -124,7 +134,7 @@ export function FormularioProprietario() {
           <div className="mb-3 flex items-center justify-between gap-2"><h3 className="font-semibold text-[#731515]">{s.titulo}</h3><button type="button" disabled={enviando || reservaCriada} onClick={() => mudarEtapa(i)} className="text-xs font-semibold text-[#731515] hover:underline">Editar</button></div>
           <dl className="grid grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-2">{camposVisiveis(i,dados).filter(c => dados[c.chave]).map(c => <div key={c.chave} className={c.largo ? "sm:col-span-2" : ""}><dt className="text-xs text-stone-500">{c.rotulo}</dt><dd className="break-words text-sm font-medium text-stone-900">{dados[c.chave]}</dd></div>)}</dl>
         </section>)}
-        <section className="rounded-xl border border-stone-200 p-4"><div className="flex items-center justify-between"><h3 className="font-semibold text-[#731515]">Contas anexadas</h3><button type="button" disabled={enviando || reservaCriada} onClick={() => mudarEtapa(3)} className="text-xs font-semibold text-[#731515] hover:underline disabled:opacity-50">Editar</button></div><ul className="mt-2 space-y-1 text-sm text-stone-600">{TIPOS_CONTA_IMOVEL.filter(t => arquivos[t.chave]).map(t => <li key={t.chave} className="break-all">{t.rotulo}: {arquivos[t.chave].name}</li>)}</ul>{Object.keys(arquivos).length === 0 && <p className="mt-2 text-sm text-stone-500">Nenhuma conta anexada.</p>}</section></div>
+        <section className="rounded-xl border border-stone-200 p-4"><div className="flex items-center justify-between"><h3 className="font-semibold text-[#731515]">Documentos anexados</h3><button type="button" disabled={enviando || reservaCriada} onClick={() => mudarEtapa(3)} className="text-xs font-semibold text-[#731515] hover:underline disabled:opacity-50">Editar</button></div><ul className="mt-2 space-y-1 text-sm text-stone-600">{TIPOS_ANEXO_PROPRIETARIO.filter(t => arquivos[t.chave]).map(t => <li key={t.chave} className="break-all">{t.rotulo}: {arquivos[t.chave].name}</li>)}</ul>{Object.keys(arquivos).length === 0 && <p className="mt-2 text-sm text-stone-500">Nenhum documento anexado.</p>}</section></div>
         <label className="flex items-start gap-3 rounded-xl border border-stone-200 bg-[#f7f5f2] p-4 text-sm leading-6 text-stone-700"><input type="checkbox" checked={aceite} disabled={enviando} onChange={ev => setAceite(ev.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-[#731515]" /><span>{DECLARACAO_PROPRIETARIO}</span></label>
         <div className={enviando ? "pointer-events-none opacity-70" : ""}><h3 className="mb-2 text-sm font-semibold text-stone-800">Assinatura do proprietário ou representante legal</h3><CanvasAssinatura onChange={setAssinatura} /></div>
       </>}

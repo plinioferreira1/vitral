@@ -58,7 +58,7 @@ export async function prepararFichaProprietario(entrada: unknown, assinatura: st
   const validado = await verificarEntrada(entrada, assinatura, aceite);
   if (!validado.ok) return { ok: false, erro: validado.erro };
   const documentos = validarContas(anexos);
-  if (!documentos) return { ok: false, erro: "Use um PDF, JPG, PNG ou WebP por tipo de conta, com até 10 MB cada." };
+  if (!documentos) return { ok: false, erro: "Use um PDF, JPG, PNG ou WebP por documento, com até 10 MB cada." };
   const admin = createAdminClient();
   let sessao: Sessao;
   if (anterior) {

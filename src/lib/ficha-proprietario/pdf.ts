@@ -1,5 +1,5 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont } from "pdf-lib";
-import { ETAPAS_PROPRIETARIO, TIPOS_CONTA_IMOVEL, camposVisiveis, type ContaAnexa, type DadosProprietario } from "./campos";
+import { ETAPAS_PROPRIETARIO, TIPOS_CONTA_IMOVEL, TIPOS_DOCUMENTO_PROPRIETARIO, camposVisiveis, type ContaAnexa, type DadosProprietario } from "./campos";
 
 type Entrada = { dados: DadosProprietario; documentos: ContaAnexa[]; assinatura: string; declaracao: string; recebidoEm: string };
 const VINHO = rgb(0.45,0.08,0.08), CINZA = rgb(0.38,0.36,0.34), TEXTO = rgb(0.12,0.11,0.1), BORDA = rgb(0.88,0.86,0.83);
@@ -62,6 +62,11 @@ export async function gerarPdfProprietario(entrada: Entrada) {
   for (let i=0;i<ETAPAS_PROPRIETARIO.length;i++) {
     titulo(ETAPAS_PROPRIETARIO[i].titulo);
     grade(camposVisiveis(i,entrada.dados).filter(c=>entrada.dados[c.chave]).map(c=>({rotulo:c.rotulo,valor:entrada.dados[c.chave],largo:c.largo})));
+  }
+  titulo("Documento com foto");
+  for(const t of TIPOS_DOCUMENTO_PROPRIETARIO) {
+    const doc=entrada.documentos.find(d=>d.tipo===t.chave);
+    texto(t.rotulo+": "+(doc?.nome??"Não anexado"),9);
   }
   titulo("Contas e encargos anexados");
   for(const t of TIPOS_CONTA_IMOVEL) {
