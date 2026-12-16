@@ -135,6 +135,20 @@ export function validarDadosProprietario(entrada: unknown, etapa?: number) {
   return { dados, erros };
 }
 
+/**
+ * Validação do servidor. Fichas abertas antes de 16/12/2026 (tela antiga, sem o
+ * campo de modalidade) ainda podem ser concluídas: sem a modalidade, o restante
+ * é validado normalmente e a ficha chega sem ela, para a equipe confirmar com o
+ * proprietário. Valor informado continua tendo de ser Tradicional ou Garantida.
+ */
+export function validarDadosProprietarioServidor(raw: unknown) {
+  const entrada = raw && typeof raw === "object" ? raw as Record<string, unknown> : {};
+  const semModalidade = !(typeof entrada.modalidade_locacao === "string" && entrada.modalidade_locacao.trim());
+  const r = validarDadosProprietario(semModalidade ? { ...entrada, modalidade_locacao: MODALIDADES_LOCACAO[0].valor } : entrada);
+  if (semModalidade) delete r.dados.modalidade_locacao;
+  return r;
+}
+
 export function validarContas(entrada: unknown): ContaAnexa[] | null {
   if (!Array.isArray(entrada) || entrada.length > TIPOS_ANEXO_PROPRIETARIO.length) return null;
   const ids = new Set<string>();

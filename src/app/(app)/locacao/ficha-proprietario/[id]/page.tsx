@@ -15,6 +15,7 @@ export default async function DetalheProprietarioPage({ params }: { params: Prom
   return <div className="mx-auto w-full min-w-0 space-y-4">
     <VoltarLink href="/locacao/ficha-proprietario" label="Fichas de proprietários" />
     <CabecalhoPagina destaque titulo={ficha.proprietario_nome ?? "Ficha do proprietário"} descricao={ficha.imovel_referencia ?? ""} acao={<a href={"/locacao/ficha-proprietario/" + id + "/pdf"} className={PRIMARY_BUTTON_CLASS}><Download size={16}/> PDF assinado</a>} />
+    {!dados.modalidade_locacao && <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">Modalidade de locação não informada nesta ficha (enviada pela tela anterior à escolha). Confirme com o proprietário se prefere locação tradicional ou garantida.</p>}
     <div className="grid gap-4 lg:grid-cols-2">
       {ETAPAS_PROPRIETARIO.map((s,i) => <section key={s.titulo} className={CARD_CLASS + " p-4"}>
         <h2 className="border-b border-border pb-3 font-semibold text-brand">{s.titulo}</h2>
