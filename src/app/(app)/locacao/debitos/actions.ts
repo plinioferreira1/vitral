@@ -563,15 +563,19 @@ export async function registrarResposta(formData: FormData) {
       if (item.resultado === null || item.resultado === "nao_informado") naoInformado++;
       continue;
     }
-    await ctx.supabase.from("debitos_solicitacao_itens").update({ resultado }).eq("id", item.id);
+    if (!item.verificacao_id) { naoInformado++; continue; }
+    const {data: v} = await ctx.supabase.from("debitos_verificacoes")
+      .select("status,contratos_locacao!inner(ativo)").eq("id",item.verificacao_id)
+      .eq("solicitacao_id",solicitacao.id).eq("tenant_id",ctx.tenantId)
+      .eq("contratos_locacao.ativo",true).in("status",["pendente","aguardando_administradora"]).maybeSingle();
+    if (!v) { naoInformado++; continue; }
+    await checar(ctx.supabase.from("debitos_solicitacao_itens").update({ resultado }).eq("id", item.id), "registrar o resultado da unidade");
     if (resultado === "nao_informado") {
       naoInformado++;
       continue;
     }
     if (resultado === "sem_debito") semDebito++;
     else comDebito++;
-    if (!item.verificacao_id) continue;
-    const { data: v } = await ctx.supabase.from("debitos_verificacoes").select("status").eq("id", item.verificacao_id).maybeSingle();
     const novoStatus: StatusVerificacao = resultado === "sem_debito" ? "sem_debitos" : "com_debitos";
     if (!v || v.status === novoStatus) continue;
     // "sem débito" não apaga um débito que alguém já detalhou
@@ -579,7 +583,7 @@ export async function registrarResposta(formData: FormData) {
     await ctx.supabase
       .from("debitos_verificacoes")
       .update({ status: novoStatus, verificado_por: ctx.autor.id, verificado_por_nome: ctx.autor.nome, verificado_em: agora })
-      .eq("id", item.verificacao_id);
+      .eq("id", item.verificacao_id).eq("solicitacao_id", solicitacao.id).eq("status",v.status);
     await registrarEventoDebitos(ctx.supabase, ctx.tenantId, ctx.autor, {
       acao: "status_alterado",
       descricao: `Condomínio de ${rotuloCompetencia(solicitacao.competencia)}: ${ROTULO_STATUS[novoStatus]} (resposta da administradora).`,

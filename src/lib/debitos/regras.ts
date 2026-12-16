@@ -208,12 +208,13 @@ export type UnidadeSolicitacao = {
 export function descreverUnidade(u: Pick<UnidadeSolicitacao, "imovel" | "condominioNome" | "bloco" | "unidade" | "codigoUnidade">): string {
   const partes: string[] = [];
   if (u.bloco?.trim()) partes.push(`Bloco ${u.bloco.trim()}`);
-  if (u.unidade?.trim()) partes.push(`unidade ${u.unidade.trim()}`);
+  const unidade=u.unidade?.trim();
+  if (unidade) partes.push(/^(?:salas?|lojas?|apartamentos?|unidades?|casas?|kit|apt[oa]?)\b/i.test(unidade)?unidade:"unidade "+unidade);
   let linha = partes.join(", ");
   if (linha) linha = linha.charAt(0).toUpperCase() + linha.slice(1);
   if (u.codigoUnidade?.trim()) linha = `${linha || "Unidade"} (código ${u.codigoUnidade.trim()})`;
   const nome = u.condominioNome?.trim();
-  if (nome && linha) return `${nome}\n${linha}`;
+  if (nome && linha) return [nome,linha,u.imovel.trim()].filter(Boolean).join("\n");
   if (nome) return `${nome}\n${u.imovel}`;
   if (linha) return `${u.imovel}\n${linha}`;
   return u.imovel;

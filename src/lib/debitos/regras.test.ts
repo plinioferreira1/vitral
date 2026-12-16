@@ -134,9 +134,9 @@ function unidade(p: Partial<UnidadeSolicitacao> & { verificacaoId: string }): Un
 describe("unidades e agrupamento por administradora", () => {
   it("descreve a unidade com o que estiver cadastrado", () => {
     expect(descreverUnidade(unidade({ verificacaoId: "1", condominioNome: "Condomínio X", bloco: "B", unidade: "304", codigoUnidade: "987654" }))).toBe(
-      "Condomínio X\nBloco B, unidade 304 (código 987654)"
+      "Condomínio X\nBloco B, unidade 304 (código 987654)\nImóvel 1"
     );
-    expect(descreverUnidade(unidade({ verificacaoId: "2", condominioNome: "Condomínio Y", unidade: "1205" }))).toBe("Condomínio Y\nUnidade 1205");
+    expect(descreverUnidade(unidade({ verificacaoId: "2", condominioNome: "Condomínio Y", unidade: "1205" }))).toBe("Condomínio Y\nUnidade 1205\nImóvel 2");
     expect(descreverUnidade(unidade({ verificacaoId: "3" }))).toBe("Imóvel 3");
     expect(descreverUnidade(unidade({ verificacaoId: "4", unidade: "12" }))).toBe("Imóvel 4\nUnidade 12");
   });
@@ -191,7 +191,7 @@ describe("mensagem", () => {
   it("modelo padrão com a relação das unidades", () => {
     const { assunto, texto } = montarMensagem(null, null, dados);
     expect(assunto).toBe("Solicitação de posição de débitos condominiais");
-    expect(texto).toContain("Condomínio X\nBloco A, unidade 101\n\nCondomínio Y\nUnidade 1205");
+    expect(texto).toContain("Condomínio X\nBloco A, unidade 101\nImóvel 1\n\nCondomínio Y\nUnidade 1205\nImóvel 2");
     expect(texto.startsWith("Prezados,")).toBe(true);
     expect(texto).not.toContain("{{");
   });
@@ -204,7 +204,7 @@ describe("mensagem", () => {
   });
 
   it("modelo sem {{unidades}} recebe a relação no fim (nunca sai pedido vazio)", () => {
-    expect(montarMensagem("Favor informar débitos.", null, dados).texto).toBe("Favor informar débitos.\n\nCondomínio X\nBloco A, unidade 101\n\nCondomínio Y\nUnidade 1205");
+    expect(montarMensagem("Favor informar débitos.", null, dados).texto).toBe("Favor informar débitos.\n\nCondomínio X\nBloco A, unidade 101\nImóvel 1\n\nCondomínio Y\nUnidade 1205\nImóvel 2");
   });
 });
 

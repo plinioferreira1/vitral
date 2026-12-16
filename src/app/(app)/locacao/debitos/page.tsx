@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronLeft, ChevronRight, Landmark, Mail } from "lucide-react";
-import { BotaoComConfirmacao } from "@/components/botao-com-confirmacao";
 import { BotaoEnviar } from "@/components/botao-enviar";
 import { PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from "@/components/ui/styles";
 import {
@@ -20,7 +19,7 @@ import { obterProvedorTributos } from "@/lib/debitos/tributos";
 import { hojeISO } from "@/lib/data-br";
 import { createClient } from "@/lib/supabase/server";
 import { getUsuarioAtual } from "@/lib/usuario-atual";
-import { enviarSolicitacaoAgora, gerarCompetenciaManual } from "./actions";
+import { gerarCompetenciaManual } from "./actions";
 import { carregarDetalhe, carregarPainel, carregarPermissoes } from "./dados";
 import { zohoLocacaoConfigurado } from "@/lib/debitos/zoho-respostas";
 import { Administradoras } from "./_componentes/administradoras";
@@ -153,15 +152,9 @@ export default async function ControleDebitosPage({
         </nav>
         {aba === "painel" && (
           <div className="flex flex-wrap gap-2 border-t border-border px-4 py-2 sm:px-5">
-            {perms.operar && (
-              <form action={enviarSolicitacaoAgora}>
-                <input type="hidden" name="competencia" value={competencia} />
-                <BotaoComConfirmacao className={PRIMARY_BUTTON_CLASS} textoEnviando="Solicitando…"
-                  mensagem="Enviar agora um e-mail por administradora consultada por e-mail que ainda não recebeu a solicitação nesta competência?">
-                  <Mail size={16} aria-hidden /> Pedir posição de débitos
-                </BotaoComConfirmacao>
-              </form>
-            )}
+            <Link href={hrefPainel({ mes: params.mes }, { aba:"solicitacoes" })} className={PRIMARY_BUTTON_CLASS}>
+              <Mail size={16} aria-hidden /> Revisar solicitações de condomínio
+            </Link>
             <Link href={hrefPainel({ mes: params.mes }, { tipo: "iptu_tlp", situacao: "conferir" })} className={SECONDARY_BUTTON_CLASS}>
               <Landmark size={16} aria-hidden /> Verificar IPTU/TLP
             </Link>

@@ -1,3 +1,4 @@
+import { doPedido } from "@/lib/debitos/retornos";
 import { liberadoParaNivel } from "@/lib/em-finalizacao";
 import { permissoesDebitos, type PermissoesDebitos } from "@/lib/debitos/permissoes";
 import { resumirUnidade, type ParcelaFila } from "@/lib/debitos/fila";
@@ -71,7 +72,7 @@ export async function carregarPainel(supabase: Supabase, tenantId: string, compe
     supabase.from("contratos_locacao").select(SELECT_CONTRATO).eq("tenant_id", tenantId).order("numero"),
     supabase.from("debitos_verificacoes").select("*").eq("tenant_id", tenantId).eq("competencia", competencia),
     supabase.from("debitos_solicitacoes").select("*, itens:debitos_solicitacao_itens ( * )").eq("competencia", competencia).order("enviado_em", { ascending: false }),
-    (supabase as unknown as SupabaseClient).from("debitos_respostas_email").select("id,tenant_id,mensagem_id,solicitacao_id,administradora_id,remetente,assunto,resumo,recebido_em,tem_anexo").gte("recebido_em", competencia).order("recebido_em", { ascending: false }).limit(200),
+    (supabase as unknown as SupabaseClient).from("debitos_respostas_email").select("id,tenant_id,mensagem_id,solicitacao_id,administradora_id,remetente,assunto,resumo,recebido_em,tem_anexo,debitos_solicitacoes!inner(competencia)").eq("tenant_id",tenantId).eq("debitos_solicitacoes.competencia", competencia).order("recebido_em", { ascending: false }),
   ]);
   const todosContratos = (contratosRaw ?? []) as unknown as ContratoPainel[];
   const lista = verificacoes ?? [];
@@ -164,7 +165,7 @@ export async function carregarPainel(supabase: Supabase, tenantId: string, compe
     contratos,
     verificacoes: lista,
     solicitacoes: (solicitacoesRaw ?? []) as unknown as Solicitacao[],
-    respostasZoho: (respostasZoho ?? []) as RespostaZoho[],
+    respostasZoho: ((respostasZoho ?? []) as unknown as RespostaZoho[]).filter(r => (solicitacoesRaw ?? []).some(s => doPedido(s,r) && s.destinatario.trim().toLowerCase() === r.remetente.trim().toLowerCase())),
     linhas,
     saldosDisponiveis,
   };
