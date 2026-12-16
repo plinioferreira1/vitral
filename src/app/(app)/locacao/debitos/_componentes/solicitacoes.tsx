@@ -1,3 +1,6 @@
+import { BotaoCopiarLink } from "@/components/botao-copiar-link";
+import { pedidoEmail } from "@/lib/debitos/pedido-email";
+import { assuntoDaResposta } from "@/lib/debitos/retornos";
 import Link from "next/link";
 import { BotaoComConfirmacao } from "@/components/botao-com-confirmacao";
 import { BotaoEnviar } from "@/components/botao-enviar";
@@ -6,7 +9,7 @@ import type { PermissoesDebitos } from "@/lib/debitos/permissoes";
 import {
   agruparPorAdministradora,
   emailValido,
-  montarMensagem,
+  descreverUnidade,
   rotuloCompetencia,
   situacaoSolicitacao,
   type StatusVerificacao,
@@ -92,7 +95,16 @@ export function Solicitacoes({
     .sort((a, b) => a.adm.nome.localeCompare(b.adm.nome, "pt-BR"));
 
   const emAberto = (s: StatusVerificacao) => s === "pendente" || s === "aguardando_administradora";
-  const aEnviar = grupos.filter((g) => g.adm.metodo_consulta === "email" && g.linhas.some((l) => l.condominio?.status === "pendente" && !l.verificacaoCondominio?.solicitacao_id));
+  const retorno = (id?: string|null) => id ? dados.respostasZoho.find(r=>r.solicitacao_id===id) : undefined;
+  const etapa = (l: DadosPainel["linhas"][number]) => {
+    if(!l.contrato.ativo || !emAberto(l.condominio!.status)) return 3;
+    if(retorno(l.verificacaoCondominio?.solicitacao_id)) return 0;
+    return l.condominio!.status==="pendente" ? 1 : 2;
+  };
+  const filas = ["Revisar respostas","Consultar","Aguardando retorno","Histórico e conferências concluídas"].map((nome,i)=>({
+    nome, grupos: grupos.filter(g=>Math.min(...g.linhas.map(etapa))===i)
+  }));
+  const aEnviar = grupos.filter((g) => g.adm.metodo_consulta === "email" && g.linhas.some((l) => l.contrato.ativo && l.condominio?.status === "pendente" && !l.verificacaoCondominio?.solicitacao_id));
 
   const paraUnidade = (l: DadosPainel["linhas"][number]): UnidadeSolicitacao => ({
     verificacaoId: l.condominio!.id,
@@ -115,32 +127,22 @@ export function Solicitacoes({
         <div className="min-w-0 text-sm">
           <p className="font-semibold text-ink">Solicitações de {rotuloCompetencia(competencia)}</p>
           <p className="text-xs text-ink-muted">
-            Cada administradora recebe um único e-mail com todas as unidades dela.{" "}
-            {dados.config.envio_automatico ? "Envio automático ligado nos dias 15 e 25; o segundo e-mail é restrito às solicitações sem resposta." : "Envio automático desligado: os e-mails só saem quando alguém clica em enviar."}
+            {zohoConfigurado ? "Abra uma administradora para ver as unidades e registrar o resultado." : "Configure o Zoho para consultar respostas."}
           </p>
-        </div>
-        {dados.respostasZoho.length > 0 && (
-          <p className="w-full text-xs text-ink-muted">
-            {dados.respostasZoho.length} resposta(s) de e-mail registrada(s) na consulta atual.
-            {" "}Mais recente: <time dateTime={dados.respostasZoho[0].recebido_em}>{formatarDataHoraBR(dados.respostasZoho[0].recebido_em)}</time>.
-            As respostas ainda precisam ser conferidas antes de considerar qualquer débito quitado.
-          </p>
-        )}
-        <div className="w-full text-xs text-ink-muted">
-          {zohoConfigurado ? "Credenciais de leitura Zoho cadastradas. A conexão pode exigir renovação de autorização; use “Verificar respostas Zoho” para confirmar." : "Leitura das respostas Zoho ainda não configurada para locacao@sacraimoveis.com.br."}
         </div>
         {perms.operar && (
           <div className="flex flex-wrap gap-2">
             <form action={verificarRespostasZoho}>
-              <BotaoEnviar disabled={!zohoConfigurado} className={SECONDARY_BUTTON_CLASS} textoEnviando="Consultando Zoho…">Verificar respostas Zoho</BotaoEnviar>
+              <BotaoEnviar disabled={!zohoConfigurado} className={SECONDARY_BUTTON_CLASS} textoEnviando="Consultando Zoho…">Atualizar respostas</BotaoEnviar>
             </form>
-            <form action={enviarSolicitacaoAgora}>
+            <details><summary className="cursor-pointer py-3 text-xs text-ink-muted">Opções de envio</summary>
+            <p className="text-xs">{dados.config.envio_automatico ? "Envios automáticos nos dias 15 e 25." : "Envio manual."}</p><form action={enviarSolicitacaoAgora}>
               <input type="hidden" name="competencia" value={competencia} />
               <input type="hidden" name="modo" value="teste" />
               <BotaoEnviar className={SECONDARY_BUTTON_CLASS} textoEnviando="Enviando teste…">
                 Enviar teste para mim
               </BotaoEnviar>
-            </form>
+            </form></details>
             <form action={enviarSolicitacaoAgora}>
               <input type="hidden" name="competencia" value={competencia} />
               <BotaoComConfirmacao
@@ -149,7 +151,7 @@ export function Solicitacoes({
                 disabled={aEnviar.length === 0}
                 mensagem={`Enviar agora o e-mail de solicitação para ${aEnviar.length} administradora(s) consultada(s) por e-mail que ainda não receberam o pedido deste mês?`}
               >
-                Enviar agora ({aEnviar.length})
+                Enviar novos pedidos ({aEnviar.length})
               </BotaoComConfirmacao>
             </form>
           </div>
@@ -158,46 +160,38 @@ export function Solicitacoes({
 
       {grupos.length === 0 && <div className={`${CARD_CLASS} px-6 py-10 text-center text-sm text-ink-muted`}>Nenhuma conferência de condomínio com administradora nesta competência.</div>}
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        {grupos.map(({ adm, linhas }) => {
-          const abertas = linhas.filter((l) => emAberto(l.condominio!.status));
-          const enviosDaAdm = dados.solicitacoes.filter((s) => s.administradora_id === adm.id);
-          const respostas = dados.respostasZoho.filter((r) => r.administradora_id === adm.id);
+      {filas.map((fila, indice) => fila.grupos.length > 0 && (
+        <details key={fila.nome} open={indice===filas.findIndex(f=>f.grupos.length>0)} className="space-y-2">
+        <summary className="cursor-pointer py-2 text-sm font-semibold">{fila.nome} · {fila.grupos.length} {fila.grupos.length===1?"administradora":"administradoras"}</summary>
+        {fila.grupos.map(({ adm, linhas }) => {
+          const abertas = linhas.filter(l=>[1,2].includes(etapa(l)));
+          const enviosDaAdm = dados.solicitacoes.filter(s=>s.administradora_id===adm.id);
+          const revisar = linhas.filter(l=>etapa(l)===0);
           const { grupos: previa } = agruparPorAdministradora(abertas.map(paraUnidade), { somenteMetodoEmail: false });
           const temEmail = emailValido(adm.email_solicitacao) || abertas.some((l) => emailValido(l.contrato.condominio_email));
           return (
-            <section key={adm.id} className={`${CARD_CLASS} min-w-0 space-y-3 p-4`}>
+            <details key={adm.id} id={"adm-"+adm.id} className={`${CARD_CLASS} min-w-0 space-y-3 p-4`}>
+              <summary className="cursor-pointer text-sm font-medium text-ink">
+                {adm.nome} <span className="text-xs text-ink-muted">· {linhas.length} {linhas.length===1?"unidade":"unidades"}</span>
+                {revisar.length>0 && <span className="ml-2 text-xs text-amber-800">{revisar.length} para revisar</span>}
+              </summary>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <h3 className="truncate text-sm font-semibold text-ink">{adm.nome}</h3>
+
                   <p className="truncate text-xs text-ink-muted">
-                    {linhas.length} unidade(s) · {adm.email_solicitacao ?? "sem e-mail cadastrado"}{adm.telefone ? ` · Tel.: ${adm.telefone}` : ""}
+                    {adm.email_solicitacao ?? "sem e-mail cadastrado"}{adm.telefone ? ` · Tel.: ${adm.telefone}` : ""}
                   </p>
                 </div>
                 <SeloMetodo metodo={adm.metodo_consulta as "portal" | "email" | "outro"} />
               </div>
 
-              {respostas.length > 0 && <details className="rounded-lg border border-emerald-200 bg-emerald-50/50 px-3 py-2">
-                <summary className="cursor-pointer text-xs font-semibold text-emerald-900">
-                  {respostas.length} resposta(s) recebida(s) no Zoho — conferir
-                </summary>
-                <ul className="mt-3 divide-y divide-emerald-200">
-                  {respostas.map((resposta) => <li key={resposta.id} className="space-y-1 py-2 text-xs text-ink">
-                    <p className="font-semibold">{resposta.assunto}</p>
-                    <p className="text-ink-muted">{resposta.remetente} · {formatarDataHoraBR(resposta.recebido_em)}{resposta.tem_anexo ? " · Com anexo no Zoho" : ""}</p>
-                    {resposta.resumo && <p className="whitespace-pre-wrap break-words">{resposta.resumo}</p>}
-                    {!resposta.solicitacao_id && <p className="font-medium text-amber-800">Resposta identificada pela administradora, mas sem solicitação única vinculada; confira no webmail.</p>}
-                  </li>)}
-                </ul>
-                <p className="mt-2 text-xs text-ink-muted">A resposta não confirma quitação: confira o retorno e registre o resultado de cada unidade.</p>
-              </details>}
               <ul className="space-y-1.5">
                 {linhas.map((l) => (
                   <li key={l.contratoId} className="flex items-center justify-between gap-3 text-xs">
                     <Link href={hrefPainel({ mes: params.mes, aba: "solicitacoes" }, { detalhe: l.contratoId })} scroll={false} className="min-w-0 truncate text-ink hover:text-brand hover:underline">
                       {l.imovel}
                     </Link>
-                    <SeloStatus status={l.condominio?.status} />
+                    {etapa(l)===0 ? <a className="shrink-0 text-brand underline" href={"#pedido-"+l.verificacaoCondominio?.solicitacao_id}>Ver resposta</a> : <SeloStatus status={l.condominio?.status} />}
                   </li>
                 ))}
               </ul>
@@ -217,14 +211,14 @@ export function Solicitacoes({
                       </BotaoComConfirmacao>
                     </form>
                   )}
-                  <form action={acaoEmLote}>
+                  {abertas.length===linhas.length && <form action={acaoEmLote}>
                     <input type="hidden" name="competencia" value={competencia} />
                     <input type="hidden" name="administradora_lote" value={adm.id} />
                     <input type="hidden" name="acao" value="cond_sem_debito" />
                     <BotaoComConfirmacao className={BOTAO_PEQUENO} textoEnviando="Salvando…" mensagem={`Marcar as unidades de ${adm.nome} como SEM DÉBITO em ${rotuloCompetencia(competencia)}? Unidades com débito lançado não são alteradas.`}>
                       Marcar todas sem débito
                     </BotaoComConfirmacao>
-                  </form>
+                  </form>}
                 </div>
               )}
 
@@ -236,7 +230,7 @@ export function Solicitacoes({
                 <details className="rounded-lg border border-border/60 px-3 py-2">
                   <summary className="cursor-pointer text-xs font-semibold text-ink-muted hover:text-ink">Ver o e-mail que será enviado</summary>
                   {previa.map((g) => {
-                    const m = montarMensagem(dados.config.email_modelo, dados.config.email_assunto, { unidades: g.unidades, competencia, administradora: adm.nome });
+                    const m = pedidoEmail(dados.config.email_modelo, dados.config.email_assunto, g.unidades, competencia, adm.nome);
                     return (
                       <div key={g.chave} className="mt-3 text-xs">
                         <p className="text-ink-muted">Para: {g.destinatario}</p>
@@ -251,13 +245,25 @@ export function Solicitacoes({
               {enviosDaAdm.length > 0 && (
                 <div className="space-y-2 border-t border-border pt-3">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">Envios deste mês</p>
-                  {enviosDaAdm.map((s) => (
-                    <div key={s.id} className="space-y-2 rounded-lg bg-background px-3 py-2.5">
+                  {enviosDaAdm.map(s=>{
+                    const mensagens=dados.respostasZoho.filter(r=>r.solicitacao_id===s.id);
+                    const atuais=linhas.filter(l=>l.verificacaoCondominio?.solicitacao_id===s.id && etapa(l)!==3);
+                    const pendente=atuais.length>0 && mensagens.length>0;
+                    const titulo=pendente ? assuntoDaResposta(mensagens[0].resumo,mensagens[0].tem_anexo) : null;
+                    return <details open={pendente} id={"pedido-"+s.id} key={s.id} className="space-y-2 rounded-lg bg-background px-3 py-2.5">
+                      <summary className="cursor-pointer text-xs font-semibold">
+                        {titulo ?? (s.status==="falha"?"Falha no envio":atuais.length?"Pedido enviado":"Histórico")} · {s.itens.map(i=>i.descricao_unidade.split("\n").slice(0,2).join(" · ")).join(", ")}
+                      </summary>
+                      {mensagens.map(r=><div key={r.id} className="space-y-1 border-l-2 border-brand/40 pl-3 text-sm">
+                        <p className="text-xs text-ink-muted">{r.remetente} · {formatarDataHoraBR(r.recebido_em)} {r.tem_anexo && "· Anexo no Zoho"}</p>
+                        <p>{r.resumo || "Leia a mensagem completa no Zoho."}</p>
+                      </div>)}
+                      {titulo==="Completar identificação" && <BotaoCopiarLink rotulo="Copiar identificação para responder no Zoho" texto={atuais.map(l=>descreverUnidade(paraUnidade(l))).join("\n\n")} />}
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                         <p className="min-w-0 text-ink-muted">
                           {formatarDataHoraBR(s.enviado_em)} · {s.enviado_por_nome ?? "—"} · {s.itens.length} unidade(s) · para {s.destinatario}
                         </p>
-                        <SeloSolicitacao situacao={situacaoSolicitacao(s, agoraIso, dados.config.dias_alerta_sem_resposta)} />
+                        {!pendente && (atuais.length>0 || s.status!=="enviado") && <SeloSolicitacao situacao={situacaoSolicitacao(s, agoraIso, dados.config.dias_alerta_sem_resposta)} />}
                       </div>
                       {s.erro && <p className="text-xs text-rose-700">Erro: {s.erro}</p>}
                       {s.respondido_em && (
@@ -271,15 +277,15 @@ export function Solicitacoes({
                         <p className="mt-2 text-xs font-semibold text-ink">{s.assunto}</p>
                         <pre className="mt-1 whitespace-pre-wrap font-sans text-xs text-ink">{s.mensagem}</pre>
                       </details>
-                      {perms.operar && s.status !== "falha" && <FormResposta s={s} />}
-                    </div>
-                  ))}
+                      {perms.operar && atuais.length>0 && s.status !== "falha" && <FormResposta s={{...s,itens:s.itens.filter(i=>atuais.some(l=>l.condominio?.id===i.verificacao_id))}} />}
+                    </details>;
+                  })}
                 </div>
               )}
-            </section>
+            </details>
           );
         })}
-      </div>
+      </details>))}
 
       {semAdministradora.length > 0 && (
         <section className={`${CARD_CLASS} min-w-0 p-4`}>

@@ -7,7 +7,8 @@ import { layoutEmailSacra } from "@/lib/email-layout-sacra";
  * de administrador, sem usuário).
  */
 
-import { codigoUnidadeResposta } from "./resposta-automatica";
+import { pedidoEmail } from "./pedido-email";
+import { doPedido } from "./retornos";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { randomBytes } from "node:crypto";
 import type { Database, Json, Tables } from "@/lib/database.types";
@@ -18,7 +19,6 @@ import {
   competenciaDe,
   descreverUnidade,
   emailValido,
-  montarMensagem,
   planejarGeracao,
   rotuloCompetencia,
   rodadaCondominioDia,
@@ -149,6 +149,7 @@ type VerificacaoComContrato = {
   status: string;
   solicitacao_id: string | null;
   contratos_locacao: {
+    ativo: boolean;
     numero: string;
     condominio_nome: string | null;
     condominio_unidade: string | null;
@@ -212,7 +213,7 @@ export async function enviarSolicitacoes(
     .from("debitos_verificacoes")
     .select(
       `id, contrato_id, status, solicitacao_id,
-       contratos_locacao ( numero, condominio_nome, condominio_unidade, condominio_bloco, condominio_email, condominio_codigo_unidade, administradora_id,
+       contratos_locacao ( ativo, numero, condominio_nome, condominio_unidade, condominio_bloco, condominio_email, condominio_codigo_unidade, administradora_id,
          imoveis ( endereco, cep ),
          condominio_administradoras ( id, nome, metodo_consulta, email_solicitacao, ativa ) )`
     )
@@ -227,10 +228,24 @@ export async function enviarSolicitacoes(
     return resultado;
   }
 
+  const respondidos = new Set<string>();
+  if (opcoes.administradoraId) {
+    const pedidos = (data ?? []).flatMap(v => v.solicitacao_id ? [v.solicitacao_id] : []);
+    if (pedidos.length) {
+      const {data: retornos,error: falha} = await (supabase as unknown as SupabaseClient)
+        .from("debitos_respostas_email").select("solicitacao_id,assunto,recebido_em,debitos_solicitacoes!inner(id,codigo_resposta,enviado_em,status)")
+        .eq("tenant_id",tenantId).in("solicitacao_id",pedidos);
+      if(falha) throw new Error("Não foi possível conferir os retornos antes do reenvio.");
+      for(const r of retornos ?? []) {
+        const pedido = [r.debitos_solicitacoes].flat()[0];
+        if(pedido && doPedido(pedido,r)) respondidos.add(pedido.id);
+      }
+    }
+  }
   const unidades: UnidadeSolicitacao[] = [];
   for (const v of (data ?? []) as unknown as VerificacaoComContrato[]) {
     const c = v.contratos_locacao;
-    if (!c) continue;
+    if (!c?.ativo || (v.solicitacao_id && respondidos.has(v.solicitacao_id))) continue;
     const adm = c.condominio_administradoras;
     if (opcoes.administradoraId && adm?.id !== opcoes.administradoraId) continue;
     if (opcoes.somenteNaoSolicitadas && (v.solicitacao_id || v.status !== "pendente")) continue;
@@ -259,19 +274,8 @@ export async function enviarSolicitacoes(
 
 
   for (const grupo of grupos) {
-    const mensagem = montarMensagem(config.email_modelo, config.email_assunto, {
-      unidades: grupo.unidades,
-      competencia,
-      administradora: grupo.administradoraNome,
-    });
-    const assunto = opcoes.rodada === 25 ? "Lembrete — " + mensagem.assunto : mensagem.assunto;
     const codigoResposta = randomBytes(8).toString("hex");
-    const textoBase = opcoes.rodada === 25
-      ? "Prezados, ainda não identificamos retorno à solicitação anterior de posição de débitos condominiais. Pedimos, por gentileza, confirmar as informações abaixo e, caso já tenham respondido, desconsiderar este lembrete.\n\n" + mensagem.texto
-      : mensagem.texto;
-    const referencias = grupo.unidades.map(u => codigoUnidadeResposta(codigoResposta, u.verificacaoId) + " — " + descreverUnidade(u).replaceAll("\n", " · "));
-    const competenciaResposta = competencia.slice(5, 7) + "/" + competencia.slice(0, 4);
-    const texto = textoBase + "\n\nPara confirmar unidades sem débito, responda mantendo o assunto e usando uma linha por unidade no formato CÓDIGO | " + competenciaResposta + " | SEM DÉBITOS. Use somente as linhas confirmadas no corpo. Situações com débito ou ressalvas podem ser enviadas em texto livre.\n" + referencias.join("\n");
+    const {assunto,texto}=pedidoEmail(config.email_modelo,config.email_assunto,grupo.unidades,competencia,grupo.administradoraNome,codigoResposta,opcoes.rodada===25);
 
     if (opcoes.destinatarioTeste) {
       try {
@@ -456,22 +460,18 @@ export async function rotinaDiariaDebitos(supabaseAdmin: Supabase, hojeIso: stri
         const idsSolicitacao=[...new Set((aguardando??[]).map(v=>v.solicitacao_id).filter((id):id is string=>Boolean(id)))];
         if(idsSolicitacao.length){
           const {data:solicitacoes,error:erroSol}=await supabaseAdmin.from("debitos_solicitacoes")
-            .select("id,administradora_id,status,respondido_em,enviado_em")
+            .select("id,administradora_id,status,respondido_em,enviado_em,codigo_resposta")
             .eq("tenant_id",config.tenant_id).eq("competencia",competencia).in("id",idsSolicitacao);
           if(erroSol)throw erroSol;
           const {data:respostas,error:erroRes}=await (supabaseAdmin as unknown as SupabaseClient)
-            .from("debitos_respostas_email").select("solicitacao_id,administradora_id,recebido_em")
+            .from("debitos_respostas_email").select("solicitacao_id,administradora_id,recebido_em,assunto")
             .eq("tenant_id",config.tenant_id).gte("recebido_em",competencia);
           if(erroRes) throw erroRes;
           const porId=new Map((solicitacoes??[]).map(s=>[s.id,s]));
           const pendentes=(aguardando??[]).filter(v=>{
             const pedido=v.solicitacao_id?porId.get(v.solicitacao_id):undefined;
             if(!pedido||pedido.status!=="enviado"||pedido.respondido_em) return false;
-            const enviadoEm=new Date(pedido.enviado_em).getTime();
-            return !(respostas??[]).some(r=>
-              (r.solicitacao_id===pedido.id||
-               (!r.solicitacao_id && r.administradora_id===pedido.administradora_id))
-              && new Date(r.recebido_em).getTime()>=enviadoEm);
+            return !(respostas??[]).some(r=>doPedido(pedido,r));
           }).map(v=>v.id);
           if(pendentes.length){
             const envio=await enviarSolicitacoes(supabaseAdmin,config.tenant_id,competencia,{
