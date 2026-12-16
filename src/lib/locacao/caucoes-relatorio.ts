@@ -23,13 +23,13 @@ export async function carregarCarteiraGarantias(supabase: SupabaseClient<Databas
   try {
     const { data } = await lerTodasPaginas((inicio, fim) => {
       const query = supabase.from("contratos_locacao")
-        .select("id, numero, ativo, garantia_locaticia, caucao_valor_centavos, vigencia_inicio, vigencia_fim, data_encerramento, imoveis ( endereco ), locatario:clientes!contratos_locacao_locatario_id_fkey ( nome ), locador:clientes!contratos_locacao_locador_id_fkey ( nome )")
+        .select("id, numero, ativo, prazo_indeterminado, garantia_locaticia, caucao_valor_centavos, vigencia_inicio, vigencia_fim, data_encerramento, imoveis ( endereco ), locatario:clientes!contratos_locacao_locatario_id_fkey ( nome ), locador:clientes!contratos_locacao_locador_id_fkey ( nome )")
         .eq("tenant_id", tenantId);
       return (somenteCaucoes ? query.eq("garantia_locaticia", "Caução") : query).order("numero").order("id").range(inicio, fim);
     });
     const linhas: LinhaCaucao[] = data.map(c => ({
       id: c.id, numero: c.numero, ativo: c.ativo, garantia_locaticia: c.garantia_locaticia,
-      caucao_valor_centavos: c.caucao_valor_centavos, vigencia_inicio: c.vigencia_inicio, vigencia_fim: c.vigencia_fim, data_encerramento: c.data_encerramento,
+      caucao_valor_centavos: c.caucao_valor_centavos, vigencia_inicio: c.vigencia_inicio, vigencia_fim: c.prazo_indeterminado ? null : c.vigencia_fim, data_encerramento: c.data_encerramento,
       endereco: (c.imoveis as { endereco: string | null } | null)?.endereco ?? "",
       locatario: (c.locatario as { nome: string } | null)?.nome ?? "",
       locador: (c.locador as { nome: string } | null)?.nome ?? "",

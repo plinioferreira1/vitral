@@ -18,7 +18,7 @@ describe("e-mail de assinatura do termo de entrega", () => {
 
   it("monta HTML com a marca, o imóvel, o botão e o link, sem o código interno", () => {
     const e = emailAssinaturaTermo({ nome: "MARK SILVA", papel: "comprador", endereco: "Rua 28 Norte, Lote 02 <b>", codigo: "TEC-2026-0009", link: "https://vitral.sacraimoveis.com.br/assinar-termo/abc" });
-    expect(e.html).toContain("sacra-logo-horizontal-bordo.png");
+    expect(e.html).toContain("sacra-v08-bordo.png");
     expect(e.html).toContain("Conferir e assinar o termo");
     expect(e.html).toContain("https://vitral.sacraimoveis.com.br/assinar-termo/abc");
     expect(e.html).toContain("Comprador(a)");

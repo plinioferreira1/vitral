@@ -88,7 +88,7 @@ export async function gerarCertificadoPNG(opcoes: {
   ctx.scale(escala, escala);
 
   // fundo
-  ctx.fillStyle = "#fafaf9";
+  ctx.fillStyle = "#f7f5f2";
   ctx.fillRect(0, 0, largura, alturaTotal);
 
   // cartão
@@ -107,8 +107,8 @@ export async function gerarCertificadoPNG(opcoes: {
 
   // logo (se falhar, cai no texto)
   try {
-    const logo = await carregarImagem("/brand/sacra-logo-bordo.png");
-    const logoAltura = 40;
+    const logo = await carregarImagem("/brand/sacra-v08-bordo.png");
+    const logoAltura = 22;
     const logoLargura = (logo.width / logo.height) * logoAltura;
     ctx.drawImage(logo, xEsq, margem + 36, logoLargura, logoAltura);
   } catch {
@@ -123,7 +123,7 @@ export async function gerarCertificadoPNG(opcoes: {
   ctx.fillText(opcoes.titulo, xEsq, margem + 128);
 
   if (opcoes.subtitulo) {
-    ctx.fillStyle = "#78716c";
+    ctx.fillStyle = "#736c67";
     ctx.font = "400 14px Arial, sans-serif";
     subtituloLinhas.forEach((linha, i) => {
       ctx.fillText(linha, xEsq, subtituloYInicio + i * 18);
@@ -151,7 +151,7 @@ export async function gerarCertificadoPNG(opcoes: {
   y += 30;
 
   for (const assinatura of opcoes.assinaturas) {
-    ctx.fillStyle = "#78716c";
+    ctx.fillStyle = "#736c67";
     ctx.font = "600 12px Arial, sans-serif";
     ctx.fillText(assinatura.titulo.toUpperCase(), xEsq, y);
 

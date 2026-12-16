@@ -81,7 +81,7 @@ export async function gerarRelatorioSemanalPNG(dados: DadosRelatorioSemanal) {
   ctx.scale(escala, escala);
 
   // fundo
-  ctx.fillStyle = "#fafaf9";
+  ctx.fillStyle = "#f7f5f2";
   ctx.fillRect(0, 0, largura, alturaTotal);
 
   // cartão
@@ -100,8 +100,8 @@ export async function gerarRelatorioSemanalPNG(dados: DadosRelatorioSemanal) {
 
   // logo
   try {
-    const logo = await carregarImagem("/brand/sacra-logo-bordo.png");
-    const logoAltura = 34;
+    const logo = await carregarImagem("/brand/sacra-v08-bordo.png");
+    const logoAltura = 22;
     const logoLargura = (logo.width / logo.height) * logoAltura;
     ctx.drawImage(logo, xEsq, margem + 28, logoLargura, logoAltura);
   } catch {
@@ -114,7 +114,7 @@ export async function gerarRelatorioSemanalPNG(dados: DadosRelatorioSemanal) {
   ctx.fillStyle = "#1c1917";
   ctx.font = "700 21px Arial, sans-serif";
   ctx.fillText("Relatório Semanal — Vendas e Financiamentos", xEsq, margem + 104);
-  ctx.fillStyle = "#78716c";
+  ctx.fillStyle = "#736c67";
   ctx.font = "400 12px Arial, sans-serif";
   ctx.fillText(dados.dataLabel, xEsq, margem + 124);
 

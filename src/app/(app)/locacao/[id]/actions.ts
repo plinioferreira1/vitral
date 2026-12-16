@@ -137,6 +137,7 @@ export async function atualizarContrato(formData: FormData) {
     locatario_id: locatarioId,
     emite_nf: formData.get("emite_nf") === "on",
     iptu_inscricao: String(formData.get("iptu_inscricao") ?? "").trim() || null,
+    prazo_indeterminado: formData.get("prazo_indeterminado")==="on",
     vigencia_inicio: String(formData.get("vigencia_inicio") ?? "") || null,
     vigencia_fim: String(formData.get("vigencia_fim") ?? "") || null,
     aluguel_valor: formData.get("aluguel_valor") ? Number(formData.get("aluguel_valor")) : null,
@@ -164,7 +165,9 @@ export async function atualizarContrato(formData: FormData) {
     observacoes: String(formData.get("observacoes") ?? "").trim() || null,
   };
 
-  await checar(supabase.from("contratos_locacao").update(campos).eq("id", id), "atualizar");
+  if(!await checar(supabase.from("contratos_locacao").update(campos).eq("id", id).eq("tenant_id",contratoAtual.tenant_id).select("id").single(), "atualizar"))return;
+  revalidatePath("/");
+  revalidatePath("/locacao/operacao");
   // O endereço/CEP são atributos do imóvel e alimentam as consultas condominiais.
   if (contratoAtual.imovel_id) {
     const novoEndereco = String(formData.get("imovel_endereco")??"").trim();

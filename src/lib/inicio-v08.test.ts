@@ -51,3 +51,12 @@ describe("confirmação por ciclo", () => {
     expect(r.realizados?.[0].data).toBe("2028-02-29");
   });
 });
+
+it("preserva o aniversário de contratos indeterminados sem alertar vencimento ou fim ausente",()=>{
+  const c={id:"a",numero:"Sala",imoveis:null,prazo_indeterminado:true,vigencia_inicio:"2023-12-12",vigencia_fim:"2025-12-12"};
+  const a=classificarContratos([c,{...c,id:"b",vigencia_fim:null},{...c,id:"c",vigencia_fim:"2027-01-01"}],"2026-12-01");
+  expect(a.indeterminados).toHaveLength(3);
+  expect(a.reajustes).toHaveLength(3);
+  expect([...a.renovacoes,...a.vencidos,...a.semDatas]).toEqual([]);
+  expect(a.semFim).toBe(0);
+});

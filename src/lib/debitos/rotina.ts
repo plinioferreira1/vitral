@@ -1,3 +1,4 @@
+import { layoutEmailSacra } from "@/lib/email-layout-sacra";
 /**
  * Rotinas do Controle de Débitos que falam com o banco e com o e-mail:
  * geração das verificações do mês e envio das solicitações agrupadas
@@ -277,7 +278,7 @@ export async function enviarSolicitacoes(
         await enviarEmail({
           destinatarios: [opcoes.destinatarioTeste],
           assunto: `[TESTE] ${assunto}`,
-          html: textoParaHtml(`(Teste do Vitral — esta mensagem iria para ${grupo.destinatario}.)\n\n${texto}`),
+          html: layoutEmailSacra("Locação", "Conferência de débitos", textoParaHtml(`(Teste do Vitral — esta mensagem iria para ${grupo.destinatario}.)\n\n${texto}`), "", 640, true),
           texto: `(Teste do Vitral — esta mensagem iria para ${grupo.destinatario}.)\n\n${texto}`,
           nomeRemetente: "Sacra Imóveis",
           remetenteEmail: EMAIL_LOCACAO,
@@ -338,7 +339,7 @@ export async function enviarSolicitacoes(
         responderPara: EMAIL_LOCACAO,
         remetenteEmail: EMAIL_LOCACAO,
         assunto: assuntoComCodigo,
-        html: textoParaHtml(texto),
+        html: layoutEmailSacra("Locação", "Conferência de débitos", textoParaHtml(texto), "", 640, true),
         texto,
         nomeRemetente: "Sacra Imóveis",
       });

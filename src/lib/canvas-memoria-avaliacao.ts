@@ -58,7 +58,7 @@ export async function gerarMemoriaAvaliacaoPNG(dados: DadosMemoriaAvaliacao) {
   ctx.scale(escala, escala);
 
   // fundo
-  ctx.fillStyle = "#fafaf9";
+  ctx.fillStyle = "#f7f5f2";
   ctx.fillRect(0, 0, largura, alturaTotal);
 
   // cartão
@@ -77,8 +77,8 @@ export async function gerarMemoriaAvaliacaoPNG(dados: DadosMemoriaAvaliacao) {
 
   // logo
   try {
-    const logo = await carregarImagem("/brand/sacra-logo-bordo.png");
-    const logoAltura = 36;
+    const logo = await carregarImagem("/brand/sacra-v08-bordo.png");
+    const logoAltura = 22;
     const logoLargura = (logo.width / logo.height) * logoAltura;
     ctx.drawImage(logo, xEsq, margem + 30, logoLargura, logoAltura);
   } catch {
@@ -91,7 +91,7 @@ export async function gerarMemoriaAvaliacaoPNG(dados: DadosMemoriaAvaliacao) {
   ctx.fillStyle = "#1c1917";
   ctx.font = "700 22px Arial, sans-serif";
   ctx.fillText("Memória de Cálculo — Avaliação de Imóvel", xEsq, margem + 110);
-  ctx.fillStyle = "#78716c";
+  ctx.fillStyle = "#736c67";
   ctx.font = "400 12px Arial, sans-serif";
   ctx.fillText(`${dados.finalidade === "locacao" ? "Locação mensal" : "Venda"} · ${dados.areaImovel} m² · Rascunho`, xEsq, margem + 130);
   ctx.fillText(dados.titulo, xEsq, margem + 146, xDir - xEsq);
@@ -114,7 +114,7 @@ export async function gerarMemoriaAvaliacaoPNG(dados: DadosMemoriaAvaliacao) {
     ctx.font = "600 13px Arial, sans-serif";
     ctx.fillText(`${i + 1}. ${c.endereco}`, xEsq, y, xDir - xEsq - 145);
 
-    ctx.fillStyle = "#78716c";
+    ctx.fillStyle = "#736c67";
     ctx.font = "400 12px Arial, sans-serif";
     ctx.fillText(`${c.fonte} · ${c.area} m² · ${brl(c.valorPesquisado)}`, xEsq, y + alturaLinha);
 

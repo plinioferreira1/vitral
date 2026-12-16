@@ -65,7 +65,7 @@ export async function gerarMemoriaMultaPNG(dados: DadosMemoriaMulta) {
   ctx.scale(escala, escala);
 
   // fundo
-  ctx.fillStyle = "#fafaf9";
+  ctx.fillStyle = "#f7f5f2";
   ctx.fillRect(0, 0, largura, alturaTotal);
 
   // cartão
@@ -84,8 +84,8 @@ export async function gerarMemoriaMultaPNG(dados: DadosMemoriaMulta) {
 
   // logo
   try {
-    const logo = await carregarImagem("/brand/sacra-logo-bordo.png");
-    const logoAltura = 36;
+    const logo = await carregarImagem("/brand/sacra-v08-bordo.png");
+    const logoAltura = 22;
     const logoLargura = (logo.width / logo.height) * logoAltura;
     ctx.drawImage(logo, xEsq, margem + 30, logoLargura, logoAltura);
   } catch {
@@ -98,7 +98,7 @@ export async function gerarMemoriaMultaPNG(dados: DadosMemoriaMulta) {
   ctx.fillStyle = "#1c1917";
   ctx.font = "700 22px Arial, sans-serif";
   ctx.fillText("Memória de Cálculo — Multa Rescisória", xEsq, margem + 110);
-  ctx.fillStyle = "#78716c";
+  ctx.fillStyle = "#736c67";
   ctx.font = "400 12px Arial, sans-serif";
   ctx.fillText("Art. 4º da Lei do Inquilinato (Lei 8.245/91)", xEsq, margem + 130);
 
@@ -112,7 +112,7 @@ export async function gerarMemoriaMultaPNG(dados: DadosMemoriaMulta) {
   // linhas de dados
   let y = topoLinhas;
   linhas.forEach((linha) => {
-    ctx.fillStyle = "#78716c";
+    ctx.fillStyle = "#736c67";
     ctx.font = "400 13px Arial, sans-serif";
     ctx.fillText(linha.label, xEsq, y);
 
@@ -151,7 +151,7 @@ export async function gerarMemoriaMultaPNG(dados: DadosMemoriaMulta) {
   ctx.fillText(brl(dados.multaProporcional), xEsq + 20, yBox + 58);
 
   // rodapé
-  ctx.fillStyle = "#78716c";
+  ctx.fillStyle = "#736c67";
   ctx.font = "400 11px Arial, sans-serif";
   ctx.fillText("Cálculo gerado eletronicamente pelo Vitral — Sacra Netimóveis.", xEsq, yRodape);
 
