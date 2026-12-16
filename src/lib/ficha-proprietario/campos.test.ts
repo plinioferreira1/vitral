@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { camposVisiveis, validarContas, validarDadosProprietario, nomeObjetoConta, LIMITE_CONTA } from "./campos";
+import { camposVisiveis, validarContas, validarDadosProprietario, nomeObjetoConta, LIMITE_CONTA, rotuloAnexo } from "./campos";
 
 describe("ficha de captação", () => {
   it("exige os dados de repasse e aceita Pix opcional", () => {
@@ -24,5 +24,12 @@ describe("ficha de captação", () => {
     expect(validarContas([{...docs[0],tipo:"../../outra"}])).toBeNull();
     expect(validarContas([{...docs[0],mime:"text/html"}])).toBeNull();
     expect(validarContas([{...docs[0],tamanho:LIMITE_CONTA+1}])).toBeNull();
+  });
+  it("aceita o documento com foto (frente e verso) junto com as contas", () => {
+    const docs=[{tipo:"documento_frente",nome:"rg-frente.jpg",mime:"image/jpeg",tamanho:500},{tipo:"documento_verso",nome:"rg-verso.jpg",mime:"image/jpeg",tamanho:500},{tipo:"neoenergia",nome:"conta.pdf",mime:"application/pdf",tamanho:200}];
+    expect(validarContas(docs)?.map(d=>d.tipo)).toEqual(["documento_frente","documento_verso","neoenergia"]);
+    expect(nomeObjetoConta(docs[0])).toBe("documento_frente.jpg");
+    expect(rotuloAnexo("documento_verso")).toBe("Documento com foto — verso");
+    expect(validarContas([...docs,docs[0]])).toBeNull();
   });
 });

@@ -10,6 +10,21 @@ export const TIPOS_CONTA_IMOVEL = [
   { chave: "iptu", rotulo: "IPTU / TLP" },
 ] as const;
 
+/** Documento oficial com foto (RG, CNH ou outro) do proprietário — ou do
+ * representante legal, quando for empresa. Frente e verso em arquivos separados;
+ * CNH digital em PDF vai inteira na "frente". */
+export const TIPOS_DOCUMENTO_PROPRIETARIO = [
+  { chave: "documento_frente", rotulo: "Documento com foto — frente" },
+  { chave: "documento_verso", rotulo: "Documento com foto — verso" },
+] as const;
+
+/** Todos os anexos aceitos na ficha: documento com foto + contas do imóvel. */
+export const TIPOS_ANEXO_PROPRIETARIO = [...TIPOS_DOCUMENTO_PROPRIETARIO, ...TIPOS_CONTA_IMOVEL] as const;
+
+export function rotuloAnexo(tipo: string) {
+  return TIPOS_ANEXO_PROPRIETARIO.find(t => t.chave === tipo)?.rotulo ?? "um anexo";
+}
+
 export const MIMES_CONTAS = ["application/pdf", "image/jpeg", "image/png", "image/webp"] as const;
 export const LIMITE_CONTA = 10 * 1024 * 1024;
 export const BUCKET_PROPRIETARIOS = "fichas-proprietarios";
@@ -104,11 +119,11 @@ export function validarDadosProprietario(entrada: unknown, etapa?: number) {
 }
 
 export function validarContas(entrada: unknown): ContaAnexa[] | null {
-  if (!Array.isArray(entrada) || entrada.length > TIPOS_CONTA_IMOVEL.length) return null;
+  if (!Array.isArray(entrada) || entrada.length > TIPOS_ANEXO_PROPRIETARIO.length) return null;
   const ids = new Set<string>();
   const docs: ContaAnexa[] = [];
   for (const d of entrada) {
-    if (!d || typeof d !== "object" || !TIPOS_CONTA_IMOVEL.some(t => t.chave === d.tipo) || ids.has(d.tipo) ||
+    if (!d || typeof d !== "object" || !TIPOS_ANEXO_PROPRIETARIO.some(t => t.chave === d.tipo) || ids.has(d.tipo) ||
       typeof d.nome !== "string" || !d.nome.trim() || d.nome.length > 255 || typeof d.mime !== "string" ||
       !MIMES_CONTAS.some(m => m === d.mime) || !Number.isInteger(d.tamanho) || d.tamanho < 1 || d.tamanho > LIMITE_CONTA) return null;
     ids.add(d.tipo);
