@@ -1,5 +1,5 @@
 import { format } from "date-fns";
-import { proximaOcorrenciaLocacao } from "./tarefas-recorrentes";
+import { ocorrenciasDaTarefa, proximaOcorrenciaLocacao } from "./tarefas-recorrentes";
 import { describe, expect, it } from "vitest";
 import { carregarTarefasLocacao } from "./tarefas-locacao";
 
@@ -43,6 +43,15 @@ describe("tarefas de Locação", () => {
 });
 
 describe("calendário preservado nas demandas recorrentes", () => {
+  it("pula o feriado de janeiro sem trocar a competência mensal", () => {
+    const regra = { id: "reajustes", nome: "Verificar reajustes e renovações", tipo_regra: "primeiro_dia_util", dia_fixo: null, periodicidade: "mensal" } as const;
+    const datas = ocorrenciasDaTarefa(regra, new Date(2027, 0, 1))
+      .map(({ data, competencia }) => ({ data: format(data, "yyyy-MM-dd"), competencia }));
+    expect(datas).toEqual([{ data: "2027-01-04", competencia: "2027-01-01" }]);
+    const proxima = proximaOcorrenciaLocacao(regra, "2027-01-01");
+    expect(proxima && format(proxima.data, "yyyy-MM-dd")).toBe("2027-01-04");
+  });
+
   it("mantém a primeira segunda-feira de cada mês", () => {
     const regra = { id: "1", nome: "Feedback", tipo_regra: "primeira_segunda", dia_fixo: null, periodicidade: "mensal" } as const;
     const primeira = proximaOcorrenciaLocacao(regra, "2026-12-01");

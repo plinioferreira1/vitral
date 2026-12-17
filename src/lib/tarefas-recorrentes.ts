@@ -1,4 +1,5 @@
 import { addDays, getDay, setDate, startOfMonth, endOfMonth, eachDayOfInterval, format, parseISO, addMonths } from "date-fns";
+import { proximoDiaUtilFinanceiro } from "./calendario-financeiro";
 
 export interface RegraTarefa {
   id: string;
@@ -17,14 +18,6 @@ function diaUtilAnteriorOuIgual(d: Date): Date {
   let data = d;
   while (ehFimDeSemana(data)) {
     data = addDays(data, -1);
-  }
-  return data;
-}
-
-function primeiroDiaUtilDoMes(referencia: Date): Date {
-  let data = startOfMonth(referencia);
-  while (ehFimDeSemana(data)) {
-    data = addDays(data, 1);
   }
   return data;
 }
@@ -50,7 +43,7 @@ export function ocorrenciasDaTarefa(
 
   switch (tarefa.tipo_regra) {
     case "primeiro_dia_util":
-      return [{ data: primeiroDiaUtilDoMes(referencia), competencia: competenciaMes }];
+      return [{ data: parseISO(proximoDiaUtilFinanceiro(competenciaMes)), competencia: competenciaMes }];
 
     case "dia_fixo": {
       const dia = tarefa.dia_fixo ?? 1;
