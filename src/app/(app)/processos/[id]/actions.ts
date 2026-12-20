@@ -1,5 +1,6 @@
 "use server";
 
+import { dadosRegistro } from "@/lib/processos/registro";
 import { modalidadeFinanciamento } from "@/lib/processos/modalidade";
 import { resolverCorretorEscolhido, validarCorretores } from "@/lib/corretores-servidor";
 import { HISTORICO_VGV } from "../../painel-sacra/dados";
@@ -258,9 +259,21 @@ export async function salvarNumeroRegistro(formData: FormData) {
   const supabase = await createClient();
   const etapaId = String(formData.get("etapa_id") ?? "");
   const processoId = String(formData.get("processo_id") ?? "");
-  const numeroRegistro = String(formData.get("numero_registro") ?? "").trim() || null;
+  const dados = dadosRegistro(formData);
+  if (!dados) {
+    await avisar("erro", "Confira o cartório e o protocolo de acesso.");
+    return;
+  }
 
-  await checar(supabase.from("etapas").update({ numero_registro: numeroRegistro }).eq("id", etapaId), "atualizar");
+  // Não passe o erro bruto para o log: ele pode conter o protocolo de acesso.
+  const { data, error } = await supabase.from("etapas").update(dados)
+    .eq("id", etapaId).eq("processo_id", processoId)
+    .in("nome", ["Registro", "Conclusão do Registro"]).select("id").maybeSingle();
+  if (error || !data) {
+    await avisar("erro", "Não foi possível salvar os dados do registro.");
+    return;
+  }
+  await avisar("sucesso", "Dados do registro salvos.");
 
   revalidatePath(`/processos/${processoId}`);
 }
