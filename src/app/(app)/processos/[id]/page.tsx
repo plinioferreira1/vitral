@@ -49,6 +49,7 @@ import {
   ClipboardList,
 } from "lucide-react";
 import { FormularioNativo } from "@/components/formulario-nativo";
+import { CamposCartorio } from "./campos-cartorio";
 import { BotaoEnviar } from "@/components/botao-enviar";
 import { ETAPAS_OPCIONAIS, ehEtapaIntermediaria, mesmaEtapa } from "@/lib/vendas/lembretes";
 import { ModalEdicaoProcesso } from "@/components/modal-edicao-processo";
@@ -672,6 +673,12 @@ export default async function ProcessoDetalhePage({
                       placeholder="Número do registro (ex: TJDFT20260310047259GSXO)"
                       className="w-full max-w-sm rounded-md border border-border bg-surface px-2 py-1 text-xs outline-none focus:border-brand"
                     />
+                    {(() => {
+                      const dados = etapasRaw?.find((e) => e.id === etapa.id);
+                      // Durante o rollout, mantenha o formulário antigo se o banco ainda não tiver as colunas.
+                      if (!dados || !("cartorio_registro" in dados) || !("protocolo_acesso_registro" in dados)) return null;
+                      return <CamposCartorio cartorio={typeof dados.cartorio_registro === "string" ? dados.cartorio_registro : null} acessoConfigurado={Boolean(dados.protocolo_acesso_registro)} />;
+                    })()}
                     <BotaoEnviar
                       className="shrink-0 rounded-md border border-border px-2 py-1 text-xs text-ink-muted hover:bg-background"
                     >
